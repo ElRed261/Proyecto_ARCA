@@ -387,7 +387,150 @@ def opcionD_explorador(p: dict) -> QWidget:
     return raiz
 
 
+
+
+def opcionE_lista_calendario(p: dict) -> QWidget:
+    """C + D: lista a la izquierda, panel con conteos y calendario cuadrado."""
+    raiz, v = entrada(p, "Módulo de Auditoría",
+                      "La lista tuya queda a la izquierda; el panel resume y muestra el mes")
+    cuerpo = QHBoxLayout()
+    cuerpo.setSpacing(14)
+
+    # ---- lista (C) ------------------------------------------------------
+    lista_card = tarjeta(p)
+    lv = QVBoxLayout(lista_card)
+    lv.setContentsMargins(8, 8, 8, 8)
+    lv.setSpacing(2)
+    lv.addWidget(_t(p, "ESTACIONES · 12", px=10, peso=800, color="suave_alt"))
+    for codigo, nombre, _err, _corr, _ult in ESTACIONES:
+        activa = nombre == "Las Américas"
+        fila = QWidget()
+        if activa:
+            fila.setObjectName("filaActiva")
+            fila.setStyleSheet(
+                "QWidget#filaActiva {"
+                f" background: {p['acento_suave']}; border-radius: 8px;"
+                " border: 1px solid #a3b9cf; }"
+            )
+        h = QHBoxLayout(fila)
+        h.setContentsMargins(8, 5, 8, 5)
+        h.setSpacing(8)
+        h.addWidget(monograma(p, nombre))
+        tn = QVBoxLayout()
+        tn.setSpacing(0)
+        tn.addWidget(_t(p, nombre, px=12, peso=800 if activa else 700,
+                        color="texto" if activa else "texto_alt"))
+        tn.addWidget(_t(p, codigo, px=10, color="tenue"))
+        h.addLayout(tn, 1)
+        if activa:
+            h.addWidget(_t(p, "›", px=13, peso=800, color="acento_texto"))
+        lv.addWidget(fila)
+    cuerpo.addWidget(lista_card, 0)
+
+    # ---- panel derecho ---------------------------------------------------
+    panel = tarjeta(p)
+    pv = QVBoxLayout(panel)
+    pv.setContentsMargins(20, 16, 20, 16)
+    pv.setSpacing(10)
+
+    fila_h = QHBoxLayout()
+    fila_h.addWidget(monograma(p, "Las Américas"))
+    fila_h.addSpacing(8)
+    fila_h.addWidget(_t(p, "Las Américas · 78485", px=17, peso=800, color="texto_alt"), 1)
+    fila_h.addWidget(primario(p, "Continuar auditoría →"), 0,
+                     Qt.AlignmentFlag.AlignVCenter)
+    pv.addLayout(fila_h)
+
+    resumen = QHBoxLayout()
+    resumen.setSpacing(10)
+    for titulo, valor, fondo, tinta in (("PENDIENTES", "12", "error_suave", "error_texto"),
+                                        ("POR APROBAR", "4", "ok_fondo", "ok_texto"),
+                                        ("DÍAS CON DATOS", "30", "panel", "suave"),
+                                        ("ÚLTIMO DÍA", "07/12", "acento_suave", "acento_texto")):
+        caja = QFrame()
+        caja.setObjectName("cuenta")
+        caja.setStyleSheet(
+            f"QFrame#cuenta {{ background: {p[fondo]}; border-radius: 10px; }}"
+        )
+        cajav = QVBoxLayout(caja)
+        cajav.setContentsMargins(12, 8, 12, 8)
+        cajav.setSpacing(0)
+        cajav.addWidget(_t(p, titulo, px=9, peso=800, color=tinta))
+        cajav.addWidget(_t(p, valor, px=20, peso=800, color=tinta))
+        resumen.addWidget(caja, 1)
+    pv.addLayout(resumen)
+
+    # ---- calendario cuadrado -------------------------------------------
+    fila_mes = QHBoxLayout()
+    chev = pastilla(p, "‹", px=13, peso=800)
+    chev.setFixedWidth(34)
+    fila_mes.addWidget(chev)
+    fila_mes.addWidget(_t(p, "Diciembre 2025", px=14, peso=800, color="texto_alt"))
+    fila_mes.addSpacing(6)
+    chev2 = pastilla(p, "›", px=13, peso=800)
+    chev2.setFixedWidth(34)
+    fila_mes.addWidget(chev2)
+    fila_mes.addStretch(1)
+    for color, texto in (("ok", "con observación"), ("error", "con pendientes"),
+                         ("borde_input", "sin datos")):
+        fila_mes.addWidget(punto(p, color))
+        fila_mes.addWidget(_t(p, texto, px=10, color="suave"))
+        fila_mes.addSpacing(8)
+    pv.addLayout(fila_mes)
+
+    cal = tarjeta(p)
+    calv = QGridLayout(cal)
+    calv.setContentsMargins(12, 10, 12, 12)
+    calv.setHorizontalSpacing(6)
+    calv.setVerticalSpacing(6)
+    dias_h = ("LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM")
+    for j, d in enumerate(dias_h):
+        c = _t(p, d, px=10, peso=800, color="suave_alt")
+        c.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        calv.addWidget(c, 0, j)
+    # diciembre 2025 arranca en lunes; 31 días; días 2/5/7 con pendientes
+    con_pendientes = {2, 5, 7}
+    sin_datos = {4, 11, 18, 25}
+    for semana in range(5):
+        for j in range(7):
+            dia = semana * 7 + j + 1
+            cel = QFrame()
+            cel.setObjectName("diaCell")
+            if dia > 31:
+                cel.setStyleSheet("QFrame#diaCell { background: transparent; }")
+                calv.addWidget(cel, semana + 1, j)
+                continue
+            if dia in con_pendientes:
+                fondo, tinta, extra = "error_suave", "error_texto", "2"
+                borde = p["error_texto"]
+            elif dia in sin_datos:
+                fondo, tinta, extra = "panel_alt", "tenue", "—"
+                borde = p["borde"]
+            else:
+                fondo, tinta, extra = "ok_fondo", "ok_texto", "1"
+                borde = p["borde"]
+            cel.setStyleSheet(
+                f"QFrame#diaCell {{ background: {p[fondo]};"
+                f" border: 1px solid {borde}; border-radius: 10px; }}"
+            )
+            celv = QVBoxLayout(cel)
+            celv.setContentsMargins(6, 4, 6, 4)
+            celv.setSpacing(0)
+            celv.addWidget(_t(p, str(dia), px=11, peso=800,
+                              color=tinta if (dia in con_pendientes or dia in sin_datos)
+                              else "texto"))
+            celv.addStretch(1)
+            celv.addWidget(_t(p, extra, px=10, peso=800,
+                              color=tinta if extra != "—" else "tenue"))
+            calv.addWidget(cel, semana + 1, j)
+    pv.addWidget(cal, 1)
+    cuerpo.addWidget(panel, 1)
+    v.addLayout(cuerpo, 1)
+    return raiz
+
+
 OPCIONES = (
+    ("opE-lista-calendario", opcionE_lista_calendario),
     ("opA-tarjetas-actuales", opcionA_tarjetas_actuales),
     ("opB-tarjetas-estado", opcionB_tarjetas_estado),
     ("opC-tabla-densa", opcionC_tabla_densa),
