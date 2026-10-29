@@ -160,6 +160,11 @@ def main() -> int:
         try:
             from oms_ui.pages.audit import AuditPage
 
+            # estaciones de prueba en el ARBOL TEMPORAL (nunca la base real),
+            # para que la captura muestre tarjetas y no el estado vacío.
+            # browse_stations escanea subdirectorios de dígitos bajo base_dir
+            for code in ("78485", "78486", "78482"):
+                (carpeta / code).mkdir(parents=True, exist_ok=True)
             auditoria = AuditPage(conn, base_dir=carpeta, role="admin")
             _capturar(auditoria, _carpeta("reales") / f"pantalla-audit-{nombre_tema}.png", app)
 

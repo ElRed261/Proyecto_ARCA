@@ -55,22 +55,22 @@ QFrame#crumbBar { background: $superficie; border: 1px solid $panel;
 QLabel#crumb { color: $suave; font-weight: 600; font-size: 13px; }
 QLabel#crumbActive { color: $naranja_alt; font-weight: 800; font-size: 13px; }
 QLabel#stepTitle { color: $texto; font-size: 18px; font-weight: 800; }
-QLabel#cardHint { color: $naranja_alt; font-size: 10px; font-weight: 800;
+QLabel#cardHint { color: $suave_alt; font-size: 10px; font-weight: 800;
     }
 QLabel#cardTitle { color: $texto; font-size: 16px; font-weight: 800; }
-QLabel#cardFooter { color: $suave_alt; font-size: 12px; font-weight: 600; }
+QLabel#cardFooter { color: $acento; font-size: 12px; font-weight: 700; }
 QLabel#dayTitle { color: $texto; font-size: 15px; font-weight: 800; }
 QLabel#dayMeta { color: $suave_alt; font-size: 12px; }
 QPushButton#moduleTitle { color: $texto_alt; font-size: 26px; font-weight: 900;
     text-align: left; border: none; background: transparent; }
-QPushButton#reportButton { background: $naranja_alt; color: $superficie; border: none;
+QPushButton#reportButton { background: $acento; color: $sobre_acento; border: none;
     border-radius: 10px; padding: 9px 16px; font-weight: 700; }
 QPushButton#backButton { background: $superficie; color: $naranja_alt;
     border: 1px solid $naranja_debil; border-radius: 20px; padding: 6px 14px;
     font-weight: 700; }
-QPushButton#auditButton { background: $naranja_fondo; color: $naranja_fuerte; border: none;
+QPushButton#auditButton { background: $superficie; color: $texto; border: 1px solid $borde;one;
     border-radius: 8px; padding: 7px 14px; font-weight: 700; }
-QPushButton#auditButton:hover { background: $naranja_alt; color: $superficie; }
+QPushButton#auditButton:hover { border-color: $acento; color: $acento_texto; }
 """
 
 
@@ -220,7 +220,7 @@ class AuditPage(QWidget):
 
         self.report_button = QPushButton("  Reporte General de Errores")
         self.report_button.setObjectName("reportButton")
-        self.report_button.setIcon(lucide_icon("file-text", _qss("$superficie"), 16))
+        self.report_button.setIcon(lucide_icon("file-text", _qss("$sobre_acento"), 16))
         self.report_button.clicked.connect(self._open_report)
         header.addWidget(self.report_button, 0, Qt.AlignmentFlag.AlignVCenter)
         outer.addLayout(header)
@@ -257,7 +257,7 @@ class AuditPage(QWidget):
             if index:
                 chevron = QLabel()
                 chevron.setPixmap(
-                    lucide_icon("chevron-right", _qss("$tenue"), 14).pixmap(14, 14)
+                    lucide_icon("chevron-right", _qss("$acento"), 14).pixmap(14, 14)
                 )
                 self._crumb_row.addWidget(chevron)
             label = QLabel(text)
@@ -302,6 +302,7 @@ class AuditPage(QWidget):
 
     def _step_title(self, icon: str, text: str) -> QWidget:
         holder = QWidget()
+        holder.setStyleSheet(_qss("background: transparent;"))
         row = QHBoxLayout(holder)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(8)
@@ -331,6 +332,10 @@ class AuditPage(QWidget):
 
     def _grid(self, columns: int) -> tuple[QWidget, QGridLayout]:
         holder = QWidget()
+        holder.setObjectName("cardStrip")
+        holder.setStyleSheet(_qss(
+            "QWidget#cardStrip, QWidget#cardStrip > QWidget { background: transparent; }"
+        ))
         grid = QGridLayout(holder)
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setHorizontalSpacing(12)
@@ -570,7 +575,7 @@ class AuditPage(QWidget):
                 )
             )
         if closed is not None:
-            badges.addWidget(_Badge("Auditado", "ok"))
+            badges.addWidget(_Badge("Cerrado", "muted"))
         elif not day.get("error_count") and not day.get("correction_count"):
             badges.addWidget(_Badge("Sin auditar", "muted"))
         row.addLayout(badges, 0)
