@@ -73,30 +73,52 @@ AUDIT_HOURS: tuple[str, ...] = (
 #: ``iRixhVV Nddff 1snTTT 2snTdTdTd 4PPPP 5appp 6RRRtR 7wwW1W2 8NhCLCMCH`` — and
 #: Sección 3 (``333``) the supplementary groups. Auditing in that order is
 #: auditing the message as the observer wrote it.
-SYNOP_SECTIONS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
-    (
-        "SECCIÓN 1 · OBSERVACIÓN PRINCIPAL",
+#: La grilla completa de observación (25 grupos), con las claves y los
+#: rótulos del Sinóptico: el auditor marca sobre la misma grilla que se
+#: captura, que es la forma del mockup. El import es perezoso para no
+#: forzar el cargue de la página al importar este módulo al panel.
+def _secciones_synop():
+    from oms_ui.pages.synoptic import _FIELD_LABELS as etiquetas
+
+    con = dict(etiquetas)
+
+    def fila(prefix, largo):
+        return tuple((f"meteo_{prefix}_{i}", con[f"meteo_{prefix}_{i}"]) for i in range(largo))
+
+    return (
         (
-            ("meteo_2_1", "YYGG Iw"),
-            ("meteo_4_irixhvv", "Ir iX H VV"),
-            ("meteo_4_1", "N dd ff"),
-            ("meteo_6_3", "1sn Tx Tx Tx"),
-            ("meteo_6_4", "2sn Tn Tn Tn"),
-            ("meteo_6_0", "8Nh CL CM CH"),
-            ("meteo_4_6", "7 ww W1 W2"),
-            ("meteo_8_3", "6 RRR tr"),
+            "SECCIÓN 1 · OBSERVACIÓN PRINCIPAL",
+            (
+                ("meteo_2_1", con["meteo_2_1"]),
+                ("meteo_4_irixhvv", con["meteo_4_irixhvv"]),
+                ("meteo_4_1", con["meteo_4_1"]),
+                ("meteo_6_3", con["meteo_6_3"]),
+                ("meteo_6_4", con["meteo_6_4"]),
+                ("meteo_6_0", con["meteo_6_0"]),
+                ("meteo_4_6", con["meteo_4_6"]),
+                ("meteo_8_3", con["meteo_8_3"]),
+                ("meteo_6_5", con["meteo_6_5"]),
+                ("meteo_6_6", con["meteo_6_6"]),
+            ),
         ),
-    ),
-    (
-        "SECCIÓN 3 · 333 SUPLEMENTARIOS",
         (
-            ("meteo_6_2", "0CS DL DM DH"),
-            ("meteo_8_0", "5n Fn Fn Fn"),
-            ("meteo_8_1", "56 DL DM DH"),
-            ("meteo_8_4", "7 R24 R24 R24 R24"),
+            "SECCIÓN 3 · 333 SUPLEMENTARIOS",
+            (
+                ("meteo_6_2", con["meteo_6_2"]),
+                ("meteo_8_0", con["meteo_8_0"]),
+                ("meteo_8_1", con["meteo_8_1"]),
+                ("meteo_8_4", con["meteo_8_4"]),
+                ("meteo_8_5", con["meteo_8_5"]),
+                ("meteo_8_6", con["meteo_8_6"]),
+            ),
         ),
-    ),
-)
+        ("SECCIÓN 5 · GRUPOS 8Ns Y 9Sp", (*fila(10, 7), *fila(12, 7), *fila(14, 7))),
+        ("SECCIÓN 7 · CIERRE", fila(16, 5)),
+    )
+
+
+SYNOP_SECTIONS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = _secciones_synop()
+
 
 #: The oracle's row layout for the instrumentals card.
 INSTRUMENT_ROWS: tuple[tuple[tuple[str, str], ...], ...] = (
@@ -510,15 +532,6 @@ class AuditObservationPage(QWidget):
         info_row = QHBoxLayout(info)
         info_row.setContentsMargins(10, 6, 10, 6)
         info_row.setSpacing(10)
-        self.observer_name_edit = QLineEdit()
-        self.observer_name_edit.setReadOnly(True)
-        self.observer_name_edit.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-        self.observer_name_edit.setStyleSheet(_qss(
-            "background: $superficie; border: none; border-bottom: 1px solid $borde;"
-            "border-radius: 0px; padding: 4px 6px; color: $texto;"
-            "font-size: 12px; font-weight: 800;"
-        ))
-        self.cells["__observador__"] = self.observer_name_edit
         self.observer_label = QLabel("Observador: —")
         self.observer_label.setStyleSheet(_qss(
             "color: $suave_alt; font-size: 11px; font-weight: 600;"
@@ -668,6 +681,8 @@ class AuditObservationPage(QWidget):
 
     def _field(self, campo: str, title: str) -> QWidget:
         holder = QWidget()
+        holder.setObjectName("fieldHolder")
+        holder.setStyleSheet(_qss("QWidget#fieldHolder { background: transparent; }"))
         column = QVBoxLayout(holder)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(3)
@@ -696,6 +711,10 @@ class AuditObservationPage(QWidget):
         count keeps the sequence and makes the columns line up.
         """
         holder = QWidget()
+        holder.setObjectName("rowsStrip")
+        holder.setStyleSheet(_qss(
+            "QWidget#rowsStrip, QWidget#rowsStrip > QWidget { background: transparent; }"
+        ))
         grid = QGridLayout(holder)
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setHorizontalSpacing(12)
@@ -717,13 +736,21 @@ class AuditObservationPage(QWidget):
             "Hacer click en un campo para marcar error o corregir",
         )
         # Observador de la observación: el mockup lo muestra como primer campo
-        # de lectura de la tarjeta.
-        column.addWidget(self._field("__observador__", "Observador"))
+        # de lectura de la tarjeta, como bloque gris con texto bold.
+        observador_holder = self._field("__observador__", "Observador")
+        observador = self.cells["__observador__"]
+        observador.setObjectName("observerName")
+        observador.setStyleSheet(_qss(
+            "QLineEdit#observerName { background: $panel; border: none;"
+            " border-radius: 3px; padding: 4px 6px; color: $texto;"
+            " font-size: 12px; font-weight: 800; }"
+        ))
+        column.addWidget(observador_holder)
         for section_title, rows in SYNOP_SECTIONS:
             caption = QLabel(section_title)
             caption.setStyleSheet(_qss(
-                "color: $naranja_alt; font-size: 10px; font-weight: 800;"
-                "padding-top: 4px;"
+                "color: $naranja_fuerte; font-size: 10px; font-weight: 800;"
+                "padding-top: 4px; background: transparent;"
             ))
             column.addWidget(caption)
             # Rejilla de 7 columnas, la forma del mockup y del Sinóptico.
@@ -908,7 +935,9 @@ class AuditObservationPage(QWidget):
         self.observer_label.setText(
             f"Observador: {observer or '—'}" + ("  ⚠ SIN NOMBRE" if missing else "")
         )
-        self.observer_name_edit.setText(observer or "")
+        celda = self.cells.get("__observador__")
+        if celda is not None:
+            celda.setText(observer or "")
         self.observer_label.setStyleSheet(_qss(
             "color: $error_fuerte; font-size: 11px; font-weight: 800;"
             if missing
@@ -959,7 +988,10 @@ class AuditObservationPage(QWidget):
         self.marks_value.setText(str(len(marks)))
         self.corrections_value.setText(str(len(corrections)))
         self.sin_revisar_value.setText(
-            str(sum(1 for c in self.cells.values() if c.property("state") == "plain"))
+            str(sum(
+                1 for c, w in self.cells.items()
+                if c != "__observador__" and w.property("state") == "plain"
+            ))
         )
         self.pending_button.setText(f"Siguiente pendiente · {len(marks)}")
         self.empty_marks.setVisible(not marks)
