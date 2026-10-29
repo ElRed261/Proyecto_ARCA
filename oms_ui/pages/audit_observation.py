@@ -487,6 +487,8 @@ class AuditObservationPage(QWidget):
         self.mark_dialog = MarkDialog(self)
 
     def _build_header(self, layout: QVBoxLayout) -> None:
+        """Forma exacta del mockup: píldoras a la izquierda, tres botones y
+        el estado a la derecha."""
         header = QHBoxLayout()
         left = QVBoxLayout()
         left.setSpacing(4)
@@ -495,8 +497,6 @@ class AuditObservationPage(QWidget):
         pills.setSpacing(6)
         station_pill = QLabel(f"ESTACIÓN {self.station}")
         station_pill.setObjectName("pillOrange")
-        # a QLabel cannot hold text and a pixmap at once: the icon goes in its
-        # own label so the date stays readable
         date_pill = QFrame()
         date_pill.setObjectName("pillSlate")
         date_row = QHBoxLayout(date_pill)
@@ -506,76 +506,78 @@ class AuditObservationPage(QWidget):
         calendar_icon.setPixmap(
             lucide_icon("calendar", _qss("$texto"), 12).pixmap(12, 12)
         )
+        year, month, day = self.fecha.split("-")
+        self._fecha_corta = f"{day}/{month}/{year}"
+        hora = getattr(self, "active_hour", "06Z")
+        self.date_hour_label = QLabel(f"{self._fecha_corta} · {hora}")
         date_row.addWidget(calendar_icon)
-        date_row.addWidget(QLabel(self.fecha))
+        date_row.addWidget(self.date_hour_label)
         pills.addWidget(station_pill)
         pills.addWidget(date_pill)
         pills.addStretch(1)
         left.addLayout(pills)
 
-        title = QLabel("Auditoría de Datos Meteorológicos")
-        title.setObjectName("title")
-        left.addWidget(title)
+        fila_titulo = QHBoxLayout()
+        fila_titulo.setSpacing(12)
+        self.audit_title = QLabel("Auditoría · Sinóptico")
+        self.audit_title.setObjectName("title")
+        fila_titulo.addWidget(self.audit_title)
+        fila_titulo.addStretch(1)
+        # La línea de conteos del mockup, alineada con el título.
+        self.counts_label = QLabel("")
+        self.counts_label.setStyleSheet(_qss(
+            "color: $suave_alt; font-size: 11px; background: transparent;"
+        ))
+        fila_titulo.addWidget(self.counts_label)
+        left.addLayout(fila_titulo)
 
         self.back_button = QPushButton("← Volver al Selector")
         self.back_button.setObjectName("backButton")
-        self.back_button.hide()  # owner round 29: the module needs no back button
-        row = QHBoxLayout()
-        row.addWidget(self.back_button)
-        row.addLayout(left, 1)
-        header.addLayout(row, 1)
+        self.back_button.hide()  # owner round 29: the module needs no back
+        header.addLayout(left, 1)
 
         right = QVBoxLayout()
         right.setSpacing(6)
-        info = QFrame()
-        info.setObjectName("auditCard")
-        info_row = QHBoxLayout(info)
-        info_row.setContentsMargins(10, 6, 10, 6)
-        info_row.setSpacing(10)
-        self.observer_label = QLabel("Observador: —")
-        self.observer_label.setStyleSheet(_qss(
-            "color: $suave_alt; font-size: 11px; font-weight: 600;"
-        ))
-        auditor_label = QLabel(f"Auditor: {self.user_email}")
-        auditor_label.setStyleSheet(_qss(
-            "color: $suave_alt; font-size: 11px; font-weight: 600;"
-        ))
-        info_row.addWidget(self.observer_label)
-        info_row.addWidget(auditor_label)
-        right.addWidget(info, 0, Qt.AlignmentFlag.AlignRight)
-
-        buttons = QHBoxLayout()
-        buttons.setSpacing(6)
-        for module in ("3074", "4074", "5074"):
-            button = QPushButton(f" CLI {module}")
-            button.setObjectName("cliButton")
-            button.setIcon(lucide_icon("book-open", _qss("$suave"), 13))
-            button.clicked.connect(
-                lambda _=False, m=module: self.show_cli_reference(m)
-            )
-            buttons.addWidget(button)
-            self.cli_buttons[module] = button
+        acciones = QHBoxLayout()
+        acciones.setSpacing(6)
         self.pending_button = QPushButton("Siguiente pendiente · 0")
         self.pending_button.setObjectName("pendingButton")
         self.pending_button.clicked.connect(self._siguiente_pendiente)
-        buttons.addWidget(self.pending_button)
-
-        self.export_button = QPushButton("  Guardar Correcciones")
+        acciones.addWidget(self.pending_button)
+        self.export_button = QPushButton("  Guardar correcciones")
         self.export_button.setObjectName("saveButton")
         self.export_button.setIcon(lucide_icon("save", _qss("$texto"), 15))
         self.export_button.clicked.connect(self.export_corrected)
-        buttons.addWidget(self.export_button)
-        right.addLayout(buttons)
-
-        self.state_label = QLabel("")
-        self.state_label.setStyleSheet(_qss("color: $suave_alt; font-size: 11px;"))
+        acciones.addWidget(self.export_button)
         self.close_button = QPushButton("Terminar auditoría")
         self.close_button.setObjectName("ghost")
         self.close_button.clicked.connect(self.toggle_audit_day)
-        state_row = QHBoxLayout()
-        state_row.addWidget(self.state_label)
-        state_row.addWidget(self.close_button)
-        right.addLayout(state_row)
+        acciones.addWidget(self.close_button)
+        right.addLayout(acciones)
+
+        # El observador y el auditor se consultan, no se editan: una línea al
+        # pie de los botones, como el subtítulo del mockup.
+        fila_info = QHBoxLayout()
+        fila_info.setSpacing(10)
+        self.observer_label = QLabel("Observador: —")
+        self.observer_label.setStyleSheet(_qss(
+            "color: $suave_alt; font-size: 11px; font-weight: 600;"
+            "background: transparent;"
+        ))
+        auditor_label = QLabel(f"Auditor: {self.user_email}")
+        auditor_label.setStyleSheet(_qss(
+            "color: $tenue; font-size: 11px; background: transparent;"
+        ))
+        fila_info.addStretch(1)
+        fila_info.addWidget(self.observer_label)
+        fila_info.addWidget(auditor_label)
+        right.addLayout(fila_info)
+
+        self.state_label = QLabel("")
+        self.state_label.setStyleSheet(_qss("color: $suave_alt; font-size: 11px;"))
+        self.state_label.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.cli_buttons: dict[str, QPushButton] = {}
+        right.addWidget(self.state_label)
 
         header.addLayout(right, 0)
         layout.addLayout(header)
@@ -662,21 +664,22 @@ class AuditObservationPage(QWidget):
         body.addLayout(right, 1)
         layout.addLayout(body, 1)
 
-    def _card(self, title: str, hint: str = "") -> tuple[QFrame, QVBoxLayout]:
+    def _card(self, title: str = "", hint: str = "") -> tuple[QFrame, QVBoxLayout]:
         card = QFrame()
         card.setObjectName("auditCard")
         column = QVBoxLayout(card)
         column.setContentsMargins(16, 12, 16, 14)
         column.setSpacing(10)
-        head = QHBoxLayout()
-        label = QLabel(title)
-        label.setObjectName("sectionTitle")
-        head.addWidget(label, 1)
-        if hint:
-            hint_label = QLabel(hint.upper())
-            hint_label.setObjectName("sectionHint")
-            head.addWidget(hint_label, 0, Qt.AlignmentFlag.AlignVCenter)
-        column.addLayout(head)
+        if title:
+            head = QHBoxLayout()
+            label = QLabel(title)
+            label.setObjectName("sectionTitle")
+            head.addWidget(label, 1)
+            if hint:
+                hint_label = QLabel(hint.upper())
+                hint_label.setObjectName("sectionHint")
+                head.addWidget(hint_label, 0, Qt.AlignmentFlag.AlignVCenter)
+            column.addLayout(head)
         return card, column
 
     def _field(self, campo: str, title: str) -> QWidget:
@@ -731,10 +734,22 @@ class AuditObservationPage(QWidget):
         return holder
 
     def _synop_card(self) -> QFrame:
-        card, column = self._card(
-            "Secciones SYNOP OMM",
-            "Hacer click en un campo para marcar error o corregir",
-        )
+        # Sin título: la forma del mockup entra directo al observador y a la
+        # grilla. La consulta de CLI vive en una fila compacta, fuera del
+        # camino, porque el mockup no la muestra pero es funcional.
+        card, column = self._card()
+        fila_peek = QHBoxLayout()
+        for module in ("3074", "4074", "5074"):
+            button = QPushButton(f"CLI {module}")
+            button.setObjectName("cliButton")
+            button.setMaximumWidth(86)
+            button.clicked.connect(
+                lambda _=False, m=module: self.show_cli_reference(m)
+            )
+            fila_peek.addWidget(button)
+            self.cli_buttons[module] = button
+        fila_peek.addStretch(1)
+        column.addLayout(fila_peek)
         # Observador de la observación: el mockup lo muestra como primer campo
         # de lectura de la tarjeta, como bloque gris con texto bold.
         observador_holder = self._field("__observador__", "Observador")
@@ -852,6 +867,8 @@ class AuditObservationPage(QWidget):
         if hora in self.hour_buttons and not self.hour_buttons[hora].isEnabled():
             return
         self.active_hour = hora
+        # La píldora de fecha muestra la hora activa, como el mockup.
+        self.date_hour_label.setText(f"{self._fecha_corta} · {self.active_hour}")
         self._refresh_grid()
 
     def _hour_view(self) -> dict:
