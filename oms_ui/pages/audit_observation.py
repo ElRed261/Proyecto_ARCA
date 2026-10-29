@@ -181,10 +181,10 @@ QLineEdit[state="mark"] { background: $error_suave; border: 2px solid $error;
     border-radius: 8px; padding: 5px 7px; color: $error_fuerte; font-weight: 800; }
 QLineEdit[state="fixed"] { background: $ok_fondo; border: 2px solid $ok;
     border-radius: 8px; padding: 5px 7px; color: $ok_texto; font-weight: 700; }
-QPushButton#hourActive { background: $naranja; color: $superficie; border: none;
-    border-radius: 10px; padding: 9px 14px; font-weight: 800; }
-QPushButton#hourIdle { background: $panel; color: $texto; border: none;
-    border-radius: 10px; padding: 9px 14px; font-weight: 700; }
+QPushButton#hourActive { background: $acento_suave; color: $acento_texto; border: 1px solid $acento;
+    border-radius: 8px; padding: 7px 10px; font-weight: 800; }
+QPushButton#hourIdle { background: $superficie; color: $texto; border: 1px solid $borde;
+    border-radius: 8px; padding: 7px 10px; font-weight: 600; }
 QPushButton#hourIdle:hover { background: $naranja_fondo; color: $naranja_fuerte; }
 QPushButton#hourEmpty { background: $panel_alt; color: $borde_input; border: none;
     border-radius: 10px; padding: 9px 14px; font-weight: 700; }
@@ -193,8 +193,12 @@ QPushButton#cliButton { background: $panel; color: $suave;
     font-weight: 700; font-size: 11px; }
 QPushButton#cliButton:hover { background: $acento_fondo; color: $acento_hover;
     border-color: $acento; }
-QPushButton#saveButton { background: $ok; color: $superficie; border: none;
-    border-radius: 10px; padding: 9px 16px; font-weight: 800; }
+QPushButton#pendingButton { background: $acento; color: $sobre_acento; border: none;
+    border-radius: 8px; padding: 9px 16px; font-weight: 800; }
+QPushButton#pendingButton:hover { background: $acento_hover; }
+QPushButton#saveButton { background: $superficie; color: $texto; border: 1px solid $borde_input;
+    border-radius: 10px; padding: 9px 16px; font-weight: 700; }
+QPushButton#saveButton:hover { border-color: $acento; color: $acento_texto; }
 QPushButton#ghost { background: $superficie; color: $texto;
     border: 1px solid $borde_input; border-radius: 9px; padding: 6px 12px; }
 /* El viewport del scroll hereda el negro de la paleta por defecto: sin esto
@@ -506,6 +510,15 @@ class AuditObservationPage(QWidget):
         info_row = QHBoxLayout(info)
         info_row.setContentsMargins(10, 6, 10, 6)
         info_row.setSpacing(10)
+        self.observer_name_edit = QLineEdit()
+        self.observer_name_edit.setReadOnly(True)
+        self.observer_name_edit.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.observer_name_edit.setStyleSheet(_qss(
+            "background: $superficie; border: none; border-bottom: 1px solid $borde;"
+            "border-radius: 0px; padding: 4px 6px; color: $texto;"
+            "font-size: 12px; font-weight: 800;"
+        ))
+        self.cells["__observador__"] = self.observer_name_edit
         self.observer_label = QLabel("Observador: —")
         self.observer_label.setStyleSheet(_qss(
             "color: $suave_alt; font-size: 11px; font-weight: 600;"
@@ -529,9 +542,14 @@ class AuditObservationPage(QWidget):
             )
             buttons.addWidget(button)
             self.cli_buttons[module] = button
+        self.pending_button = QPushButton("Siguiente pendiente · 0")
+        self.pending_button.setObjectName("pendingButton")
+        self.pending_button.clicked.connect(self._siguiente_pendiente)
+        buttons.addWidget(self.pending_button)
+
         self.export_button = QPushButton("  Guardar Correcciones")
         self.export_button.setObjectName("saveButton")
-        self.export_button.setIcon(lucide_icon("save", _qss("$superficie"), 15))
+        self.export_button.setIcon(lucide_icon("save", _qss("$texto"), 15))
         self.export_button.clicked.connect(self.export_corrected)
         buttons.addWidget(self.export_button)
         right.addLayout(buttons)
@@ -572,15 +590,38 @@ class AuditObservationPage(QWidget):
             column.setSpacing(3)
             dot = QLabel()
             dot.setFixedSize(7, 7)
-            dot.setStyleSheet("background: transparent; border-radius: 3px;")
+            dot.setStyleSheet(_qss(
+                "background: transparent; border: 1px solid $borde; border-radius: 3px;"
+            ))
             button = QPushButton(hora)
             button.setObjectName("hourIdle")
+            button.setMaximumWidth(64)
             button.clicked.connect(lambda _=False, h=hora: self.set_hour(h))
             column.addWidget(button)
             column.addWidget(dot)
             self.hour_buttons[hora] = button
             self.hour_dots[hora] = dot
             row.addWidget(holder)
+        row.addStretch(1)
+        # Leyenda de estados del día, como el mockup.
+        for estado, etiqueta in (
+            ("$error", "marcado"), ("$ok", "corregido"), ("$borde", "limpio"),
+        ):
+            filete = QWidget()
+            mini = QHBoxLayout(filete)
+            mini.setContentsMargins(0, 0, 0, 0)
+            mini.setSpacing(4)
+            punto = QLabel()
+            punto.setFixedSize(7, 7)
+            punto.setStyleSheet(_qss(f"background: {estado}; border-radius: 3px;"))
+            texto = QLabel(etiqueta)
+            texto.setStyleSheet(_qss(
+                "color: $suave_alt; font-size: 10px; font-weight: 700;"
+                "background: transparent;"
+            ))
+            mini.addWidget(punto)
+            mini.addWidget(texto)
+            row.addWidget(filete)
         layout.addWidget(bar)
 
     def _build_body(self, layout: QVBoxLayout) -> None:
@@ -675,6 +716,9 @@ class AuditObservationPage(QWidget):
             "Secciones SYNOP OMM",
             "Hacer click en un campo para marcar error o corregir",
         )
+        # Observador de la observación: el mockup lo muestra como primer campo
+        # de lectura de la tarjeta.
+        column.addWidget(self._field("__observador__", "Observador"))
         for section_title, rows in SYNOP_SECTIONS:
             caption = QLabel(section_title)
             caption.setStyleSheet(_qss(
@@ -682,7 +726,8 @@ class AuditObservationPage(QWidget):
                 "padding-top: 4px;"
             ))
             column.addWidget(caption)
-            column.addWidget(self._rows_grid((rows,)))
+            # Rejilla de 7 columnas, la forma del mockup y del Sinóptico.
+            column.addWidget(self._rows_grid((rows,), columns=7))
         return card
 
     def _instrument_card(self) -> QFrame:
@@ -691,57 +736,41 @@ class AuditObservationPage(QWidget):
         return card
 
     def _state_card(self) -> QFrame:
-        card = QFrame()
-        card.setStyleSheet(_qss(f"background: {ORANGE}; border-radius: 14px;"))
-        column = QVBoxLayout(card)
-        column.setContentsMargins(14, 12, 14, 12)
-        column.setSpacing(8)
-        title = QLabel("  ESTADO DE AUDITORÍA")
-        title.setStyleSheet(_qss(
-            "color: $naranja_fondo; font-size: 11px; font-weight: 800;"
-            ""
-        ))
-        title.setPixmap(lucide_icon("radio", _qss("$naranja_fondo"), 13).pixmap(13, 13))
-        column.addWidget(title)
-
-        tiles = QHBoxLayout()
-        tiles.setSpacing(8)
+        """Cola de pendientes (mockup): tres conteos con su píldora."""
+        card, column = self._card("Cola de pendientes")
         self.marks_value = QLabel("0")
         self.corrections_value = QLabel("0")
-        for caption, value in (
-            ("Inconsistencias", self.marks_value),
-            ("Corregidos", self.corrections_value),
-        ):
-            tile = QFrame()
-            tile.setStyleSheet(_qss(
-                "background: $naranja_debil; border-radius: 10px;"
-            ))
-            tile_column = QVBoxLayout(tile)
-            tile_column.setContentsMargins(10, 8, 10, 8)
-            caption_label = QLabel(caption)
-            caption_label.setStyleSheet(_qss(
-                "color: $naranja_fondo; font-size: 10px; font-weight: 700;"
-            ))
-            value.setStyleSheet(_qss(
-                "color: $superficie; font-size: 22px; font-weight: 900;"
-            ))
-            tile_column.addWidget(caption_label)
-            tile_column.addWidget(value)
-            tiles.addWidget(tile)
-        column.addLayout(tiles)
-        footer = QLabel(
-            "Correcciones activas mediante Overlay dinámico."
+        self.sin_revisar_value = QLabel("0")
+        filas = (
+            ("Marcas sin corregir", self.marks_value, "$error_suave", "$error_texto"),
+            ("Correcciones por aprobar", self.corrections_value, "$ok_fondo", "$ok_texto"),
+            ("Campos sin revisar", self.sin_revisar_value, "$panel", "$suave"),
         )
-        footer.setWordWrap(True)
-        footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        footer.setStyleSheet(_qss(
-            "color: $naranja_fondo; font-size: 9px;"
-        ))
-        column.addWidget(footer)
+        for texto, valor, fondo, tinta in filas:
+            fila = QWidget()
+            renglon = QHBoxLayout(fila)
+            renglon.setContentsMargins(0, 0, 0, 0)
+            renglon.setSpacing(6)
+            etiqueta = QLabel(texto)
+            etiqueta.setStyleSheet(_qss(
+                "color: $texto; font-size: 11px; font-weight: 700;"
+                "background: transparent;"
+            ))
+            valor.setStyleSheet(_qss(
+                f"background: {fondo}; color: {tinta}; border-radius: 8px;"
+                "padding: 1px 9px; font-size: 11px; font-weight: 800;"
+            ))
+            renglon.addWidget(etiqueta, 1)
+            renglon.addWidget(valor)
+            column.addWidget(fila)
+        hint = QLabel("Click en un campo marca o corrige; la cola ordena el día.")
+        hint.setWordWrap(True)
+        hint.setStyleSheet(_qss("color: $tenue; font-size: 10px; background: transparent;"))
+        column.addWidget(hint)
         return card
 
     def _marks_card(self) -> QFrame:
-        card, column = self._card("Marcas en este día")
+        card, column = self._card("Historial del campo")
         self.marks_label = QLabel("")
         self.marks_label.setStyleSheet(_qss("color: $tenue; font-size: 11px;"))
         column.addWidget(self.marks_label)
@@ -879,6 +908,7 @@ class AuditObservationPage(QWidget):
         self.observer_label.setText(
             f"Observador: {observer or '—'}" + ("  ⚠ SIN NOMBRE" if missing else "")
         )
+        self.observer_name_edit.setText(observer or "")
         self.observer_label.setStyleSheet(_qss(
             "color: $error_fuerte; font-size: 11px; font-weight: 800;"
             if missing
@@ -893,6 +923,29 @@ class AuditObservationPage(QWidget):
         )
         self.observer_banner.setVisible(missing)
 
+    def _siguiente_pendiente(self) -> None:
+        """Salta a la siguiente marca sin corregir, hora tras hora."""
+        if not self._data:
+            return
+        pendientes = [
+            (AUDIT_HOURS.index(m["hora"]), m["campo"])
+            for m in self._data["error_marks"]
+        ]
+        pendientes.sort()
+        if not pendientes:
+            self.state_label.setText("Sin marcas pendientes: día limpio")
+            return
+        actual = None
+        if self.selected_campo is not None:
+            actual = (AUDIT_HOURS.index(self.active_hour), self.selected_campo)
+        siguiente = next(
+            ((h, c) for (h, c) in pendientes if (h, c) > actual) if actual else None,
+            None,
+        )
+        hora, campo = siguiente or pendientes[0]  # vuelve al inicio al agotar
+        self.set_hour(AUDIT_HOURS[hora])
+        self.select_cell(campo)
+
     def _refresh_marks(self) -> None:
         for block in self.mark_blocks:
             block.setParent(None)
@@ -905,6 +958,10 @@ class AuditObservationPage(QWidget):
         corrections = self._data["corrections"]
         self.marks_value.setText(str(len(marks)))
         self.corrections_value.setText(str(len(corrections)))
+        self.sin_revisar_value.setText(
+            str(sum(1 for c in self.cells.values() if c.property("state") == "plain"))
+        )
+        self.pending_button.setText(f"Siguiente pendiente · {len(marks)}")
         self.empty_marks.setVisible(not marks)
         self.marks_label.setText(
             f"{len(marks)} inconsistencia(s) · {len(corrections)} corrección(es)"
