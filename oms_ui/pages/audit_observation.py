@@ -77,44 +77,65 @@ AUDIT_HOURS: tuple[str, ...] = (
 #: rótulos del Sinóptico: el auditor marca sobre la misma grilla que se
 #: captura, que es la forma del mockup. El import es perezoso para no
 #: forzar el cargue de la página al importar este módulo al panel.
-#: La grilla de auditoría sigue el MISMO orden que el Sinóptico: ocho filas de
-#: siete columnas, con las claves y los rótulos de `synoptic._FIELD_LABELS`.
-#: Sólo se listan los campos auditables; las constantes (AAXX, 333, 555, 29UUU)
-#: quedan fuera porque no se marcan.
+#: La grilla de auditoría sigue el orden del Sinóptico de arriba a abajo
+#: (YYGGIw → 29UUU) y sólo lista **campos de entrada manual**: los derivados
+#: (punto de rocío, tensión de vapor, humedad relativa, diferencia) los calcula
+#: el servicio y no se marcan, igual que en la captura.
+#:
+#: Los grupos son funcionales: cada bloque del formulario tiene un significado
+#: meteorológico propio; los 8Ns (nubosidad) no comparten grupo con los 9Sp.
 def _secciones_synop():
     from oms_ui.pages.synoptic import _FIELD_LABELS as etiquetas
 
-    con = dict(etiquetas)
+    et = dict(etiquetas)
+    # El Sinóptico rotula los grupos del cierre como «9Sp est», que no es el
+    # nombre del grupo: el 9SpSpSp es el mismo en toda la hoja.
+    for clave in ("meteo_16_0", "meteo_16_1", "meteo_16_2", "meteo_16_3",
+                  "meteo_16_4"):
+        et[clave] = "9Sp SpSpSp"
 
     def fila(*claves: str) -> tuple[tuple[str, str], ...]:
-        return tuple((clave, con.get(clave, clave)) for clave in claves)
+        return tuple((clave, et.get(clave, clave)) for clave in claves)
 
     return (
         ("OBSERVACIÓN PRINCIPAL", fila(
-            "meteo_2_1", "meteo_4_irixhvv", "meteo_4_1", "meteo_6_3",
-            "meteo_6_4", "meteo_4_6",
+            "meteo_2_1", "meteo_4_irixhvv", "meteo_4_1",
+            "meteo_6_3", "meteo_6_4", "meteo_4_6",
         )),
-        ("GRUPOS DE NUBES", fila(
-            "meteo_6_0", "meteo_6_2", "meteo_8_0", "meteo_8_1",
-            "meteo_8_3", "meteo_8_4", "meteo_8_5",
+        ("SUELO, EVAPORACIÓN Y PRECIPITACIÓN", fila(
+            "meteo_6_2", "meteo_8_0", "meteo_8_1", "meteo_8_3", "meteo_8_4",
         )),
-        ("8Ns / 9Sp · FILA 1", fila(
-            "meteo_8_6", "meteo_10_0", "meteo_10_1", "meteo_10_2",
-            "meteo_10_3", "meteo_10_4", "meteo_10_5",
+        ("NUBOSIDAD", fila(
+            "meteo_6_0",
+            "meteo_8_5", "meteo_8_6",
+            "meteo_10_0", "meteo_10_1",
+            "meteo_12_0", "meteo_12_1",
+            "meteo_14_0", "meteo_14_1",
         )),
-        ("8Ns / 9Sp · FILA 2", fila(
-            "meteo_10_6", "meteo_12_0", "meteo_12_1", "meteo_12_2",
-            "meteo_12_3", "meteo_12_4", "meteo_12_5",
+        ("GRUPOS 9Sp", fila(
+            "meteo_10_2", "meteo_10_3", "meteo_10_4", "meteo_10_5", "meteo_10_6",
+            "meteo_12_2", "meteo_12_3", "meteo_12_4", "meteo_12_5", "meteo_12_6",
+            "meteo_14_2", "meteo_14_3", "meteo_14_4", "meteo_14_5", "meteo_14_6",
+            "meteo_16_0", "meteo_16_1", "meteo_16_2", "meteo_16_3", "meteo_16_4",
         )),
-        ("8Ns / 9Sp · FILA 3", fila(
-            "meteo_12_6", "meteo_14_0", "meteo_14_1", "meteo_14_2",
-            "meteo_14_3", "meteo_14_4", "meteo_14_5",
+        ("PRESIÓN Y TENDENCIA", fila(
+            "pres_est", "pres_nmm", "p3", "p24", "correc_alt", "tend_car", "tend_dif",
         )),
-        ("CIERRE · 9Sp est", fila(
-            "meteo_14_6", "meteo_16_0", "meteo_16_1", "meteo_16_2",
-            "meteo_16_3", "meteo_16_4",
+        ("TEMPERATURA", fila(
+            "ts", "th", "t_max", "t_min", "t_max_24h", "t_min_24h",
+        )),
+        ("VIENTO, VISIBILIDAD Y LLUVIA", fila(
+            "viento_dir", "viento_vel", "visibilidad", "ll", "ll_24h",
         )),
     )
+
+
+#: Campos que repiten el mismo dato en dos grupos del formulario: si el primero
+#: trae valor, el segundo se desactiva (regla del dueño: el 0CS y el 56 son el
+#: mismo contenido y marcar los dos no tiene sentido).
+DUPLICADOS: tuple[tuple[str, str], ...] = (
+    ("meteo_6_2", "meteo_8_1"),  # 0CS DL DM DH  →  56 DL DM DH
+)
 
 
 SYNOP_SECTIONS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = _secciones_synop()
@@ -215,9 +236,9 @@ QPushButton#cliButton { background: $panel; color: $suave;
     font-weight: 700; font-size: 11px; }
 QPushButton#cliButton:hover { background: $acento_fondo; color: $acento_hover;
     border-color: $acento; }
-QPushButton#pendingButton { background: $acento; color: $sobre_acento; border: none;
+QPushButton#pendingButton { background: $naranja_fuerte; color: $sobre_acento; border: none;
     border-radius: 8px; padding: 9px 16px; font-weight: 800; }
-QPushButton#pendingButton:hover { background: $acento_hover; }
+QPushButton#pendingButton:hover { background: $naranja; }
 QPushButton#saveButton { background: $superficie; color: $texto; border: 1px solid $borde_input;
     border-radius: 10px; padding: 9px 16px; font-weight: 700; }
 QPushButton#saveButton:hover { border-color: $acento; color: $acento_texto; }
@@ -334,10 +355,12 @@ class MarkDialog(QDialog):
         self.note_edit.setMaximumHeight(80)
         form.addRow("Nota", self.note_edit)
         buttons = QHBoxLayout()
-        self.save_button = QPushButton("Guardar Marca")
+        # Un solo botón que alterna: marcar ↔ desmarcar (ON/OFF).
+        self.save_button = QPushButton("Marcar")
+        self.toggle_activo = False
         self.save_button.setStyleSheet(_qss(
-            "background: $texto_alt; color: $superficie; border-radius: 8px;"
-            "padding: 8px 14px; font-weight: 700;"
+            "background: $naranja_fuerte; color: $sobre_acento; border-radius: 8px;"
+            "padding: 8px 14px; font-weight: 800;"
         ))
         self.correction_button = QPushButton("Aplicar Corrección")
         self.correction_button.setStyleSheet(_qss(
@@ -345,13 +368,13 @@ class MarkDialog(QDialog):
             "border-radius: 8px; padding: 8px 14px; font-weight: 700;"
         ))
         self.remove_button = QPushButton("Quitar Marca")
+        self.remove_button.hide()  # el ON/OFF lo reemplaza
         self.remove_button.setStyleSheet(_qss(
             "background: $error_suave; color: $error_fuerte; border: 1px solid $error_suave;"
             "border-radius: 8px; padding: 8px 14px; font-weight: 700;"
         ))
         buttons.addWidget(self.save_button)
         buttons.addWidget(self.correction_button)
-        buttons.addWidget(self.remove_button)
         form.addRow(buttons)
         outer.addWidget(body)
 
@@ -462,7 +485,7 @@ class AuditObservationPage(QWidget):
         layout.addWidget(self.status_label)
 
         self.mark_dialog = MarkDialog(self)
-        self.mark_dialog.save_button.clicked.connect(self.save_mark)
+        self.mark_dialog.save_button.clicked.connect(self._alternar_marca)
         self.mark_dialog.remove_button.clicked.connect(self.remove_mark)
         self.mark_dialog.correction_button.clicked.connect(self._open_correction)
         self.correction_dialog = CorrectionDialog(self)
@@ -911,11 +934,30 @@ class AuditObservationPage(QWidget):
                 state, tip = "plain", FIELD_LABELS.get(campo, campo)
             cell.setProperty("state", state)
             cell.setToolTip(tip)
+            celda = self.cells.get(campo)
+            if celda is not None:
+                celda.setVisible(True)
             style = cell.style()
             style.unpolish(cell)
             style.polish(cell)
+        self._aplicar_duplicados()
         self._refresh_hour_buttons()
         self._refresh_observer_alert()
+
+    def _aplicar_duplicados(self) -> None:
+        """Desactiva el campo repetido cuando el original ya trae dato."""
+        vista = self._hour_view()
+        for original, repetido in DUPLICADOS:
+            primero = self.cells.get(original)
+            segundo = self.cells.get(repetido)
+            if primero is None or segundo is None:
+                continue
+            tiene = str(vista.get(original) or "").strip() not in ("", "9", "0")
+            segundo.setEnabled(not tiene)
+            segundo.setToolTip(
+                f"Se completa en {FIELD_LABELS.get(original, original)}"
+                if tiene else FIELD_LABELS.get(repetido, repetido)
+            )
 
     def _refresh_hour_buttons(self) -> None:
         marks = self._data["error_marks"] if self._data else []
@@ -1089,11 +1131,11 @@ class AuditObservationPage(QWidget):
             if index >= 0:
                 dialog.type_combo.setCurrentIndex(index)
             dialog.note_edit.setPlainText(mark.get("nota") or "")
-            dialog.remove_button.setEnabled(True)
+            dialog.save_button.setText("Desmarcar")
         else:
             dialog.type_combo.setCurrentIndex(0)
             dialog.note_edit.setPlainText("")
-            dialog.remove_button.setEnabled(False)
+            dialog.save_button.setText("Marcar")
         dialog.show()
 
     def _open_correction(self) -> None:
@@ -1123,6 +1165,16 @@ class AuditObservationPage(QWidget):
         dialog.corrector_edit.setText(self.user_email)
         dialog.show()
 
+    def _alternar_marca(self) -> None:
+        """ON/OFF: si el campo ya está marcado en esta hora, lo desmarca."""
+        campo = self.selected_campo
+        if campo is None:
+            return
+        if self._marks_for(self.active_hour, campo) is not None:
+            self.remove_mark()
+        else:
+            self.save_mark()
+
     def save_mark(self) -> None:
         campo = self.selected_campo
         if campo is None:
@@ -1142,7 +1194,7 @@ class AuditObservationPage(QWidget):
         except _UI_ERRORS as exc:
             self.status_label.setText(str(exc))
             return
-        self.mark_dialog.hide()
+        # Se queda abierto: marcar es iterativo y cerrarlo obliga a reabrirlo.
         self.status_label.setText("Marca guardada.")
         self.reload()
 

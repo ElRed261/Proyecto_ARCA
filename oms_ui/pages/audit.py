@@ -22,11 +22,11 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QComboBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QPushButton,
     QScrollArea,
     QVBoxLayout,
@@ -67,6 +67,10 @@ QLabel#dayTitle { color: $texto; font-size: 15px; font-weight: 800; }
 QLabel#dayMeta { color: $suave_alt; font-size: 12px; }
 QPushButton#moduleTitle { color: $texto_alt; font-size: 26px; font-weight: 900;
     text-align: left; border: none; background: transparent; }
+QPushButton#monthPicker { background: $superficie; color: $texto;
+    border: 1px solid $borde_input; border-radius: 8px; padding: 4px 12px;
+    font-size: 13px; font-weight: 800; }
+QPushButton#monthPicker:hover { border-color: $naranja_fuerte; color: $naranja_fuerte; }
 QPushButton#reportButton { background: $naranja_fuerte; color: $sobre_acento; border: none;
     border-radius: 10px; padding: 9px 16px; font-weight: 700; }
 QPushButton#backButton { background: $superficie; color: $naranja_alt;
@@ -576,47 +580,21 @@ class AuditPage(QWidget):
     # -- calendario -------------------------------------------------------
 
     def _fila_mes(self) -> QHBoxLayout:
-        """Mes con ancho fijo + selector de año y mes: nada se mueve al cambiar."""
+        """El período es un botón: al pulsarlo se elige año y mes de una vez.
+
+        Sin flechas ni combos sueltos: el usuario pidió un salto macro desde la
+        propia fecha, no navegar mes a mes.
+        """
         fila = QHBoxLayout()
         fila.setSpacing(6)
-        atras = _boton_chevron("‹")
-        atras.clicked.connect(lambda: self._cambiar_mes(-1))
-        adelante = _boton_chevron("›")
-        adelante.clicked.connect(lambda: self._cambiar_mes(1))
-        self.month_label = _label_titulo(self._mes_texto(), px=14)
-        # Ancho fijo: «Mayo» y «Septiembre» ocupan lo mismo, los botones no
-        # se mueven y el alto no cambia (UX: el control no debe bailar).
-        self.month_label.setFixedWidth(190)
-        self.month_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        fila.addWidget(atras)
-        fila.addWidget(self.month_label)
-        fila.addWidget(adelante)
-        fila.addSpacing(10)
-
-        self.year_combo = _combo_compacto(width=92)
-        anios = audit_service.browse_years_with_data(
-            self.base_dir, self.conn, self.selected_station or ""
-        ) or [str(datetime.date.today().year)]
-        for anio in anios:
-            self.year_combo.addItem(anio, anio)
-        if self.selected_year:
-            indice = self.year_combo.findData(self.selected_year)
-            if indice >= 0:
-                self.year_combo.setCurrentIndex(indice)
-        self.year_combo.currentIndexChanged.connect(self._on_year_pick)
-        fila.addWidget(self.year_combo)
-
-        self.month_combo = _combo_compacto(width=118)
-        for numero in range(1, 13):
-            clave = f"{numero:02d}"
-            self.month_combo.addItem(
-                audit_service.MONTH_NAMES.get(clave, clave).capitalize(), clave
-            )
-        indice = self.month_combo.findData(self.selected_month or "")
-        if indice >= 0:
-            self.month_combo.setCurrentIndex(indice)
-        self.month_combo.currentIndexChanged.connect(self._on_month_pick)
-        fila.addWidget(self.month_combo)
+        self.month_button = QPushButton(self._mes_texto())
+        self.month_button.setObjectName("monthPicker")
+        self.month_button.setFixedHeight(30)
+        self.month_button.setMinimumWidth(200)
+        self.month_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.month_button.setToolTip("Elegir año y mes")
+        self.month_button.clicked.connect(self._abrir_selector_periodo)
+        fila.addWidget(self.month_button)
         fila.addStretch(1)
         for color, texto in (
             ("ok", "con observación"),
@@ -627,6 +605,39 @@ class AuditPage(QWidget):
             fila.addWidget(_label_meta(texto))
             fila.addSpacing(8)
         return fila
+
+    def _abrir_selector_periodo(self) -> None:
+        """Popup de período: años con dato arriba, meses en rejilla debajo."""
+        menu = QMenu(self)
+        anios = audit_service.browse_years_with_data(
+            self.base_dir, self.conn, self.selected_station or ""
+        ) or [str(datetime.date.today().year)]
+        sub_anio = menu.addMenu("Año")
+        for anio in anios:
+            accion = sub_anio.addAction(anio)
+            accion.setCheckable(True)
+            accion.setChecked(anio == self.selected_year)
+            accion.triggered.connect(
+                lambda _checked=False, a=anio: self._elegir_periodo(anio=a)
+            )
+        sub_mes = menu.addMenu("Mes")
+        for numero in range(1, 13):
+            clave = f"{numero:02d}"
+            nombre = audit_service.MONTH_NAMES.get(clave, clave).capitalize()
+            accion = sub_mes.addAction(nombre)
+            accion.setCheckable(True)
+            accion.setChecked(clave == self.selected_month)
+            accion.triggered.connect(
+                lambda _checked=False, m=clave: self._elegir_periodo(mes=m)
+            )
+        menu.exec(self.month_button.mapToGlobal(self.month_button.rect().bottomLeft()))
+
+    def _elegir_periodo(self, *, anio: str | None = None, mes: str | None = None) -> None:
+        if anio:
+            self.selected_year = str(anio)
+        if mes:
+            self.selected_month = str(mes)
+        self._recargar_panel()
 
     def _mes_texto(self) -> str:
         mes = audit_service.MONTH_NAMES.get(self.selected_month or "", "")
