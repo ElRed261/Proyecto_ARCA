@@ -59,6 +59,18 @@ NAV_ENTRIES = (
     ("admin", "Seguridad", "$suave_alt", "SE"),
 )
 
+#: Familia de color de cada módulo: el icono se tiñe con ella siempre, y el
+#: item activo toma su tinte por QSS (page_id).
+_FAMILIA_PAGINA = {
+    "dashboard": "acento",
+    "synoptic": "acento",
+    "audit": "naranja",
+    "summary": "violeta",
+    "maintenance": "teal",
+    "transform": "ambar",
+    "admin": "suave_alt",
+}
+
 #: Icono Lucide de cada entrada del riel (provisional, ver LICENSE.md).
 _RAIL_ICONS = {
     "dashboard": "radar",
@@ -225,14 +237,16 @@ class MainWindow(QMainWindow):
 
         acento = theme.palette_actual()["acento"]
         self._rail_logo_icon.setPixmap(rail_icon("radar", acento, 20).pixmap(20, 20))
-        for page_id, label, _accent, mono in NAV_ENTRIES:
+        for page_id, label, _accent, _mono in NAV_ENTRIES:
             button = self._rail_buttons.get(page_id)
             if button is None:
                 continue
             button.setProperty("collapsed", "true" if collapsed else "false")
-            button.setText(mono if collapsed else f"  {label}")
+            # Colapsado: sólo el icono, sin el monograma (pedido del dueño).
+            button.setText("" if collapsed else f"  {label}")
             button.setIconSize(QSize(18, 18))
-            button.setIcon(rail_icon(_RAIL_ICONS.get(page_id, "radar"), acento))
+            familia = theme.palette_actual()[_FAMILIA_PAGINA.get(page_id, "acento")]
+            button.setIcon(rail_icon(_RAIL_ICONS.get(page_id, "radar"), familia))
             _repolish(button)
         # Colapsado queda sólo la marca: el nombre completo no entra en 76 px.
         self._rail_logo.setText("OMS")

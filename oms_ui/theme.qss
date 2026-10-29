@@ -495,3 +495,37 @@ LoginWindow {
 QLineEdit[error="true"] {
     border: 1px solid $error;
 }
+
+/* --- Riel: el módulo activo toma el color de su familia -------------- */
+/* Al final del bloque: igual especificidad que las reglas generales del
+   riel, así que gana la última. Cada familia elige su tinte de fondo y su
+   borde; el texto va en $texto porque los tintes son casi blancos. */
+QPushButton[rail="nav"][page_id="audit"][active="true"] {
+    background-color: $naranja_fondo;
+    border-left-color: $naranja_alt;
+    color: $texto;
+}
+
+QPushButton[rail="nav"][page_id="summary"][active="true"] {
+    background-color: $violeta_borde;
+    border-left-color: $violeta;
+    color: $texto;
+}
+
+QPushButton[rail="nav"][page_id="maintenance"][active="true"] {
+    background-color: $teal_borde;
+    border-left-color: $teal;
+    color: $texto;
+}
+
+QPushButton[rail="nav"][page_id="transform"][active="true"] {
+    background-color: $ambar_fondo;
+    border-left-color: $ambar;
+    color: $texto;
+}
+
+QPushButton[rail="nav"][page_id="admin"][active="true"] {
+    background-color: $panel_alt;
+    border-left-color: $tenue;
+    color: $texto;
+}
