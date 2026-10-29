@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Reindexa el grafo de código antes de cada push.
+# core.hooksPath apunta aquí: si este archivo falta, git NO ejecuta ningún hook.
+# Falla abierto: nunca bloquea un push por el indexador.
+set -u
+
+BIN="${CODEBASE_MEMORY_BIN:-$HOME/.local/bin/codebase-memory-mcp}"
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null || echo .)"
+
+if [ ! -x "$BIN" ]; then
+  printf '\033[33mpre-push: codebase-memory no está instalado; no se indexa\033[0m\n'
+  exit 0
+fi
+
+printf 'pre-push: indexando el grafo de código…\n'
+if timeout 600 "$BIN" cli index_repository "$(printf '{"repo_path":"%s","mode":"moderate"}' "$ROOT")" 2>&1 | tail -2; then
+  printf '\033[32mpre-push: grafo al día\033[0m\n'
+else
+  printf '\033[33mpre-push: el indexador falló; el push sigue\033[0m\n'
+fi
+exit 0
