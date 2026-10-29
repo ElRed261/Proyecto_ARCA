@@ -298,8 +298,6 @@ FIELD_GROUPS: dict[str, str] = {
     "meteo_6_0": "nubosidad",
     # 3 de 333: tiempo durante el período; las dos referencias de nubes van
     # con su familia y con los 8Ns/9Sp de la grilla (mockup de auditoría).
-    "meteo_6_5": "tiempo presente",
-    "meteo_6_6": "nubosidad",
     "meteo_8_5": "nubosidad",
     "meteo_8_6": "nubosidad",
     "meteo_10_0": "nubosidad",

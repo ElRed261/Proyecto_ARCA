@@ -77,43 +77,43 @@ AUDIT_HOURS: tuple[str, ...] = (
 #: rótulos del Sinóptico: el auditor marca sobre la misma grilla que se
 #: captura, que es la forma del mockup. El import es perezoso para no
 #: forzar el cargue de la página al importar este módulo al panel.
+#: La grilla de auditoría sigue el MISMO orden que el Sinóptico: ocho filas de
+#: siete columnas, con las claves y los rótulos de `synoptic._FIELD_LABELS`.
+#: Sólo se listan los campos auditables; las constantes (AAXX, 333, 555, 29UUU)
+#: quedan fuera porque no se marcan.
 def _secciones_synop():
     from oms_ui.pages.synoptic import _FIELD_LABELS as etiquetas
 
     con = dict(etiquetas)
 
-    def fila(prefix, largo):
-        return tuple((f"meteo_{prefix}_{i}", con[f"meteo_{prefix}_{i}"]) for i in range(largo))
+    def fila(*claves: str) -> tuple[tuple[str, str], ...]:
+        return tuple((clave, con.get(clave, clave)) for clave in claves)
 
     return (
-        (
-            "SECCIÓN 1 · OBSERVACIÓN PRINCIPAL",
-            (
-                ("meteo_2_1", con["meteo_2_1"]),
-                ("meteo_4_irixhvv", con["meteo_4_irixhvv"]),
-                ("meteo_4_1", con["meteo_4_1"]),
-                ("meteo_6_3", con["meteo_6_3"]),
-                ("meteo_6_4", con["meteo_6_4"]),
-                ("meteo_6_0", con["meteo_6_0"]),
-                ("meteo_4_6", con["meteo_4_6"]),
-                ("meteo_8_3", con["meteo_8_3"]),
-                ("meteo_6_5", con["meteo_6_5"]),
-                ("meteo_6_6", con["meteo_6_6"]),
-            ),
-        ),
-        (
-            "SECCIÓN 3 · 333 SUPLEMENTARIOS",
-            (
-                ("meteo_6_2", con["meteo_6_2"]),
-                ("meteo_8_0", con["meteo_8_0"]),
-                ("meteo_8_1", con["meteo_8_1"]),
-                ("meteo_8_4", con["meteo_8_4"]),
-                ("meteo_8_5", con["meteo_8_5"]),
-                ("meteo_8_6", con["meteo_8_6"]),
-            ),
-        ),
-        ("SECCIÓN 5 · GRUPOS 8Ns Y 9Sp", (*fila(10, 7), *fila(12, 7), *fila(14, 7))),
-        ("SECCIÓN 7 · CIERRE", fila(16, 5)),
+        ("OBSERVACIÓN PRINCIPAL", fila(
+            "meteo_2_1", "meteo_4_irixhvv", "meteo_4_1", "meteo_6_3",
+            "meteo_6_4", "meteo_4_6",
+        )),
+        ("GRUPOS DE NUBES", fila(
+            "meteo_6_0", "meteo_6_2", "meteo_8_0", "meteo_8_1",
+            "meteo_8_3", "meteo_8_4", "meteo_8_5",
+        )),
+        ("8Ns / 9Sp · FILA 1", fila(
+            "meteo_8_6", "meteo_10_0", "meteo_10_1", "meteo_10_2",
+            "meteo_10_3", "meteo_10_4", "meteo_10_5",
+        )),
+        ("8Ns / 9Sp · FILA 2", fila(
+            "meteo_10_6", "meteo_12_0", "meteo_12_1", "meteo_12_2",
+            "meteo_12_3", "meteo_12_4", "meteo_12_5",
+        )),
+        ("8Ns / 9Sp · FILA 3", fila(
+            "meteo_12_6", "meteo_14_0", "meteo_14_1", "meteo_14_2",
+            "meteo_14_3", "meteo_14_4", "meteo_14_5",
+        )),
+        ("CIERRE · 9Sp est", fila(
+            "meteo_14_6", "meteo_16_0", "meteo_16_1", "meteo_16_2",
+            "meteo_16_3", "meteo_16_4",
+        )),
     )
 
 

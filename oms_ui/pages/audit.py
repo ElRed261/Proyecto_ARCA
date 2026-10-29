@@ -22,6 +22,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QComboBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -61,19 +62,19 @@ QLabel#stepTitle { color: $texto; font-size: 18px; font-weight: 800; }
 QLabel#cardHint { color: $suave_alt; font-size: 10px; font-weight: 800;
     }
 QLabel#cardTitle { color: $texto; font-size: 16px; font-weight: 800; }
-QLabel#cardFooter { color: $acento; font-size: 12px; font-weight: 700; }
+QLabel#cardFooter { color: $naranja_fuerte; font-size: 12px; font-weight: 700; }
 QLabel#dayTitle { color: $texto; font-size: 15px; font-weight: 800; }
 QLabel#dayMeta { color: $suave_alt; font-size: 12px; }
 QPushButton#moduleTitle { color: $texto_alt; font-size: 26px; font-weight: 900;
     text-align: left; border: none; background: transparent; }
-QPushButton#reportButton { background: $acento; color: $sobre_acento; border: none;
+QPushButton#reportButton { background: $naranja_fuerte; color: $sobre_acento; border: none;
     border-radius: 10px; padding: 9px 16px; font-weight: 700; }
 QPushButton#backButton { background: $superficie; color: $naranja_alt;
     border: 1px solid $naranja_debil; border-radius: 20px; padding: 6px 14px;
     font-weight: 700; }
 QPushButton#auditButton { background: $superficie; color: $texto; border: 1px solid $borde;one;
     border-radius: 8px; padding: 7px 14px; font-weight: 700; }
-QPushButton#auditButton:hover { border-color: $acento; color: $acento_texto; }
+QPushButton#auditButton:hover { border-color: $naranja_fuerte; color: $naranja_fuerte; }
 """
 
 
@@ -134,6 +135,26 @@ class _Badge(QLabel):
 
 # --------------------------------------------------------------- widgets E
 
+def _entero_en_rango(valor, defecto: int, minimo: int, maximo: int) -> int:
+    """Entero del período, acotado al rango: nunca produce un año absurdo."""
+    try:
+        numero = int(str(valor).strip())
+    except (TypeError, ValueError):
+        return defecto
+    return max(minimo, min(maximo, numero))
+
+
+def _combo_compacto(width: int) -> QComboBox:
+    combo = QComboBox()
+    combo.setFixedWidth(width)
+    combo.setFixedHeight(28)
+    combo.setStyleSheet(_qss(
+        "QComboBox { background: $superficie; border: 1px solid $borde_input;"
+        " border-radius: 6px; padding: 2px 8px; color: $texto; font-size: 12px; }"
+    ))
+    return combo
+
+
 def _label_cabecera(texto: str) -> QLabel:
     lab = QLabel(texto)
     lab.setStyleSheet(_qss(
@@ -174,7 +195,7 @@ def _monograma(nombre: str) -> QLabel:
     lab.setFixedSize(38, 38)
     lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
     lab.setStyleSheet(_qss(
-        "background: $acento_suave; color: $acento; border-radius: 19px;"
+        "background: $naranja_fondo; color: $naranja_fuerte; border-radius: 19px;"
         "font-weight: 800; font-size: 13px;"
     ))
     return lab
@@ -186,7 +207,7 @@ def _tarjeta_conteo(titulo: str, valor: str) -> QFrame:
     col = QVBoxLayout(caja)
     col.setContentsMargins(12, 8, 12, 8)
     col.setSpacing(0)
-    alfa = {"PENDIENTES": "error", "POR APROBAR": "ok"}.get(titulo, "acento")
+    alfa = {"PENDIENTES": "error", "POR APROBAR": "ok"}.get(titulo, "marca")
     col.addWidget(_tarjeta_texto(titulo, alfa, chico=True))
     col.addWidget(_tarjeta_texto(valor, alfa))
     return caja
@@ -198,7 +219,7 @@ def _tarjeta_texto(texto: str, alfa: str, *, chico: bool = False) -> QLabel:
     elif alfa == "ok":
         fondo, tinta = "$ok_fondo", "$ok_texto"
     else:
-        fondo, tinta = "$acento_suave", "$acento_texto"
+        fondo, tinta = ("$naranja_fondo", "$naranja_fuerte")
     lab = QLabel(texto)
     if chico:
         lab.setParent(None)  # se re-parenta en el layout de la tarjeta
@@ -237,8 +258,8 @@ class _StationRow(QFrame):
         super().__init__(parent)
         self.setObjectName("stationRowActive" if activa else "stationRow")
         self.setStyleSheet(_qss(
-            ("QFrame#stationRowActive { background: $acento_suave;"
-             " border: 1px solid $acento_suave; border-radius: 8px; }")
+            ("QFrame#stationRowActive { background: $naranja_debil;"
+             " border: 1px solid $naranja_debil; border-radius: 8px; }")
             if activa else
             ("QFrame#stationRow { background: transparent;"
              " border: 1px solid transparent; border-radius: 8px; }")
@@ -256,7 +277,7 @@ class _StationRow(QFrame):
         if activa:
             flecha = QLabel("›")
             flecha.setStyleSheet(_qss(
-                "color: $acento_texto; font-size: 13px; font-weight: 800;"
+                "color: $naranja_fuerte; font-size: 13px; font-weight: 800;"
                 "background: transparent;"
             ))
             col.addWidget(flecha)
@@ -356,7 +377,6 @@ class AuditPage(QWidget):
             return
 
         self._build_header(outer)
-        self._build_breadcrumbs(outer)
 
         self.panel = QFrame()
         self.panel.setObjectName("auditPanel")
@@ -405,55 +425,6 @@ class AuditPage(QWidget):
         header.addWidget(self.report_button, 0, Qt.AlignmentFlag.AlignVCenter)
         outer.addLayout(header)
 
-    def _build_breadcrumbs(self, outer: QVBoxLayout) -> None:
-        bar = QFrame()
-        bar.setObjectName("crumbBar")
-        row = QHBoxLayout(bar)
-        row.setContentsMargins(12, 8, 12, 8)
-        row.setSpacing(6)
-        self._crumb_row = row
-        self.breadcrumb_label = QLabel("Estaciones")
-        self.breadcrumb_label.setObjectName("crumbActive")
-        row.addWidget(self.breadcrumb_label)
-        row.addStretch(1)
-        outer.addWidget(bar)
-
-    def _refresh_breadcrumbs(self) -> None:
-        while self._crumb_row.count():
-            item = self._crumb_row.takeAt(0)
-            widget = item.widget()
-            if widget is not None:
-                widget.deleteLater()
-        steps: list[tuple[str, int | None]] = [("Estaciones", 1)]
-        if self.selected_station:
-            steps.append(
-                (f"Estación {self._station_name(self.selected_station)}", 2)
-            )
-        if self.selected_year:
-            steps.append((self.selected_year, 3))
-        if self.selected_month:
-            steps.append((audit_service.MONTH_NAMES.get(self.selected_month, self.selected_month), None))
-        for index, (text, target) in enumerate(steps):
-            if index:
-                chevron = QLabel()
-                chevron.setPixmap(
-                    lucide_icon("chevron-right", _qss("$acento"), 14).pixmap(14, 14)
-                )
-                self._crumb_row.addWidget(chevron)
-            label = QLabel(text)
-            label.setObjectName(
-                "crumbActive" if target == self.step else "crumb"
-            )
-            if target is not None:
-                label.setCursor(Qt.CursorShape.PointingHandCursor)
-                label.mousePressEvent = (
-                    lambda event, s=target: self._set_step(s)
-                )
-            self._crumb_row.addWidget(label)
-        self._crumb_row.addStretch(1)
-
-    # ----------------------------------------------------------------- steps
-
     # ------------------------------------------------------- explorador (E)
 
     def _set_step(self, step: int) -> None:
@@ -465,7 +436,6 @@ class AuditPage(QWidget):
         self.step = 1 if step in (1, 2, 3) else 4
         self._clear_panel()
         self._render_explorador()
-        self._refresh_breadcrumbs()
 
     def _clear_panel(self) -> None:
         while self.panel_layout.count():
@@ -566,8 +536,6 @@ class AuditPage(QWidget):
         tags.addWidget(_label_titulo(f"{nombre} · {self.selected_station}"))
         tags.addWidget(_label_meta(self._periodo_texto()))
         fila_t.addLayout(tags, 1)
-        fila_t.addWidget(_boton_primario("Continuar auditoría →"), 0,
-                         Qt.AlignmentFlag.AlignVCenter)
         col.addLayout(fila_t)
 
         resumen = audit_service.station_month_summary(
@@ -608,19 +576,47 @@ class AuditPage(QWidget):
     # -- calendario -------------------------------------------------------
 
     def _fila_mes(self) -> QHBoxLayout:
+        """Mes con ancho fijo + selector de año y mes: nada se mueve al cambiar."""
         fila = QHBoxLayout()
         fila.setSpacing(6)
         atras = _boton_chevron("‹")
         atras.clicked.connect(lambda: self._cambiar_mes(-1))
         adelante = _boton_chevron("›")
         adelante.clicked.connect(lambda: self._cambiar_mes(1))
-        self.month_label = _label_titulo(
-            f"{audit_service.MONTH_NAMES.get(self.selected_month or '', '')} "
-            f"{self.selected_year or ''}".strip(), px=14
-        )
+        self.month_label = _label_titulo(self._mes_texto(), px=14)
+        # Ancho fijo: «Mayo» y «Septiembre» ocupan lo mismo, los botones no
+        # se mueven y el alto no cambia (UX: el control no debe bailar).
+        self.month_label.setFixedWidth(190)
+        self.month_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         fila.addWidget(atras)
         fila.addWidget(self.month_label)
         fila.addWidget(adelante)
+        fila.addSpacing(10)
+
+        self.year_combo = _combo_compacto(width=92)
+        anios = audit_service.browse_years_with_data(
+            self.base_dir, self.conn, self.selected_station or ""
+        ) or [str(datetime.date.today().year)]
+        for anio in anios:
+            self.year_combo.addItem(anio, anio)
+        if self.selected_year:
+            indice = self.year_combo.findData(self.selected_year)
+            if indice >= 0:
+                self.year_combo.setCurrentIndex(indice)
+        self.year_combo.currentIndexChanged.connect(self._on_year_pick)
+        fila.addWidget(self.year_combo)
+
+        self.month_combo = _combo_compacto(width=118)
+        for numero in range(1, 13):
+            clave = f"{numero:02d}"
+            self.month_combo.addItem(
+                audit_service.MONTH_NAMES.get(clave, clave).capitalize(), clave
+            )
+        indice = self.month_combo.findData(self.selected_month or "")
+        if indice >= 0:
+            self.month_combo.setCurrentIndex(indice)
+        self.month_combo.currentIndexChanged.connect(self._on_month_pick)
+        fila.addWidget(self.month_combo)
         fila.addStretch(1)
         for color, texto in (
             ("ok", "con observación"),
@@ -632,18 +628,38 @@ class AuditPage(QWidget):
             fila.addSpacing(8)
         return fila
 
+    def _mes_texto(self) -> str:
+        mes = audit_service.MONTH_NAMES.get(self.selected_month or "", "")
+        return f"{mes.capitalize() if mes else ''} {self.selected_year or ''}".strip()
+
+    def _on_year_pick(self, _indice: int = -1) -> None:
+        anio = self.year_combo.currentData()
+        if anio and anio != self.selected_year:
+            self.selected_year = str(anio)
+            self._recargar_panel()
+
+    def _on_month_pick(self, _indice: int = -1) -> None:
+        mes = self.month_combo.currentData()
+        if mes and mes != self.selected_month:
+            self.selected_month = str(mes)
+            self._recargar_panel()
+
+    def _recargar_panel(self) -> None:
+        self._clear_panel()
+        self._render_explorador()
+
     def _cambiar_mes(self, delta: int) -> None:
         """‹ › del calendario: mueve el mes y lo recarga, como el de la PC."""
         hoy = datetime.date.today()
-        year = int(self.selected_year or hoy.year)
-        month = int(self.selected_month or hoy.month)
-        # aritmética de índice continuo: sirve para cualquier delta, no sólo ±1
-        indice = year * 12 + (month - 1) + delta
-        self.selected_year = f"{indice // 12:04d}"
-        self.selected_month = f"{indice % 12 + 1:02d}"
-        self._clear_panel()
-        self._render_explorador()
-        self._refresh_breadcrumbs()
+        year = _entero_en_rango(self.selected_year, hoy.year, 2000, 2100)
+        month = _entero_en_rango(self.selected_month, hoy.month, 1, 12)
+        # aritmética de índice continuo y validación de rango: un mes corrupto
+        # no puede producir un año absurdo como 4666.
+        indice = year * 12 + (month - 1) + int(delta)
+        anio, mes = divmod(indice, 12)
+        self.selected_year = f"{max(2000, min(2100, anio)):04d}"
+        self.selected_month = f"{mes + 1:02d}"
+        self._recargar_panel()
 
     def _calendario(self, resumen: dict) -> QWidget:
         """Rejilla cuadrada LUN–DOM con el estado real de cada día."""
