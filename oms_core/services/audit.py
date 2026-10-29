@@ -352,6 +352,44 @@ def browse_years(base_dir: str | Path, station: str) -> list[str]:
     return years
 
 
+def browse_years_with_data(
+    base_dir: str | Path, conn: sqlite3.Connection | None, station_id: str
+) -> list[str]:
+    """Años en disco y en summary_logs, newest first."""
+    years = set(browse_years(base_dir, station_id))
+    if conn is not None:
+        try:
+            rows = conn.execute(
+                "SELECT DISTINCT year FROM summary_logs WHERE station_id=?",
+                (station_id,),
+            ).fetchall()
+        except sqlite3.Error:
+            rows = []
+        years.update(str(int(r[0])) for r in rows if r[0] is not None)
+    return sorted(years, reverse=True)
+
+
+def browse_months_with_data(
+    base_dir: str | Path,
+    conn: sqlite3.Connection | None,
+    station_id: str,
+    year: str,
+) -> list[str]:
+    """Meses con posibilidad de dato: disco y summary_logs, asc."
+    """
+    meses = set(browse_months(base_dir, station_id, year))
+    if conn is not None:
+        try:
+            rows = conn.execute(
+                "SELECT DISTINCT month FROM summary_logs WHERE station_id=? AND year=?",
+                (station_id, int(year)),
+            ).fetchall()
+        except (sqlite3.Error, ValueError):
+            rows = []
+        meses.update(f"{int(r[0]):02d}" for r in rows if r[0] is not None)
+    return sorted(meses)
+
+
 def browse_months(base_dir: str | Path, station: str, year: str) -> list[str]:
     """Two-digit months + legacy spanish names shown by number (pure read)."""
     year_dir = Path(base_dir) / normalize_station_code(station) / year
@@ -474,6 +512,36 @@ def _dias_desde_sqlite(
             }
         )
     return salida
+
+
+def station_month_summary(
+    base_dir: str | Path,
+    conn: sqlite3.Connection | None,
+    station_id: str,
+    year: str,
+    month: str,
+) -> dict[str, Any]:
+    """Conteos del mes para el explorador de auditoría (sólo lectura).
+
+    Agrega lo que la fila del día mostraba uno por uno: pendientes,
+    correcciones por aprobar, días con observación y el último día trabajado.
+    Nada se inventa: cuenta lo que ``browse_days`` tiene.
+    """
+    days = browse_days(base_dir, conn, station_id, year, month)
+    con_datos = [d for d in days if int(d.get("horas_registradas", 0) or 0) > 0]
+    return {
+        "pendientes": sum(int(d.get("error_count", 0) or 0) for d in days),
+        "por_aprobar": sum(int(d.get("correction_count", 0) or 0) for d in days),
+        "dias_con_datos": len(con_datos),
+        "ultimo": max((str(d.get("date", "") or "") for d in con_datos), default=""),
+        "por_dia": {
+            str(d.get("date", "") or ""): {
+                "errores": int(d.get("error_count", 0) or 0),
+                "correcciones": int(d.get("correction_count", 0) or 0),
+            }
+            for d in days
+        },
+    }
 
 
 def browse_days(

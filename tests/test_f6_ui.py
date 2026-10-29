@@ -102,7 +102,8 @@ def _click_item(qtbot, widget: QListWidget, row: int) -> None:
 # ---------------------------------------------------------------- wizard
 
 
-def test_wizard_navigates_four_steps(qtbot, fresh_db, tmp_path):
+def test_el_explorador_es_una_sola_ventana_con_calendario(qtbot, fresh_db, tmp_path):
+    """Ya no hay asistente de cuatro pasos: lista + panel + calendario."""
     from oms_ui.pages.audit import AuditPage
 
     base = _make_base(tmp_path)
@@ -110,30 +111,35 @@ def test_wizard_navigates_four_steps(qtbot, fresh_db, tmp_path):
     qtbot.addWidget(page)
 
     assert page.step == 1
-    # the oracle renders CARD GRIDS, not lists (round 28)
-    assert len(page.station_cards) == 1
-    page.station_cards[0].clicked.emit()
-    assert page.step == 2
-    assert len(page.year_cards) == 1
-    page.year_cards[0].clicked.emit()
-    assert page.step == 3
-    assert len(page.month_cards) == 1
-    page.month_cards[0].clicked.emit()
-    assert page.step == 4
-    assert len(page.day_rows) == 1
+    assert len(page.station_cards) == 1          # la lista
+    assert page.day_rows                          # el calendario del mes
+    # el día con documento está en el calendario y tiene el mes cargado
+    assert page.selected_year == "2025"
+    assert page.selected_month == "12"
 
 
-def test_wizard_back_button_returns_one_level(qtbot, fresh_db, tmp_path):
+def test_el_calendario_marca_los_dias_con_y_sin_dato(qtbot, fresh_db, tmp_path):
     from oms_ui.pages.audit import AuditPage
 
     base = _make_base(tmp_path)
     page = AuditPage(fresh_db, base, role="admin")
     qtbot.addWidget(page)
+    # diciembre tiene 31 celdas; el día 8 es el que trae el documento de prueba
+    assert len(page.day_rows) == 31
+    assert page.month_summary["dias_con_datos"] == 1
 
-    page.station_cards[0].clicked.emit()
-    assert page.step == 2
-    qtbot.mouseClick(page.back_button, Qt.LeftButton)
-    assert page.step == 1
+
+def test_las_flechas_del_calendario_cambian_de_mes(qtbot, fresh_db, tmp_path):
+    from oms_ui.pages.audit import AuditPage
+
+    base = _make_base(tmp_path)
+    page = AuditPage(fresh_db, base, role="admin")
+    qtbot.addWidget(page)
+    assert (page.selected_year, page.selected_month) == ("2025", "12")
+    page._cambiar_mes(1)
+    assert (page.selected_year, page.selected_month) == ("2026", "01")
+    page._cambiar_mes(-2)
+    assert (page.selected_year, page.selected_month) == ("2025", "11")
 
 
 def test_wizard_denied_for_encargado(qtbot, fresh_db, tmp_path):

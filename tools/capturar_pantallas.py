@@ -162,9 +162,23 @@ def main() -> int:
 
             # estaciones de prueba en el ARBOL TEMPORAL (nunca la base real),
             # para que la captura muestre tarjetas y no el estado vacío.
-            # browse_stations escanea subdirectorios de dígitos bajo base_dir
-            for code in ("78485", "78486", "78482"):
-                (carpeta / code).mkdir(parents=True, exist_ok=True)
+            # browse_stations escanea subdirectorios de dígitos bajo base_dir;
+            # cada estación lleva un mes con documento para que el calendario
+            # muestre días con dato (árbol temporal, nunca la base real).
+            import json as _json
+
+            for code, dia in (("78485", "08"), ("78486", "05"), ("78482", "02")):
+                mes = carpeta / code / "2025" / "12"
+                mes.mkdir(parents=True, exist_ok=True)
+                (mes / f"{code}{dia}122025.json").write_text(
+                    _json.dumps({
+                        "meta": {"estacion": code, "fecha": f"{dia}122025",
+                                 "observador": "JUAN RODRIGUEZ"},
+                        "horas": {"06Z": {"observador": "JUAN RODRIGUEZ",
+                                          "datos": {"ts": "23.2", "th": "22.3"}}},
+                    }),
+                    encoding="utf-8",
+                )
             auditoria = AuditPage(conn, base_dir=carpeta, role="admin")
             _capturar(auditoria, _carpeta("reales") / f"pantalla-audit-{nombre_tema}.png", app)
 

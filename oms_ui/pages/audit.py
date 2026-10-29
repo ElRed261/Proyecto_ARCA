@@ -13,6 +13,9 @@ Colours follow the oracle's accent: ``$naranja_alt`` (orange 500) for the module
 
 from __future__ import annotations
 
+import calendar
+import datetime
+
 import sqlite3
 from collections.abc import Callable
 from pathlib import Path
@@ -127,6 +130,183 @@ class _Badge(QLabel):
             + "border-radius: 10px; padding: 3px 9px; font-size: 11px;"
             "font-weight: 700;"
         )
+
+
+# --------------------------------------------------------------- widgets E
+
+def _label_cabecera(texto: str) -> QLabel:
+    lab = QLabel(texto)
+    lab.setStyleSheet(_qss(
+        "color: $suave_alt; font-size: 10px; font-weight: 800;"
+        "background: transparent;"
+    ))
+    return lab
+
+
+def _label_titulo(texto: str, px: int = 17) -> QLabel:
+    lab = QLabel(texto)
+    lab.setStyleSheet(_qss(
+        f"color: $texto_alt; font-size: {px}px; font-weight: 800;"
+        "background: transparent;"
+    ))
+    return lab
+
+
+def _label_meta(texto: str) -> QLabel:
+    lab = QLabel(texto)
+    lab.setStyleSheet(_qss(
+        "color: $suave_alt; font-size: 11px; background: transparent;"
+    ))
+    return lab
+
+
+def _punto(color: str) -> QLabel:
+    """Punto de la leyenda: recibe el rol ya resuelto por la plantilla."""
+    lab = QLabel()
+    lab.setFixedSize(7, 7)
+    lab.setStyleSheet(_qss(f"background: ${color}; border-radius: 3px;"))
+    return lab
+
+
+def _monograma(nombre: str) -> QLabel:
+    iniciales = "".join(parte[0] for parte in nombre.split()[:2]).upper() or "??"
+    lab = QLabel(iniciales)
+    lab.setFixedSize(38, 38)
+    lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    lab.setStyleSheet(_qss(
+        "background: $acento_suave; color: $acento; border-radius: 19px;"
+        "font-weight: 800; font-size: 13px;"
+    ))
+    return lab
+
+
+def _tarjeta_conteo(titulo: str, valor: str) -> QFrame:
+    caja = QFrame()
+    caja.setObjectName("countCard")
+    col = QVBoxLayout(caja)
+    col.setContentsMargins(12, 8, 12, 8)
+    col.setSpacing(0)
+    alfa = {"PENDIENTES": "error", "POR APROBAR": "ok"}.get(titulo, "acento")
+    col.addWidget(_tarjeta_texto(titulo, alfa, chico=True))
+    col.addWidget(_tarjeta_texto(valor, alfa))
+    return caja
+
+
+def _tarjeta_texto(texto: str, alfa: str, *, chico: bool = False) -> QLabel:
+    if alfa == "error":
+        fondo, tinta = "$error_suave", "$error_texto"
+    elif alfa == "ok":
+        fondo, tinta = "$ok_fondo", "$ok_texto"
+    else:
+        fondo, tinta = "$acento_suave", "$acento_texto"
+    lab = QLabel(texto)
+    if chico:
+        lab.setParent(None)  # se re-parenta en el layout de la tarjeta
+        lab.setStyleSheet(_qss(
+            f"background: {fondo}; color: {tinta}; font-size: 9px;"
+            "font-weight: 800; border-radius: 4px;"
+        ))
+    else:
+        lab.setStyleSheet(_qss(
+            f"background: {fondo}; color: {tinta}; font-size: 20px;"
+            "font-weight: 800; border-radius: 4px;"
+        ))
+    return lab
+
+
+def _boton_primario(texto: str) -> QPushButton:
+    boton = QPushButton(texto)
+    boton.setObjectName("pendingButton")
+    return boton
+
+
+def _boton_chevron(texto: str) -> QPushButton:
+    boton = QPushButton(texto)
+    boton.setObjectName("ghost")
+    boton.setFixedWidth(32)
+    return boton
+
+
+class _StationRow(QFrame):
+    """Una estación de la lista: monograma, nombre y código."""
+
+    clicked = Signal()
+
+    def __init__(self, nombre: str, codigo: str, activa: bool,
+                 parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("stationRowActive" if activa else "stationRow")
+        self.setStyleSheet(_qss(
+            ("QFrame#stationRowActive { background: $acento_suave;"
+             " border: 1px solid $acento_suave; border-radius: 8px; }")
+            if activa else
+            ("QFrame#stationRow { background: transparent;"
+             " border: 1px solid transparent; border-radius: 8px; }")
+        ))
+        col = QHBoxLayout(self)
+        col.setContentsMargins(8, 5, 8, 5)
+        col.setSpacing(8)
+        col.addWidget(_monograma(nombre))
+        texto = QVBoxLayout()
+        texto.setSpacing(0)
+        texto.addWidget(_label_titulo(nombre, px=12) if activa
+                        else _label_titulo(nombre, px=12))
+        texto.addWidget(_label_meta(codigo))
+        col.addLayout(texto, 1)
+        if activa:
+            flecha = QLabel("›")
+            flecha.setStyleSheet(_qss(
+                "color: $acento_texto; font-size: 13px; font-weight: 800;"
+                "background: transparent;"
+            ))
+            col.addWidget(flecha)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802 - API de Qt
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.clicked.emit()
+
+
+class _DayCell(QFrame):
+    """Una celda del calendario: verde con dato, rojo con pendientes, gris sin."""
+
+    clicked = Signal()
+
+    def __init__(self, dia: int, estado: str, texto: str,
+                 parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("dayCell")
+        estilos = {
+            "con": "background: $ok_fondo; border: 1px solid $borde;",
+            "pendiente": "background: $error_suave; border: 1px solid $error_texto;",
+            "sin": "background: $panel_alt; border: 1px solid $borde;",
+        }
+        self.setStyleSheet(_qss(
+            f"QFrame#dayCell {{ {estilos.get(estado, estilos['sin'])}"
+            " border-radius: 10px; }"
+        ))
+        col = QVBoxLayout(self)
+        col.setContentsMargins(6, 4, 6, 4)
+        col.setSpacing(0)
+        tinta = {"con": "$texto", "pendiente": "$error_texto", "sin": "$tenue"}[estado]
+        numero = QLabel(str(dia))
+        numero.setStyleSheet(_qss(
+            f"color: {tinta}; font-size: 11px; font-weight: 800;"
+            "background: transparent;"
+        ))
+        col.addWidget(numero)
+        col.addStretch(1)
+        marca = QLabel(texto)
+        marca.setStyleSheet(_qss(
+            f"color: {tinta if estado != 'con' else '$ok_texto'};"
+            "font-size: 10px; font-weight: 800; background: transparent;"
+        ))
+        col.addWidget(marca)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802 - API de Qt
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.clicked.emit()
 
 
 class AuditPage(QWidget):
@@ -274,17 +454,17 @@ class AuditPage(QWidget):
 
     # ----------------------------------------------------------------- steps
 
+    # ------------------------------------------------------- explorador (E)
+
     def _set_step(self, step: int) -> None:
-        self.step = step
+        """Compatibilidad con el asistente anterior: los pasos 2/3 no existen.
+
+        La ventana es una sola (lista + panel + calendario), así que cualquier
+        paso distinto de 1 y 4 se trata como la ventana del explorador.
+        """
+        self.step = 1 if step in (1, 2, 3) else 4
         self._clear_panel()
-        if step == 1:
-            self._render_stations()
-        elif step == 2:
-            self._render_years()
-        elif step == 3:
-            self._render_months()
-        else:
-            self._render_days()
+        self._render_explorador()
         self._refresh_breadcrumbs()
 
     def _clear_panel(self) -> None:
@@ -299,6 +479,219 @@ class AuditPage(QWidget):
                     child = layout.takeAt(0)
                     if child.widget() is not None:
                         child.widget().deleteLater()
+
+    def _render_explorador(self) -> None:
+        """La ventana única: estaciones a la izquierda, resumen y calendario."""
+        self.station_cards = []
+        self.year_cards = []
+        self.month_cards = []
+        self.day_rows = []
+        stations = audit_service.browse_stations(self.base_dir, self.conn)
+        self.stations_list = stations
+        if not stations:
+            self.panel_layout.addWidget(
+                self._empty_state(
+                    "radio", "No se encontraron directorios de estaciones en synop."
+                )
+            )
+            self.panel_layout.addStretch(1)
+            return
+        if not self.selected_station:
+            self.selected_station = stations[0].get("code")
+        self._asegurar_periodo()
+
+        cuerpo = QHBoxLayout()
+        cuerpo.setSpacing(14)
+        cuerpo.addWidget(self._station_list(stations), 0)
+        cuerpo.addWidget(self._station_panel(), 1)
+        self.panel_layout.addLayout(cuerpo, 1)
+
+    def _asegurar_periodo(self) -> None:
+        """Período por defecto: el mes con datos más reciente de la estación.
+
+        Sin período no hay calendario que pintar, y elegir "hoy" mostraría un
+        mes vacío casi siempre: se toma el último mes con dato.
+        """
+        if self.selected_year and self.selected_month:
+            return
+        anios = audit_service.browse_years_with_data(
+            self.base_dir, self.conn, self.selected_station or ""
+        )
+        if not anios:
+            hoy = datetime.date.today()
+            self.selected_year = self.selected_year or f"{hoy.year:04d}"
+            self.selected_month = self.selected_month or f"{hoy.month:02d}"
+            return
+        self.selected_year = self.selected_year or anios[0]
+        meses = audit_service.browse_months_with_data(
+            self.base_dir, self.conn, self.selected_station or "", self.selected_year
+        )
+        self.selected_month = self.selected_month or (meses[-1] if meses else "01")
+
+    # -- lista ------------------------------------------------------------
+
+    def _station_list(self, stations: list[dict[str, str]]) -> QWidget:
+        lista = QFrame()
+        lista.setObjectName("auditCard")
+        col = QVBoxLayout(lista)
+        col.setContentsMargins(8, 8, 8, 8)
+        col.setSpacing(2)
+        col.addWidget(_label_cabecera(f"ESTACIONES · {len(stations)}"))
+        for station in stations:
+            codigo = str(station.get("code") or "")
+            nombre = station.get("name") or codigo
+            activa = codigo == self.selected_station
+            fila = _StationRow(nombre, codigo, activa)
+            fila.clicked.connect(
+                lambda _checked=False, c=codigo: self._on_station_clicked(c)
+            )
+            col.addWidget(fila)
+            self.station_cards.append(fila)
+        col.addStretch(1)
+        return lista
+
+    def _station_panel(self) -> QWidget:
+        panel = QFrame()
+        panel.setObjectName("auditCard")
+        col = QVBoxLayout(panel)
+        col.setContentsMargins(18, 14, 18, 14)
+        col.setSpacing(10)
+
+        nombre = self._station_name(self.selected_station) or self.selected_station
+        fila_t = QHBoxLayout()
+        fila_t.addWidget(_monograma(nombre))
+        fila_t.addSpacing(8)
+        tags = QVBoxLayout()
+        tags.setSpacing(0)
+        tags.addWidget(_label_titulo(f"{nombre} · {self.selected_station}"))
+        tags.addWidget(_label_meta(self._periodo_texto()))
+        fila_t.addLayout(tags, 1)
+        fila_t.addWidget(_boton_primario("Continuar auditoría →"), 0,
+                         Qt.AlignmentFlag.AlignVCenter)
+        col.addLayout(fila_t)
+
+        resumen = audit_service.station_month_summary(
+            self.base_dir, self.conn,
+            self.selected_station or "",
+            self.selected_year or str(datetime.date.today().year),
+            self.selected_month or f"{datetime.date.today().month:02d}",
+        )
+        self.month_summary = resumen
+
+        tarjetas = QHBoxLayout()
+        tarjetas.setSpacing(10)
+        for titulo, valor in (
+            ("PENDIENTES", str(resumen["pendientes"])),
+            ("POR APROBAR", str(resumen["por_aprobar"])),
+            ("DÍAS CON DATOS", str(resumen["dias_con_datos"])),
+            ("ÚLTIMO DÍA", self._fecha_corta(resumen["ultimo"])),
+        ):
+            tarjetas.addWidget(_tarjeta_conteo(titulo, valor), 1)
+        col.addLayout(tarjetas)
+
+        col.addLayout(self._fila_mes())
+        col.addWidget(self._calendario(resumen), 1)
+        return panel
+
+    def _periodo_texto(self) -> str:
+        mes = audit_service.MONTH_NAMES.get(
+            self.selected_month or "", self.selected_month or ""
+        )
+        return f"{self.selected_year or ''}".strip() and f"{mes} {self.selected_year}" or mes
+
+    @staticmethod
+    def _fecha_corta(fecha: str) -> str:
+        if not fecha or len(fecha) < 10:
+            return "—"
+        return f"{fecha[8:10]}/{fecha[5:7]}"
+
+    # -- calendario -------------------------------------------------------
+
+    def _fila_mes(self) -> QHBoxLayout:
+        fila = QHBoxLayout()
+        fila.setSpacing(6)
+        atras = _boton_chevron("‹")
+        atras.clicked.connect(lambda: self._cambiar_mes(-1))
+        adelante = _boton_chevron("›")
+        adelante.clicked.connect(lambda: self._cambiar_mes(1))
+        self.month_label = _label_titulo(
+            f"{audit_service.MONTH_NAMES.get(self.selected_month or '', '')} "
+            f"{self.selected_year or ''}".strip(), px=14
+        )
+        fila.addWidget(atras)
+        fila.addWidget(self.month_label)
+        fila.addWidget(adelante)
+        fila.addStretch(1)
+        for color, texto in (
+            ("ok", "con observación"),
+            ("error", "con marcas"),
+            ("borde_input", "sin datos"),
+        ):
+            fila.addWidget(_punto(color))
+            fila.addWidget(_label_meta(texto))
+            fila.addSpacing(8)
+        return fila
+
+    def _cambiar_mes(self, delta: int) -> None:
+        """‹ › del calendario: mueve el mes y lo recarga, como el de la PC."""
+        hoy = datetime.date.today()
+        year = int(self.selected_year or hoy.year)
+        month = int(self.selected_month or hoy.month)
+        # aritmética de índice continuo: sirve para cualquier delta, no sólo ±1
+        indice = year * 12 + (month - 1) + delta
+        self.selected_year = f"{indice // 12:04d}"
+        self.selected_month = f"{indice % 12 + 1:02d}"
+        self._clear_panel()
+        self._render_explorador()
+        self._refresh_breadcrumbs()
+
+    def _calendario(self, resumen: dict) -> QWidget:
+        """Rejilla cuadrada LUN–DOM con el estado real de cada día."""
+        caja = QFrame()
+        caja.setObjectName("calendarBox")
+        grid = QGridLayout(caja)
+        grid.setContentsMargins(12, 10, 12, 12)
+        grid.setHorizontalSpacing(6)
+        grid.setVerticalSpacing(6)
+        for j, nombre in enumerate(("LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM")):
+            cabecera = _label_cabecera(nombre)
+            cabecera.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            grid.addWidget(cabecera, 0, j)
+
+        year = int(self.selected_year or datetime.date.today().year)
+        month = int(self.selected_month or datetime.date.today().month)
+        dias = calendar.monthrange(year, month)[1]
+        primero = datetime.date(year, month, 1).weekday()  # lunes = 0
+        por_dia = resumen.get("por_dia") or {}
+        for dia in range(1, dias + 1):
+            posicion = primero + dia - 1
+            fecha = f"{year:04d}-{month:02d}-{dia:02d}"
+            datos = por_dia.get(fecha)
+            if datos is None:
+                estado, texto = "sin", "—"
+            elif datos["errores"]:
+                estado, texto = "pendiente", str(datos["errores"])
+            else:
+                estado, texto = "con", str(datos["correcciones"] or "1")
+            celda = _DayCell(dia, estado, texto)
+            celda.clicked.connect(
+                lambda _checked=False, f=fecha, e=estado: self._on_day_clicked(f, e)
+            )
+            grid.addWidget(celda, posicion // 7 + 1, posicion % 7)
+            self.day_rows.append(celda)
+        return caja
+
+    def _on_day_clicked(self, fecha: str, estado: str) -> None:
+        """Un día con dato abre su auditoría; un día vacío no inventa nada."""
+        if estado == "sin":
+            self.month_label.setText(
+                f"{audit_service.MONTH_NAMES.get(self.selected_month or '', '')}"
+                f" {self.selected_year or ''} · {fecha} sin observación registrada"
+            )
+            return
+        self.selected_month = fecha[5:7]
+        self.selected_year = fecha[:4]
+        self._open_day_for(fecha)
 
     def _step_title(self, icon: str, text: str) -> QWidget:
         holder = QWidget()
