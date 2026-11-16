@@ -443,7 +443,9 @@ class AuditObservationPage(QWidget):
         self.user_email = user_email or "auditor@arca"
         self.denied = not access.can_access(role, "audit")
 
-        self.active_hour = "06Z"
+        # Arranca en la primera hora que esta estación realmente observa.
+        self.horas_visibles = audit_service.horas_operadas(station)
+        self.active_hour = self.horas_visibles[0]
         self.selected_campo: str | None = None
         self._data: dict | None = None
         self.cells: dict[str, QLineEdit] = {}
@@ -613,7 +615,9 @@ class AuditObservationPage(QWidget):
         row = QHBoxLayout(bar)
         row.setContentsMargins(8, 8, 8, 8)
         row.setSpacing(6)
-        for hora in AUDIT_HOURS:
+        # Una estación que abre a las 12Z no tiene casillas de 06Z/09Z: son
+        # horas que no aplican, no casillas vacías con error.
+        for hora in self.horas_visibles:
             holder = QWidget()
             column = QHBoxLayout(holder)
             column.setContentsMargins(0, 0, 0, 0)

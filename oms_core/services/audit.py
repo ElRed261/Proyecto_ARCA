@@ -192,6 +192,40 @@ class AuditError(Exception):
 # ---------------------------------------------------------------------------
 
 
+#: Estaciones con turno de 24 horas, según los Excel de origen (medido: 06Z y
+#: 09Z con dato en más del 85 % de los días). Las demás abren a las 12Z: sus
+#: horas 06Z/09Z no existen como casillas que revisar, y no deben generar
+#: "casilla vacía" porque nunca hubo observación en ese turno.
+ESTACIONES_24H: frozenset[str] = frozenset({
+    "78486",  # Central
+    "78479",  # Punta Cana
+    "78485",  # Las Américas
+    "78460",  # Santiago
+    "78457",  # Puerto Plata
+})
+
+#: Turno diurno: lo que reporta una estación que no trabaja 24 h.
+HORAS_TURNO_DIURNO: tuple[str, ...] = ("12Z", "15Z", "18Z", "21Z", "00Z")
+
+
+def trabaja_24h(station_id: str) -> bool:
+    """¿La estación observa las ocho horas sinópticas?"""
+    return str(station_id) in ESTACIONES_24H
+
+
+def horas_operadas(station_id: str) -> tuple[str, ...]:
+    """Horas que la estación realmente observa, en orden sinóptico.
+
+    Es la fuente única para decidir qué casillas existen: una hora que la
+    estación no opera no es una casilla vacía, es una hora que no aplica.
+    """
+    from oms_core.services.excel_transform import HORAS_SINOP
+
+    if trabaja_24h(station_id):
+        return tuple(HORAS_SINOP)
+    return tuple(h for h in HORAS_SINOP if h in HORAS_TURNO_DIURNO)
+
+
 def month_name_to_num(name: str) -> str | None:
     """Spanish/english month dirname -> 'MM' (lowercase match, else None)."""
     if not isinstance(name, str):

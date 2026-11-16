@@ -45,3 +45,25 @@ def test_se_pueden_abrir_varios_dias_sin_bloquear(monkeypatch, qtbot):
         assert not dialogo.isModal(), "una ventana modal congela el resto del módulo"
     primer, segundo = anfitrion._obs_dialogs
     assert primer.pos() != segundo.pos(), "en cascada, para verlas y saltar entre ellas"
+
+
+def test_estacion_de_turno_diurno_no_muestra_horas_inexistentes(qtbot):
+    """Higuero abre a las 12Z: 06Z y 09Z no son casillas vacías, no aplican."""
+    import sqlite3
+
+    from oms_core.services import audit as audit_service
+    from oms_ui.pages.audit_observation import AuditObservationPage
+
+    from oms_core.db.migrations import migrate
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    migrate(conn)
+    pagina = AuditObservationPage(conn, ".", "78484", "2025-12-02", role="admin")
+
+    assert "06Z" not in pagina.hour_buttons
+    assert "09Z" not in pagina.hour_buttons
+    assert pagina.active_hour == "12Z"
+    assert audit_service.horas_operadas("78486") == (
+        "06Z", "09Z", "12Z", "15Z", "18Z", "21Z", "00Z", "03Z",
+    )
