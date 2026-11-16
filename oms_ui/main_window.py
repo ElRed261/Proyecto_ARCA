@@ -312,20 +312,42 @@ class MainWindow(QMainWindow):
         self._refresh_rail_selection()
 
     def _open_observation(self, station: str, fecha: str) -> None:
+        """Abre un día para auditar sin bloquear: se pueden tener varios.
+
+        Era `dialog.exec()` —modal—, así que el primer día abierto congelaba la
+        ventana y no dejaba abrir un segundo. Ahora son ventanas independientes
+        que viven a la par, para comparar días mientras se audita.
+        """
         from oms_core.services.audit import resolve_base_dir
         from oms_ui.pages.audit_observation import AuditObservationPage
 
         conn = self._open_conn()
         dialog = QDialog(self)
         dialog.setWindowTitle(f"Auditoría {station} {fecha}")
+        # Non-modal: la auditoría es trabajo comparativo entre días.
+        dialog.setWindowModality(Qt.WindowModality.NonModal)
+        dialog.setWindowFlag(Qt.WindowType.Window, True)
         layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(
             AuditObservationPage(
                 conn, resolve_base_dir(conn), station, fecha, role=self.role
             )
         )
-        dialog.resize(900, 600)
-        dialog.exec()
+        dialog.resize(1180, 780)
+        if not hasattr(self, "_obs_dialogs"):
+            self._obs_dialogs: list[QDialog] = []
+        dialog.destroyed.connect(
+            lambda *_: self._obs_dialogs.remove(dialog)
+            if dialog in self._obs_dialogs else None
+        )
+        self._obs_dialogs.append(dialog)
+        # En cascada, para que se vea que hay varias y se pueda saltar entre ellas.
+        desplazamiento = 28 * (len(self._obs_dialogs) - 1)
+        posicion = self.mapToGlobal(self.rect().topLeft())
+        dialog.move(posicion.x() + 120 + desplazamiento,
+                    posicion.y() + 80 + desplazamiento)
+        dialog.show()
 
     def _build_audit(self, conn: sqlite3.Connection) -> QWidget:
         from oms_core.services.audit import resolve_base_dir

@@ -102,33 +102,26 @@ def _secciones_synop():
             "meteo_2_1", "meteo_4_irixhvv", "meteo_4_1",
             "meteo_6_3", "meteo_6_4", "meteo_4_6",
         )),
-        ("SUELO, EVAPORACIÓN Y PRECIPITACIÓN", fila(
-            "meteo_6_2", "meteo_8_0", "meteo_8_1", "meteo_8_3", "meteo_8_4",
-        )),
-        ("NUBOSIDAD", fila(
-            "meteo_6_0",
-            "meteo_8_5", "meteo_8_6",
-            "meteo_10_0", "meteo_10_1",
-            "meteo_12_0", "meteo_12_1",
-            "meteo_14_0", "meteo_14_1",
-        )),
-        ("GRUPOS 9Sp", fila(
-            "meteo_10_2", "meteo_10_3", "meteo_10_4", "meteo_10_5", "meteo_10_6",
-            "meteo_12_2", "meteo_12_3", "meteo_12_4", "meteo_12_5", "meteo_12_6",
-            "meteo_14_2", "meteo_14_3", "meteo_14_4", "meteo_14_5", "meteo_14_6",
-            "meteo_16_0", "meteo_16_1", "meteo_16_2", "meteo_16_3", "meteo_16_4",
-        )),
         ("PRESIÓN Y TENDENCIA", fila(
             "pres_est", "pres_nmm", "p3", "p24", "correc_alt", "tend_car", "tend_dif",
         )),
         ("TEMPERATURA", fila(
             "ts", "th", "t_max", "t_min", "t_max_24h", "t_min_24h",
         )),
-        ("VIENTO, VISIBILIDAD Y LLUVIA", fila(
-            "viento_dir", "viento_vel", "visibilidad", "ll", "ll_24h",
+        ("SUELO Y PRECIPITACIÓN", fila(
+            "meteo_6_2", "meteo_8_0", "meteo_8_1", "meteo_8_3", "meteo_8_4",
+        )),
+        ("NUBOSIDAD Y GRUPOS ESPECIALES", fila(
+            "meteo_6_0", "meteo_8_5", "meteo_8_6",
+            "meteo_10_0", "meteo_10_1",
+            "meteo_12_0", "meteo_12_1",
+            "meteo_14_0", "meteo_14_1",
+            "meteo_10_2", "meteo_10_3", "meteo_10_4", "meteo_10_5", "meteo_10_6",
+            "meteo_12_2", "meteo_12_3", "meteo_12_4", "meteo_12_5", "meteo_12_6",
+            "meteo_14_2", "meteo_14_3", "meteo_14_4", "meteo_14_5", "meteo_14_6",
+            "meteo_16_0", "meteo_16_1", "meteo_16_2", "meteo_16_3", "meteo_16_4",
         )),
     )
-
 
 #: Campos que repiten el mismo dato en dos grupos del formulario: si el primero
 #: trae valor, el segundo se desactiva (regla del dueño: el 0CS y el 56 son el
@@ -171,7 +164,6 @@ INSTRUMENT_ROWS: tuple[tuple[tuple[str, str], ...], ...] = (
         ("viento_vel", "Viento Velocidad"),
     ),
     (
-        ("observador", "Nombre del Observador"),
         ("visibilidad", "Visibilidad (VV)"),
         ("tend_dif", "Tendencia Dif."),
         ("tend_car", "Tendencia Car"),

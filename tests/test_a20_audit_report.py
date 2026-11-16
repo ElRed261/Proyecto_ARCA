@@ -256,10 +256,19 @@ def test_the_detail_rows_carry_the_observer_and_the_group(audited_day):
 
 
 def test_the_window_can_mark_every_auditable_field():
-    """The auditor must be able to mark anything the report knows about."""
-    from oms_ui.pages.audit_observation import FIELD_LABELS
+    """The auditor must be able to mark anything the report knows about.
 
-    assert set(audit_service.AUDITABLE_FIELDS) == set(FIELD_LABELS)
+    Todo campo auditable tiene que estar en pantalla, pero en una de las dos
+    tarjetas: la grilla sinóptica o «Cálculos e instrumentales». Viento,
+    visibilidad y lluvia se marcan en instrumentales, no en la grilla.
+    """
+    from oms_ui.pages.audit_observation import FIELD_LABELS, INSTRUMENT_ROWS
+
+    en_grilla = set(FIELD_LABELS)
+    en_instrumentales = {
+        clave for fila in INSTRUMENT_ROWS for clave, _etiqueta in fila
+    }
+    assert set(audit_service.AUDITABLE_FIELDS) == en_grilla | en_instrumentales
 
 
 # ------------------------------------------------------ T5/T6: the report sheet
