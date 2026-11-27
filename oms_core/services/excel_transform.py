@@ -53,6 +53,9 @@ SYNOP_LABELS = {
     "1snttt": "1snTTT", "1sntxtxtx": "1snTxTxTx",
     "2sntdtdtd": "2snTdTdTd", "2sntdtdt": "2snTdTdTd", "2sntdtd": "2snTdTdTd",
     "2sntntntn": "2snTnTnTn",
+    # El rótulo conserva la barra al normalizar: "58/59 P24P24P24".
+    "58/59p24p24p24": "58/59P24P24P24", "58/59p24p24p2": "58/59P24P24P24",
+    "58/59p24p24": "58/59P24P24P24", "58/59p24": "58/59P24P24P24",
     "5859p24p24p24": "58/59P24P24P24", "5859p24p24p2": "58/59P24P24P24",
     "5859p24p24": "58/59P24P24P24", "5859p24": "58/59P24P24P24",
     "3ejjj": "3Ejjj", "5eeejee": "5EEEjE", "5eeeje": "5EEEjE",
@@ -180,10 +183,24 @@ def _debajo(hoja: list[list[Any]], fila: int, col: int) -> str:
 
 
 def _slot(base: str) -> str | None:
+    """Nombre de hoja → hora sinóptica.
+
+    Las planillas nombran las hojas de dos formas: ``HHMMZ`` (1200Z, 1500Z) y
+    ceros a la izquierda (0006Z, 0009Z, 0003Z). Leer sólo los dos primeros
+    dígitos colapsaba 0006Z, 0009Z y 0003Z en 00Z, así que las horas de
+    madrugada se perdían o se mezclaban con la de medianoche.
+    """
     m = re.match(r"^(\d{2})(\d{2})Z$", base)
     if not m:
         return None
-    nombre = f"{int(m.group(1)):02d}Z"
+    primera, segunda = int(m.group(1)), int(m.group(2))
+    if segunda == 0:
+        hora = primera           # 1200Z → 12, 0000Z → 0
+    elif primera == 0:
+        hora = segunda           # 0006Z → 6, 0009Z → 9, 0003Z → 3
+    else:
+        hora = primera           # HHMM con minutos: se queda la hora
+    nombre = f"{hora:02d}Z"
     return nombre if nombre in HORAS_SINOP else None
 
 
@@ -206,8 +223,13 @@ def read_synop(bases: dict[str, list[list[Any]]],
                     fechas.setdefault(base, celda.strftime("%Y-%m-%d"))
                 elif re.fullmatch(r"\d{4}-\d{2}-\d{2}.*", _texto(celda)):
                     fechas.setdefault(base, _texto(celda)[:10])
-                elif re.fullmatch(r"78\d{3}", _texto(celda)) and not estacion:
-                    estacion = _texto(celda)
+                elif (
+                    re.fullmatch(r"78\d{3}|[A-Z]{3,5}", _texto(celda).strip())
+                    and not estacion
+                ):
+                    # MDCY y demás códigos de la OMM no son numéricos: exigir
+                    # 78xxx descartaba la estación y con ella el archivo entero.
+                    estacion = _texto(celda).strip()
             break
         spsp = nubes = 0
         vistos: set[str] = set()
@@ -279,6 +301,11 @@ def buscador_estaciones(conn: sqlite3.Connection) -> Any:
         conn.row_factory = original
     def _busca(carpeta: str) -> str:
         clave = norm(carpeta)
+        # La carpeta puede llamarse por código (MDCY, 78486) en vez de por
+        # nombre: sin esto, un corpus organizado por código no se convertía.
+        for nombre, codigo, _largo in candidatos:
+            if clave == norm(codigo):
+                return codigo
         for nombre, codigo, _largo in candidatos:
             if clave == nombre:
                 return codigo
