@@ -222,7 +222,7 @@ class SummaryTableModel(QAbstractTableModel):
 SERIES_A_COLUMNA: dict[str, str] = {
     "tmax": "Mayor temperatura máxima",
     "tmin": "Menor temperatura minima",
-    "tmedia": "Media temperatura",
+    "tmed": "Media temperatura",
     "pmax": "MAxima presión nivel medio del mar",
     "pmin": "Minima presión nivel medio del mar",
     "pmedia": "Media presión nivel medio del mar",
@@ -235,7 +235,7 @@ SERIES_A_COLUMNA: dict[str, str] = {
     "nubmed": "Media de nuvocidad",
     "hrmax": "Humedad maxima",
     "hrmin": "Humedad minima",
-    "hrmedia": "Humedad media",
+    "hummed": "Humedad media",
     "rocio": "Punto de rocio",
 }
 

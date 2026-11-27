@@ -32,7 +32,7 @@ GRUPOS: dict[str, dict] = {
         "series": (
             ("area", "Temp Máxima", "tmax", "tmax"),
             ("area", "Temp Mínima", "tmin", "tmin"),
-            ("linea", "Temp Media", "tmed", "tmedia"),
+            ("linea", "Temp Promedio", "tmed", "tmedia"),
         ),
         "secundario": None,
     },
@@ -51,7 +51,7 @@ GRUPOS: dict[str, dict] = {
         "titulo": "Humedad y Rocío",
         "unidad": "%",
         "series": (
-            ("area", "HR Media", "hummed", "hrmedia"),
+            ("area", "HR Promedio", "hummed", "hrmedia"),
             ("linea", "HR Máx", "hrmax", "hrmax"),
             ("linea", "HR Mín", "hrmin", "hrmin"),
             ("punteada", "Pto. Rocío (°C)", "rocio", "rocio"),
