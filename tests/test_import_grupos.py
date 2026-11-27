@@ -44,3 +44,30 @@ def test_los_decodificadores_dan_el_valor_del_grupo():
     # Relleno de barra: no hay valor que inventar.
     assert decodificar_grupo_temperatura("10///") is None
     assert decodificar_grupo_lluvia("59///") is None
+
+
+def test_el_resumen_deriva_humedad_y_lluvia_de_los_grupos(tmp_path, qtbot):
+    """Ts + Td del AAXX alcanzan para HR y rocío; 58/59 da la lluvia del día."""
+    import json
+    import sqlite3
+
+    from oms_core.db.migrations import migrate
+    from oms_core.services import summary
+    from oms_core.services.excel_transform import documento_vacio
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    migrate(conn)
+
+    doc = documento_vacio("MDCY", "2026-10-07")
+    grupos = doc["synop"]["12Z"]["grupos"]
+    grupos["1snTTT"] = "10250"          # Ts = 25.0
+    grupos["2snTdTdTd"] = "20236"       # Td = 23.6
+    grupos["58/59P24P24P24"] = "59020"  # 2.0 mm en 24 h
+    (tmp_path / "a.json").write_text(json.dumps(doc), encoding="utf-8")
+
+    fila = summary.generate_month_from_folder(conn, tmp_path)["datos"][0]
+
+    assert fila["Humedad media"] == 91.9, fila["Humedad media"]
+    assert fila["Punto de rocio"] == 23.6
+    assert fila["Lluvia"] == 2.0

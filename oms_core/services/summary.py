@@ -429,7 +429,7 @@ def _nub_for_ast(
 
 
 def _fill_derived_from_inputs(
-    hourly: dict, datos: dict, *, correc_alt: str = ""
+    hourly: dict, datos: dict, *, correc_alt: str = "", td: float | None = None
 ) -> dict:
     """R2: the document no longer stores derived values, so compute them here.
 
@@ -474,6 +474,22 @@ def _fill_derived_from_inputs(
         value = _num(derived.get(source))
         if value is not None:
             hourly[key] = value
+
+    # Sin bulbo húmedo no hay pareja psicrométrica, pero el AAXX trae el punto
+    # de rocío (2snTdTdTd). Con Ts y Td se derivan las mismas magnitudes usando
+    # las primitivas del módulo de observación (oms_calc), no fórmulas nuevas.
+    if td is not None:
+        if hourly.get("rocio") is None:
+            hourly["rocio"] = td
+        if hourly.get("hr") is None and ts is not None:
+            try:
+                # e(Td) es la presión de saturación a la temperatura de rocío.
+                tension = oms_calc.calcular_h28_asumido(float(td))
+                hr = oms_calc.calcular_humedad_relativa(float(tension), float(ts))
+            except (TypeError, ValueError, AttributeError):
+                hr = None
+            if hr is not None:
+                hourly["hr"] = _num(hr)
     return hourly
 
 
@@ -571,7 +587,10 @@ def observation_from_doc(
             if seca is not None:
                 datos_efectivos["ts"] = seca
         hourly = _fill_derived_from_inputs(
-            hourly, datos_efectivos, correc_alt=correc_alt
+            hourly,
+            datos_efectivos,
+            correc_alt=correc_alt,
+            td=_grupo_de_entrada(entry, "2snTdTdTd"),
         )
         rows.append((hora, hourly))
 
