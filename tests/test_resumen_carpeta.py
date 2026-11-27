@@ -110,3 +110,53 @@ def test_las_graficas_leen_las_columnas_del_resumen(tmp_path, conn, qtbot):
     series = vista.chart_series()
     assert series, "las series no pueden quedar vacías con un documento cargado"
     assert "pest" in series, "la presión de estación tiene que llegar a la gráfica"
+
+
+def test_graficos_visibles_al_abrir_un_resumen_del_historial(tmp_path, conn, qtbot):
+    """En OLD las tres pestañas están siempre; sin Gráficos el resumen no se ve."""
+    from oms_core.services import summary as servicio
+    from oms_ui.pages import summary as pagina
+
+    (tmp_path / "a.json").write_text(
+        json.dumps(_doc("78486", "2025-10-05",
+                        **{"12Z": {"pres_est": "1008.4"}})), encoding="utf-8"
+    )
+    servicio.generate_month_from_folder(conn, tmp_path)
+
+    vista = pagina.SummaryPage(conn)
+    qtbot.addWidget(vista)
+    # Sin documento: la pestaña existe pero no se puede usar.
+    assert not vista.charts_tab_button.isEnabled()
+
+    vista.open_history_entry(0)
+
+    assert vista.doc is not None
+    assert vista.charts_tab_button.isVisibleTo(vista), (
+        "las gráficas tienen que poder abrirse"
+    )
+    assert vista.charts_tab_button.isEnabled()
+    assert vista.chart_series(), "y además tienen que tener datos"
+
+
+def test_eliminar_un_resumen_del_historial_lo_saca_de_la_lista(tmp_path, conn, qtbot, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+
+    from oms_core.services import summary as servicio
+    from oms_ui.pages import summary as pagina
+
+    (tmp_path / "a.json").write_text(
+        json.dumps(_doc("78486", "2025-10-05")), encoding="utf-8"
+    )
+    servicio.generate_month_from_folder(conn, tmp_path)
+
+    vista = pagina.SummaryPage(conn)
+    qtbot.addWidget(vista)
+    assert len(vista.history_entries) == 1
+
+    monkeypatch.setattr(
+        QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.Yes
+    )
+    vista.on_delete(vista.history_entries[0])
+
+    assert vista.history_entries == [], "el resumen eliminado no puede seguir listado"
+    assert servicio.list_history(conn) == []

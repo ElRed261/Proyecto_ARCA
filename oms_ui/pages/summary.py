@@ -696,9 +696,15 @@ class SummaryPage(QWidget):
             button.setStyleSheet(_qss(_pill_qss(position == index)))
 
     def _sync_tab_visibility(self) -> None:
-        """Tabla de Datos exists only with a document (oracle + image)."""
+        """Historial, Tabla y Gráficos: las tres siempre, como en OLD.
+
+        Antes se ocultaba Gráficos y no había forma de llegar a las gráficas de
+        un resumen abierto desde el historial.
+        """
         has_doc = self.doc is not None
         self.table_tab_button.setVisible(has_doc)
+        self.charts_tab_button.setVisible(True)
+        self.charts_tab_button.setEnabled(has_doc)
         if not has_doc and self.stack.currentIndex() != _TAB_HISTORY:
             self._switch_tab(_TAB_HISTORY)
 
@@ -834,6 +840,7 @@ class SummaryPage(QWidget):
                 self._corrections = {}
         self.refresh_history()
         self._sync_tab_visibility()
+        self._switch_tab(_TAB_HISTORY)
         self._status("Resumen enviado a la papelera exitosamente")
 
     def open_history_entry(self, index: int) -> None:
@@ -913,10 +920,12 @@ class SummaryPage(QWidget):
                              extra=""))
 
         delete = QPushButton()
-        delete.setIcon(lucide_icon("trash-2", _FAINT, 16))
-        delete.setToolTip("Enviar a la papelera")
+        delete.setObjectName("deleteSummary")
+        delete.setIcon(lucide_icon("trash-2", _qss("$error_texto"), 18))
+        delete.setToolTip("Eliminar resumen")
         delete.setCursor(Qt.CursorShape.PointingHandCursor)
-        delete.setFixedSize(32, 32)
+        delete.setFixedSize(34, 34)
+        delete.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         delete.setStyleSheet(_qss(
             "QPushButton { background: transparent; border: none;"
             " border-radius: 8px; }"
