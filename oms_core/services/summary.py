@@ -101,6 +101,39 @@ _HOURS_CONFIG: tuple[tuple[str, str], ...] = (
     ("18Z", "14"), ("21Z", "17"), ("00Z", "20"), ("03Z", "23"),
 )
 
+def decodificar_grupo_temperatura(texto: Any, *, decimales: int = 1) -> float | None:
+    """Decodifica un grupo de la clave: ``1snTxTxTx`` / ``2snTnTnTn`` / ``1snTTT``.
+
+    Forma: indicador, signo (0 = positivo, 1 = negativo) y las cifras en
+    décimas. ``10318`` → +31.8; ``20225`` → +22.5. Un grupo incompleto o con
+    relleno de barra no produce valor: nunca se inventa.
+    """
+    t = str(texto or "").strip()
+    if len(t) < 5:
+        return None
+    if not t[0].isdigit() or t[1] not in ("0", "1"):
+        return None
+    cuerpo = t[2:5]
+    if not cuerpo.isdigit():
+        return None
+    signo = -1.0 if t[1] == "1" else 1.0
+    return signo * int(cuerpo) / (10 ** decimales)
+
+
+def _grupo_en_horas(horas: dict[str, Any], nombre: str) -> float | None:
+    """Primer valor decodificable de un grupo entre las horas del documento."""
+    for entrada in horas.values():
+        if not isinstance(entrada, dict):
+            continue
+        grupos = entrada.get("grupos")
+        if not isinstance(grupos, dict):
+            continue
+        valor = decodificar_grupo_temperatura(grupos.get(nombre))
+        if valor is not None:
+            return valor
+    return None
+
+
 #: Oracle temp_config: the hours carrying TMAX/TMIN (<-> cli4074 rows).
 _TEMP_CONFIG: tuple[tuple[str, str], ...] = (
     ("06Z", "2"), ("12Z", "8"), ("18Z", "14"), ("00Z", "20"),
@@ -513,11 +546,19 @@ def observation_from_doc(
         for hora, row_idx in _TEMP_CONFIG:
             slot = horas.get(hora) if isinstance(horas.get(hora), dict) else {}
             slot_datos = slot.get("datos") if isinstance(slot.get("datos"), dict) else {}
+            # Tercer respaldo: el grupo de la clave (1snTxTxTx / 2snTnTnTn).
+            # Hay estaciones cuyos Excel no llenan las celdas de temperatura y
+            # sólo guardan el grupo sinóptico; sin esto el Resumen salía sin
+            # una sola temperatura.
             tmax = _first(
-                _cli_num(cli4074.get(row_idx), "temp_max"), _num(slot_datos.get("Tmax")),
+                _cli_num(cli4074.get(row_idx), "temp_max"),
+                _num(slot_datos.get("Tmax")),
+                _grupo_en_horas(horas, "1snTxTxTx"),
             )
             tmin = _first(
-                _cli_num(cli4074.get(row_idx), "temp_min"), _num(slot_datos.get("Tmin")),
+                _cli_num(cli4074.get(row_idx), "temp_min"),
+                _num(slot_datos.get("Tmin")),
+                _grupo_en_horas(horas, "2snTnTnTn"),
             )
             if tmax is not None:
                 rows.append(("TMAX", {"tmax": tmax}))

@@ -160,3 +160,33 @@ def test_eliminar_un_resumen_del_historial_lo_saca_de_la_lista(tmp_path, conn, q
 
     assert vista.history_entries == [], "el resumen eliminado no puede seguir listado"
     assert servicio.list_history(conn) == []
+
+
+def test_temperaturas_desde_el_grupo_sinoptico(tmp_path, conn):
+    """Hay estaciones cuyo Excel sólo guarda el grupo: 1snTxTxTx / 2snTnTnTn."""
+    from oms_core.services import summary
+    from oms_core.services.excel_transform import documento_vacio
+
+    doc = documento_vacio("MDCY", "2026-10-07")
+    doc["synop"]["12Z"]["grupos"]["1snTxTxTx"] = "10318"  # +31.8
+    doc["synop"]["12Z"]["grupos"]["2snTnTnTn"] = "20225"  # +22.5
+    (tmp_path / "a.json").write_text(json.dumps(doc), encoding="utf-8")
+
+    resumen = summary.generate_month_from_folder(conn, tmp_path)
+    fila = resumen["datos"][0]
+
+    assert fila["Mayor temperatura máxima"] == 31.8
+    assert fila["Menor temperatura minima"] == 22.5
+    assert fila["Media temperatura"] == 27.2
+
+
+def test_un_grupo_de_temperatura_incompleto_no_inventa(tmp_path, conn):
+    from oms_core.services import summary
+    from oms_core.services.excel_transform import documento_vacio
+
+    doc = documento_vacio("MDCY", "2026-10-07")
+    doc["synop"]["12Z"]["grupos"]["1snTxTxTx"] = "10///"
+    (tmp_path / "a.json").write_text(json.dumps(doc), encoding="utf-8")
+
+    fila = summary.generate_month_from_folder(conn, tmp_path)["datos"][0]
+    assert fila["Mayor temperatura máxima"] is None
