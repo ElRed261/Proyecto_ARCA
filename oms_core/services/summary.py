@@ -120,6 +120,21 @@ def decodificar_grupo_temperatura(texto: Any, *, decimales: int = 1) -> float | 
     return signo * int(cuerpo) / (10 ** decimales)
 
 
+def decodificar_grupo_lluvia(texto: Any) -> float | None:
+    """Decodifica el grupo ``58/59P24P24P24``: precipitación de 24 h en décimas.
+
+    ``59020`` → 5 (indicador) + 9 (grupo) + 020 → **2,0 mm**. Sin dígitos
+    completos no hay valor: la lluvia no se inventa.
+    """
+    t = str(texto or "").strip()
+    if len(t) < 5 or not t[:2] == "59":
+        return None
+    cuerpo = t[2:5]
+    if not cuerpo.isdigit():
+        return None
+    return int(cuerpo) / 10.0
+
+
 def _grupo_en_horas(horas: dict[str, Any], nombre: str) -> float | None:
     """Primer valor decodificable de un grupo entre las horas del documento."""
     for entrada in horas.values():
@@ -132,6 +147,16 @@ def _grupo_en_horas(horas: dict[str, Any], nombre: str) -> float | None:
         if valor is not None:
             return valor
     return None
+
+
+def _grupo_de_entrada(entrada: Any, nombre: str, *, decimales: int = 1) -> float | None:
+    """Valor de un grupo concreto dentro de una hora del documento."""
+    if not isinstance(entrada, dict):
+        return None
+    grupos = entrada.get("grupos")
+    if not isinstance(grupos, dict):
+        return None
+    return decodificar_grupo_temperatura(grupos.get(nombre), decimales=decimales)
 
 
 #: Oracle temp_config: the hours carrying TMAX/TMIN (<-> cli4074 rows).
@@ -537,7 +562,17 @@ def observation_from_doc(
                 _num(legacy.get("nub")),
             ),
         }
-        hourly = _fill_derived_from_inputs(hourly, datos, correc_alt=correc_alt)
+        # Temperatura seca del AAXX: hay estaciones que sólo guardan el grupo
+        # (1snTTT) y dejan la celda del termómetro vacía. Sin ella la humedad
+        # relativa no se puede derivar.
+        datos_efectivos = dict(datos) if isinstance(datos, dict) else {}
+        if _num(datos_efectivos.get("ts")) is None:
+            seca = _grupo_de_entrada(entry, "1snTTT")
+            if seca is not None:
+                datos_efectivos["ts"] = seca
+        hourly = _fill_derived_from_inputs(
+            hourly, datos_efectivos, correc_alt=correc_alt
+        )
         rows.append((hora, hourly))
 
     # TMAX/TMIN: cli4074 rows first, then the even-hour 'horas' slots, then
@@ -609,7 +644,11 @@ def _summary_pp(doc: dict, horas: dict, horarias: list[dict]) -> Any:
         if key in datos:
             if (value := _num(datos[key])) is not None:
                 return value
-            return None
+    # Último respaldo: el grupo 58/59 del AAXX (5 9 020 → 2,0 mm en 24 h).
+    # Hay planillas que no llenan la celda de lluvia y sólo escriben el grupo.
+    grupos = entry.get("grupos") if isinstance(entry.get("grupos"), dict) else {}
+    if (grupo := decodificar_grupo_lluvia(grupos.get("58/59P24P24P24"))) is not None:
+        return grupo
     return None
 
 

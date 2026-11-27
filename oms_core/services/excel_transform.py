@@ -34,7 +34,14 @@ DATOS_SINOP = ("ts", "th", "pres_est", "p3", "p24", "Tmax", "Tmin",
 GRUPOS_BASE = ("YYGGiw", "IrIXHVV", "Nddff", "7wwW1W2", "8NhCLCMCH",
                "0CSDLDMDH", "1snTxTxTx", "2snTnTnTn", "3Ejjj", "5EEEjE",
                "5nFnFnFn", "56DLDMDH", "6RRRtr", "7R24R24R24R24",
-               "555", "29UUU")
+               "555", "29UUU",
+               # AAXX de la fila 9: temperatura seca y punto de rocío. Antes se
+               # mapeaban a los grupos de extremos diarios (Tx/Tn) y colisionaban
+               # con ellos, así que se perdían los dos.
+               "1snTTT", "2snTdTdTd",
+               # 58/59: precipitación de 24 h. Sin este grupo la lluvia del día
+               # no existe para el Resumen.
+               "58/59P24P24P24")
 
 Z_RE = re.compile(r"^\d{4}Z$")
 CLI_RE = re.compile(r"^(3074|4074|5074)")
@@ -43,8 +50,11 @@ VACIOS = {"", "9", "9 ", " 9", "0", "0.0", "333", "555", "/", ".", "//./", "-"}
 SYNOP_LABELS = {
     "yyggiw": "YYGGiw", "irixhvv": "IrIXHVV", "nddff": "Nddff",
     "7www1w2": "7wwW1W2", "8nhclcmch": "8NhCLCMCH", "0csdldmdh": "0CSDLDMDH",
-    "1snttt": "1snTxTxTx", "1sntxtxtx": "1snTxTxTx",
-    "2sntdtdtd": "2snTnTnTn", "2sntdtdt": "2snTnTnTn", "2sntntntn": "2snTnTnTn",
+    "1snttt": "1snTTT", "1sntxtxtx": "1snTxTxTx",
+    "2sntdtdtd": "2snTdTdTd", "2sntdtdt": "2snTdTdTd", "2sntdtd": "2snTdTdTd",
+    "2sntntntn": "2snTnTnTn",
+    "5859p24p24p24": "58/59P24P24P24", "5859p24p24p2": "58/59P24P24P24",
+    "5859p24p24": "58/59P24P24P24", "5859p24": "58/59P24P24P24",
     "3ejjj": "3Ejjj", "5eeejee": "5EEEjE", "5eeeje": "5EEEjE",
     "5nfnfnfn": "5nFnFnFn", "56dldmdh": "56DLDMDH",
     "6rrrtr": "6RRRtr", "7r24r24r24r": "7R24R24R24R24",
