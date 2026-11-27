@@ -41,12 +41,13 @@ def test_resume_solo_los_dias_de_la_carpeta(tmp_path, conn):
 
     assert doc["meta"]["estacion"] == "78486"
     assert doc["meta"]["periodo"] == "10/2025"
-    assert doc["meta"]["total_dias"] == 31
+    # Sólo los días que traen observación: nada de filas vacías de relleno.
+    assert doc["meta"]["total_dias"] == 2
+    assert doc["meta"]["dias_del_mes"] == 31
     dias = {fila["Dias"]: fila for fila in doc["datos"]}
-    # Los dos días elegidos tienen dato; el resto queda vacío, sin inventar.
+    assert sorted(dias) == ["2025-10-05", "2025-10-07"]
     assert dias["2025-10-05"]["Media presion en la estación"] == 1008.4
     assert dias["2025-10-07"]["Media presion en la estación"] == 1009.1
-    assert dias["2025-10-06"]["Media presion en la estación"] is None
 
 
 def test_una_carpeta_con_dos_meses_se_rechaza(tmp_path, conn):
@@ -88,4 +89,24 @@ def test_el_boton_abre_el_explorador_y_resume_esa_carpeta(
     vista.on_generate_manual()
 
     assert vista.doc["meta"]["periodo"] == "10/2025"
-    assert vista.model.rowCount() == 31
+    assert vista.model.rowCount() == 1
+
+
+def test_las_graficas_leen_las_columnas_del_resumen(tmp_path, conn, qtbot):
+    """Sin el mapa serie→columna las gráficas quedaban vacías."""
+    from oms_ui.pages import summary as pagina
+
+    (tmp_path / "a.json").write_text(
+        json.dumps(_doc(
+            "78486", "2025-10-05",
+            **{"12Z": {"pres_est": "1008.4", "ts": "27.4", "th": "24.1"}},
+        )),
+        encoding="utf-8",
+    )
+    vista = pagina.SummaryPage(conn)
+    qtbot.addWidget(vista)
+    vista.doc = __import__("oms_core.services.summary", fromlist=["x"]).generate_month_from_folder(conn, tmp_path)
+
+    series = vista.chart_series()
+    assert series, "las series no pueden quedar vacías con un documento cargado"
+    assert "pest" in series, "la presión de estación tiene que llegar a la gráfica"

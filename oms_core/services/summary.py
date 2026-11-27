@@ -832,13 +832,15 @@ def generate_month_from_folder(
     last_day = calendar.monthrange(year, month)[1]
     station_ch = _station_ch(conn, station) if station else ""
 
+    # Sólo los días que traen observación: el usuario eligió esas
+    # observaciones, no un calendario. Un día sin archivo no es una fila vacía,
+    # es un día que no se resumió.
     per_day: list[dict[str, Any]] = []
-    for day in range(1, last_day + 1):
+    for day in sorted(documentos):
         fecha_iso = f"{year:04d}-{month:02d}-{day:02d}"
-        doc = documentos.get(day)
-        if doc is None:
-            per_day.append(_empty_kpis(fecha_iso))
+        if not 1 <= day <= last_day:
             continue
+        doc = documentos[day]
         doc, _applied = (
             apply_corrections(doc, conn, station, fecha_iso, station_ch)
             if overlay and station else (doc, [])
@@ -847,6 +849,7 @@ def generate_month_from_folder(
         per_day.append(observation_to_kpis(obs) if obs else _empty_kpis(fecha_iso))
 
     doc_data = _month_doc(per_day, station, year, month)
+    doc_data["meta"]["dias_del_mes"] = last_day
     if station:
         text = json.dumps(doc_data, ensure_ascii=False)
         conn.execute("BEGIN IMMEDIATE")

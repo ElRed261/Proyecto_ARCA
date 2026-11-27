@@ -216,6 +216,30 @@ class SummaryTableModel(QAbstractTableModel):
             return row_index + 1
 
 
+#: Serie de gráfica → nombre de columna del Resumen. Las dos listas viven
+#: separadas (una es del oráculo, la otra de las gráficas) y sin este puente no
+#: se cruzan.
+SERIES_A_COLUMNA: dict[str, str] = {
+    "tmax": "Mayor temperatura máxima",
+    "tmin": "Menor temperatura minima",
+    "tmedia": "Media temperatura",
+    "pmax": "MAxima presión nivel medio del mar",
+    "pmin": "Minima presión nivel medio del mar",
+    "pmedia": "Media presión nivel medio del mar",
+    "pest": "Media presion en la estación",
+    "lluvia": "Lluvia",
+    "vel": "Velocidad media del viento",
+    "recorrido": "Recorrido del viento",
+    "nubdia": "Nuvocidad dia",
+    "nubnoche": "Nuvocidad noche",
+    "nubmed": "Media de nuvocidad",
+    "hrmax": "Humedad maxima",
+    "hrmin": "Humedad minima",
+    "hrmedia": "Humedad media",
+    "rocio": "Punto de rocio",
+}
+
+
 class SummaryPage(QWidget):
     """The monthly summary screen (station/month/year -> generate -> table)."""
 
@@ -249,7 +273,7 @@ class SummaryPage(QWidget):
         self.include_corrections = QCheckBox("Incluir correcciones (overlay)")
         self.include_corrections.setChecked(False)  # the image shows it off
 
-        self.generate_button = QPushButton("Cargar Mes")
+        self.generate_button = QPushButton("Cargar Mes")  # retirado de la UI
         self.generate_button.setIcon(lucide_icon("plus", _qss("$superficie"), 16))
         self.generate_button.setStyleSheet(_qss(_filled_qss()))
         self.generate_button.setFixedHeight(42)
@@ -420,7 +444,11 @@ class SummaryPage(QWidget):
             " border-color: $violeta_fuerte; }"
         ))
         fields.addWidget(self.include_corrections, 0, Qt.AlignmentFlag.AlignBottom)
-        fields.addWidget(self.generate_button, 0, Qt.AlignmentFlag.AlignBottom)
+        # Un solo camino: se elige la carpeta del mes. El botón automático
+        # («Cargar Mes») generaba desde la base y dejaba días vacíos que el
+        # usuario no había pedido; queda fuera de la pantalla.
+        self.generate_button.setVisible(False)
+        self.generate_button.setParent(None)
         layout.addLayout(fields)
         layout.addWidget(self.progress)
         self.progress.hide()
@@ -600,20 +628,24 @@ class SummaryPage(QWidget):
         self._chart.update()
 
     def chart_series(self) -> dict[str, list[float]]:
-        """Series del documento activo, por clave de serie."""
-        claves = (
-            "tmax", "tmin", "tmed", "pmax", "pmin", "pmed", "pest",
-            "hummed", "hrmax", "hrmin", "rocio", "lluvia", "vel",
-            "recorrido", "nubmed", "nubdia", "nubnoche",
-        )
+        """Series del documento activo.
+
+        Las filas del Resumen vienen con los **nombres de columna** del oráculo
+        («Mayor temperatura máxima»), no con claves cortas: sin este mapa las
+        gráficas quedaban vacías.
+        """
         filas = list((self.doc or {}).get("datos") or [])
-        series: dict[str, list[float]] = {c: [] for c in claves}
-        for fila in filas:
-            for clave in claves:
-                valor = fila.get(clave)
-                if isinstance(valor, (int, float)):
-                    series[clave].append(float(valor))
-        return {k: v for k, v in series.items() if v}
+        series: dict[str, list[float]] = {}
+        for clave, columna in SERIES_A_COLUMNA.items():
+            valores = [
+                float(fila[columna])
+                for fila in filas
+                if isinstance(fila.get(columna), (int, float))
+                and not isinstance(fila.get(columna), bool)
+            ]
+            if valores:
+                series[clave] = valores
+        return series
 
     def _build_table_view(self) -> QWidget:
         view = QWidget()
