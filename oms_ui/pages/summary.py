@@ -27,6 +27,7 @@ history is the SQLite ``kind='mensual'`` index (no OS trash files).
 from __future__ import annotations
 
 import datetime as _dt
+import pathlib
 import sqlite3
 from typing import Any
 
@@ -703,12 +704,57 @@ class SummaryPage(QWidget):
         self._switch_tab(_TAB_TABLE)
 
     def on_generate_manual(self) -> None:
-        """``Generar Manual`` — the oracle imports observation files here.
+        """``Generar Manual``: el usuario elige la carpeta del mes a resumir.
 
-        Until the file-import port lands (T4 in ``odd/tasks/resumen-mensual.md``)
-        the button generates the selected month on demand, never a dead
-        placeholder.
+        No adivina nada: abre el explorador de archivos, lee los JSON de
+        observación de esa carpeta y resume exactamente esos días.
         """
+        from PySide6.QtWidgets import QFileDialog
+
+        carpeta = QFileDialog.getExistingDirectory(
+            self, "Seleccionar la carpeta del mes", str(pathlib.Path.home())
+        )
+        if not carpeta:
+            return
+        overlay = self.include_corrections.isChecked()
+        self._begin_progress()
+        try:
+            self.doc = summary_service.generate_month_from_folder(
+                self.conn, carpeta, overlay=overlay
+            )
+        except (summary_service.SummaryError, sqlite3.Error) as exc:
+            self._status(str(exc), error=True)
+            return
+        finally:
+            self._end_progress()
+        meta = self.doc["meta"]
+        self._corrections = (
+            summary_service.corrections_by_day(
+                self.conn,
+                meta["estacion"],
+                int(meta["periodo"][3:]),
+                int(meta["periodo"][:2]),
+            )
+            if overlay and meta.get("estacion") else {}
+        )
+        self.model.set_document(self.doc, self._corrections)
+        self._refresh_meta()
+        dias_con_dato = sum(
+            1 for fila in self.doc["datos"]
+            if any(v not in (None, "") and str(v).strip()
+                   for k, v in fila.items() if k != "Dias")
+        )
+        aviso = f" · {meta['ilegibles']} archivo(s) ilegible(s)" if meta.get("ilegibles") else ""
+        self._status(
+            f"Resumen de {carpeta.split('/')[-1]} · {meta['estacion']} {meta['periodo']}: "
+            f"{dias_con_dato} día(s) con observación de {meta['total_dias']}{aviso}"
+        )
+        self.refresh_history()
+        self._sync_tab_visibility()
+        self._switch_tab(_TAB_TABLE)
+
+    def on_generate_manual_legacy(self) -> None:
+        """Camino anterior: generaba el mes seleccionado sin preguntar."""
         self.on_generate()
 
     def on_export(self) -> None:

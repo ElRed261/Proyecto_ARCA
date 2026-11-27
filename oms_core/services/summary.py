@@ -738,6 +738,131 @@ def _station_ch(conn: sqlite3.Connection, station: str) -> str:
     return "" if row is None else str(row["ch"])
 
 
+def _month_doc(
+    per_day: list[dict[str, Any]], station: str, year: int, month: int,
+) -> dict[str, Any]:
+    """Ensambla el documento mensual a partir de las filas por día."""
+    return {
+        "meta": {
+            "estacion": station,
+            "periodo": f"{month:02d}/{year:04d}",
+            "total_dias": len(per_day),
+            "generado": datetime.now().astimezone().isoformat(),
+        },
+        "datos": [{header: k.get(header) for header in HEADERS} for k in per_day],
+    }
+
+
+def leer_carpeta_de_mes(folder: str | Path) -> dict[str, Any]:
+    """Lee los JSON de observación de una carpeta y deduce el período.
+
+    El usuario elige la carpeta del mes; nada se adivina. Devuelve los
+    documentos por día más la estación y el período que declaran los propios
+    archivos. No escribe nada.
+    """
+    ruta = Path(folder)
+    if not ruta.is_dir():
+        raise SummaryError(
+            f"la carpeta no existe: {ruta}", stage="load", path=str(ruta)
+        )
+    documentos: dict[int, dict[str, Any]] = {}
+    estaciones: set[str] = set()
+    periodos: set[tuple[int, int]] = set()
+    ilegibles = 0
+    for archivo in sorted(ruta.glob("*.json")):
+        try:
+            doc = json.loads(archivo.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            ilegibles += 1
+            continue
+        if not isinstance(doc, dict):
+            ilegibles += 1
+            continue
+        meta = doc.get("meta") if isinstance(doc.get("meta"), dict) else {}
+        fecha = str(meta.get("fecha") or "")
+        try:
+            anio, mes, dia = (int(p) for p in fecha.split("-"))
+        except ValueError:
+            ilegibles += 1
+            continue
+        documentos[dia] = doc
+        if meta.get("estacion"):
+            estaciones.add(str(meta["estacion"]))
+        periodos.add((anio, mes))
+    if not documentos:
+        raise SummaryError(
+            f"no hay observaciones legibles en {ruta}", stage="load", path=str(ruta)
+        )
+    if len(periodos) > 1:
+        raise SummaryError(
+            "la carpeta mezcla meses distintos: "
+            + ", ".join(f"{m:02d}/{a}" for a, m in sorted(periodos)),
+            stage="validate",
+            path=str(ruta),
+        )
+    if len(estaciones) > 1:
+        raise SummaryError(
+            "la carpeta mezcla estaciones distintas: " + ", ".join(sorted(estaciones)),
+            stage="validate",
+            path=str(ruta),
+        )
+    anio, mes = next(iter(periodos))
+    return {
+        "documentos": documentos,
+        "estacion": next(iter(estaciones)) if estaciones else "",
+        "year": anio,
+        "month": mes,
+        "ilegibles": ilegibles,
+    }
+
+
+def generate_month_from_folder(
+    conn: sqlite3.Connection, folder: str | Path, *, overlay: bool = False,
+) -> dict[str, Any]:
+    """Resumen mensual construido desde los archivos que el usuario eligió.
+
+    A diferencia de ``generate_month``, que lee los documentos diarios de la
+    base, este camino resume **exactamente la carpeta seleccionada**. Un día
+    sin archivo queda vacío: no se inventa ningún valor.
+    """
+    lote = leer_carpeta_de_mes(folder)
+    documentos = lote["documentos"]
+    station = str(lote["estacion"] or "")
+    year, month = int(lote["year"]), int(lote["month"])
+    last_day = calendar.monthrange(year, month)[1]
+    station_ch = _station_ch(conn, station) if station else ""
+
+    per_day: list[dict[str, Any]] = []
+    for day in range(1, last_day + 1):
+        fecha_iso = f"{year:04d}-{month:02d}-{day:02d}"
+        doc = documentos.get(day)
+        if doc is None:
+            per_day.append(_empty_kpis(fecha_iso))
+            continue
+        doc, _applied = (
+            apply_corrections(doc, conn, station, fecha_iso, station_ch)
+            if overlay and station else (doc, [])
+        )
+        obs = observation_from_doc(doc, correc_alt=station_ch)
+        per_day.append(observation_to_kpis(obs) if obs else _empty_kpis(fecha_iso))
+
+    doc_data = _month_doc(per_day, station, year, month)
+    if station:
+        text = json.dumps(doc_data, ensure_ascii=False)
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            summaries_repo.upsert_summary_doc(
+                _NoCommitConnection(conn), station_id=station, year=year, month=month,
+                kind="mensual", data=text, sha256=_sha256_text(text), day=0,
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+    doc_data["meta"]["ilegibles"] = lote["ilegibles"]
+    return doc_data
+
+
 def generate_month(
     conn: sqlite3.Connection, station: str, year: int, month: int,
     *, overlay: bool = True,
@@ -789,15 +914,7 @@ def generate_month(
         obs = observation_from_doc(doc, correc_alt=station_ch)
         per_day.append(observation_to_kpis(obs) if obs else _empty_kpis(fecha_iso))
 
-    doc_data = {
-        "meta": {
-            "estacion": station,
-            "periodo": f"{month:02d}/{year:04d}",
-            "total_dias": len(per_day),
-            "generado": datetime.now().astimezone().isoformat(),
-        },
-        "datos": [{header: k.get(header) for header in HEADERS} for k in per_day],
-    }
+    doc_data = _month_doc(per_day, station, year, month)
 
     text = json.dumps(doc_data, ensure_ascii=False)
     sha = _sha256_text(text)

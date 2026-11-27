@@ -1,0 +1,91 @@
+"""El Resumen se construye desde la carpeta de observaciones que elige el usuario."""
+
+import json
+import sqlite3
+
+import pytest
+
+
+@pytest.fixture
+def conn():
+    from oms_core.db.migrations import migrate
+
+    conexion = sqlite3.connect(":memory:")
+    conexion.row_factory = sqlite3.Row
+    migrate(conexion)
+    return conexion
+
+
+def _doc(estacion: str, fecha: str, **datos) -> dict:
+    from oms_core.services.excel_transform import documento_vacio
+
+    doc = documento_vacio(estacion, fecha)
+    for hora, valores in datos.items():
+        doc["synop"][hora]["datos"].update(valores)
+    return doc
+
+
+def test_resume_solo_los_dias_de_la_carpeta(tmp_path, conn):
+    from oms_core.services import summary
+
+    (tmp_path / "a.json").write_text(
+        json.dumps(_doc("78486", "2025-10-05", **{"12Z": {"pres_est": "1008.4"}})),
+        encoding="utf-8",
+    )
+    (tmp_path / "b.json").write_text(
+        json.dumps(_doc("78486", "2025-10-07", **{"15Z": {"pres_est": "1009.1"}})),
+        encoding="utf-8",
+    )
+
+    doc = summary.generate_month_from_folder(conn, tmp_path)
+
+    assert doc["meta"]["estacion"] == "78486"
+    assert doc["meta"]["periodo"] == "10/2025"
+    assert doc["meta"]["total_dias"] == 31
+    dias = {fila["Dias"]: fila for fila in doc["datos"]}
+    # Los dos días elegidos tienen dato; el resto queda vacío, sin inventar.
+    assert dias["2025-10-05"]["Media presion en la estación"] == 1008.4
+    assert dias["2025-10-07"]["Media presion en la estación"] == 1009.1
+    assert dias["2025-10-06"]["Media presion en la estación"] is None
+
+
+def test_una_carpeta_con_dos_meses_se_rechaza(tmp_path, conn):
+    from oms_core.services import summary
+
+    for fecha in ("2025-10-05", "2025-11-05"):
+        (tmp_path / f"{fecha}.json").write_text(
+            json.dumps(_doc("78486", fecha)), encoding="utf-8"
+        )
+
+    with pytest.raises(summary.SummaryError) as error:
+        summary.leer_carpeta_de_mes(tmp_path)
+    assert "mezcla meses" in str(error.value)
+
+
+def test_una_carpeta_vacia_lo_dice(tmp_path, conn):
+    from oms_core.services import summary
+
+    with pytest.raises(summary.SummaryError) as error:
+        summary.generate_month_from_folder(conn, tmp_path)
+    assert "no hay observaciones" in str(error.value)
+
+
+def test_el_boton_abre_el_explorador_y_resume_esa_carpeta(
+    tmp_path, conn, monkeypatch, qtbot
+):
+    from PySide6.QtWidgets import QFileDialog
+
+    from oms_ui.pages import summary as pagina
+
+    (tmp_path / "a.json").write_text(
+        json.dumps(_doc("78486", "2025-10-05")), encoding="utf-8"
+    )
+    monkeypatch.setattr(
+        QFileDialog, "getExistingDirectory", lambda *a, **k: str(tmp_path)
+    )
+    vista = pagina.SummaryPage(conn)
+    qtbot.addWidget(vista)
+    vista.on_generate_manual()
+
+    assert vista.doc["meta"]["periodo"] == "10/2025"
+    assert vista.model.rowCount() == 31
