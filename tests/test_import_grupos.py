@@ -142,3 +142,16 @@ def test_las_columnas_del_3074_se_resuelven_por_rotulo():
     assert _columna_por_rotulo(hoja, ("Altímetro",)) == "E"
     assert _columna_por_rotulo(hoja, ("SECO",)) == "H"
     assert _columna_por_rotulo(hoja, ("Inexistente",)) is None
+
+
+def test_solo_codigos_de_estacion_reales():
+    """AAXX, CATEY o 78458 no son estaciones: creaban carpetas fantasma."""
+    from oms_core.services.excel_transform import _es_codigo_de_estacion as ok
+
+    validos = {"MDCY", "78486"}
+    assert ok("MDCY", validos)
+    assert ok("78486", validos)
+    for falso in ("AAXX", "CATEY", "MDBH", "78458", "1234", ""):
+        assert not ok(falso, validos), f"{falso!r} no es una estación"
+    # Sin tabla, se conserva la regla por forma.
+    assert ok("78458", None)

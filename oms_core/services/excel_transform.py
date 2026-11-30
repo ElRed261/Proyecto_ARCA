@@ -210,8 +210,28 @@ def _slot(base: str) -> str | None:
     return nombre if nombre in HORAS_SINOP else None
 
 
+def _es_codigo_de_estacion(texto: str, validos: set[str] | None) -> bool:
+    """¿El texto es un código de estación de verdad?
+
+    Numéricos `78xxx` siempre; alfanuméricos sólo si están en la tabla de
+    estaciones (`validos`). Sin esa lista, un rótulo de la planilla como `AAXX`
+    pasaba por estación y creaba una carpeta que no existe.
+    """
+    if not texto:
+        return False
+    forma_ok = bool(re.fullmatch(r"78\d{3}|[A-Z]{3,5}", texto))
+    if not forma_ok:
+        return False
+    if validos is None:
+        return True
+    # Con la tabla a mano, el código tiene que existir: si no, se crean carpetas
+    # de estaciones fantasma (78458, AAXX, CATEY…).
+    return texto in validos
+
+
 def read_synop(bases: dict[str, list[list[Any]]],
-               doc: dict[str, Any]) -> tuple[str, str]:
+               doc: dict[str, Any],
+               codigos_validos: set[str] | None = None) -> tuple[str, str]:
     estacion = ""
     fechas: dict[str, str] = {}
     for base, hoja in sorted(bases.items()):
@@ -229,12 +249,11 @@ def read_synop(bases: dict[str, list[list[Any]]],
                     fechas.setdefault(base, celda.strftime("%Y-%m-%d"))
                 elif re.fullmatch(r"\d{4}-\d{2}-\d{2}.*", _texto(celda)):
                     fechas.setdefault(base, _texto(celda)[:10])
-                elif (
-                    re.fullmatch(r"78\d{3}|[A-Z]{3,5}", _texto(celda).strip())
-                    and not estacion
+                elif not estacion and _es_codigo_de_estacion(
+                    _texto(celda).strip(), codigos_validos
                 ):
-                    # MDCY y demás códigos de la OMM no son numéricos: exigir
-                    # 78xxx descartaba la estación y con ella el archivo entero.
+                    # Sólo códigos reales: aceptar cualquier palabra en mayúscula
+                    # convirtió rótulos como AAXX, CATEY o MDBH en estaciones.
                     estacion = _texto(celda).strip()
             break
         spsp = nubes = 0
@@ -567,8 +586,10 @@ def _elegir(cli: dict[str, list[list[Any]]], base: str, detector) -> tuple[Any, 
 
 
 def analizar(ruta: str | Path, *,
-             estaciones: Any = None) -> dict[str, Any]:
-    rep: dict[str, Any] = {"archivo": Path(ruta).name, "ruta": str(ruta)}
+             estaciones: Any = None,
+             codigos_validos: set[str] | None = None) -> dict[str, Any]:
+    ruta = Path(ruta)
+    rep: dict[str, Any] = {"archivo": ruta.name, "ruta": str(ruta)}
     if Path(ruta).suffix.lower() not in (".xlsm", ".xlsx", ".xls", ".xltm"):
         rep["resultado"] = "descartado: no es un Excel"
         return rep
@@ -604,7 +625,7 @@ def analizar(ruta: str | Path, *,
         return rep
 
     doc = documento_vacio()
-    estacion, fecha = read_synop(bases, doc)
+    estacion, fecha = read_synop(bases, doc, codigos_validos)
     rep["metadatos"] = "contenido"
     if not estacion and estaciones is not None:
         # La estación vive en los nombres de carpeta (Barahona → 78482…),
@@ -619,6 +640,17 @@ def analizar(ruta: str | Path, *,
         fecha = fecha_del_nombre(ruta.name)
         if fecha:
             rep["metadatos"] = "nombre del archivo"
+    if fecha:
+        anio = int(fecha[:4])
+        hoy = datetime.date.today().year
+        if not (2000 <= anio <= hoy + 1):
+            # Año imposible en el contenido (1900, 2114…): manda el nombre.
+            desde_nombre = fecha_del_nombre(Path(ruta).name)
+            if desde_nombre and 2000 <= int(desde_nombre[:4]) <= hoy + 1:
+                fecha = desde_nombre
+            else:
+                rep["resultado"] = f"descartado: año imposible ({anio})"
+                return rep
     rep["estacion"] = estacion
     rep["fecha"] = fecha
     if not estacion or not fecha:
@@ -699,7 +731,8 @@ def ruta_destino(doc: dict[str, Any], destino_root: Path) -> Path | None:
 
 def convertir_carpeta(carpeta: str | Path, destino_root: str | Path,
                       *, sobrescribir: bool = False,
-                      estaciones: Any = None) -> dict[str, Any]:
+                      estaciones: Any = None,
+                      codigos_validos: set[str] | None = None) -> dict[str, Any]:
     """Convierte los Excel de ``carpeta`` a documentos v3 en ``destino_root``.
 
     Recorre ``*.xlsm/.xlsx/.xls/.xltm`` recursivamente (las copias
@@ -726,7 +759,8 @@ def convertir_carpeta(carpeta: str | Path, destino_root: str | Path,
     resumen["total"] = len(candidatos)
     destino_root = Path(destino_root)
     for ruta in candidatos:
-        rep = analizar(ruta, estaciones=estaciones)
+        rep = analizar(ruta, estaciones=estaciones,
+                       codigos_validos=codigos_validos)
         doc = rep.get("documento")
         fila = {
             "archivo": ruta.name,
