@@ -120,18 +120,34 @@ def decodificar_grupo_temperatura(texto: Any, *, decimales: int = 1) -> float | 
     return signo * int(cuerpo) / (10 ** decimales)
 
 
-def decodificar_grupo_lluvia(texto: Any) -> float | None:
-    """Decodifica el grupo ``58/59P24P24P24``: precipitación de 24 h en décimas.
+def decodificar_grupo_p24(texto: Any) -> float | None:
+    """Decodifica ``58/59P24P24P24``: **presión de 24 horas**, en hPa.
 
-    ``59020`` → 5 (indicador) + 9 (grupo) + 020 → **2,0 mm**. Sin dígitos
-    completos no hay valor: la lluvia no se inventa.
+    ``58009`` → 5 (indicador) + 8 (grupo) + 009 → **0,9 hPa**. No es lluvia.
     """
     t = str(texto or "").strip()
-    if len(t) < 5 or not t[:2] == "59":
+    if len(t) < 5 or t[0] != "5" or t[1] not in ("8", "9"):
         return None
     cuerpo = t[2:5]
     if not cuerpo.isdigit():
         return None
+    return int(cuerpo) / 10.0
+
+
+def decodificar_grupo_precipitacion(texto: Any) -> float | None:
+    """Decodifica ``6RRRtr``: **lluvia** caída, en mm.
+
+    ``60032`` → 6 (indicador) + 003 (décimas) + 2 → **0,3 mm**. Con ``tr=1`` la
+    cantidad va en décimas de milímetro multiplicadas por diez.
+    """
+    t = str(texto or "").strip()
+    if len(t) < 4 or t[0] != "6":
+        return None
+    cuerpo = t[1:4]
+    if not cuerpo.isdigit():
+        return None
+    # RRR va siempre en décimas de milímetro: 003 → 0,3 mm. No se reescala por
+    # `tr`: hacerlo duplicaba o inflaba el valor del día.
     return int(cuerpo) / 10.0
 
 
@@ -587,6 +603,14 @@ def observation_from_doc(
         # (1snTTT) y dejan la celda del termómetro vacía. Sin ella la humedad
         # relativa no se puede derivar.
         datos_efectivos = dict(datos) if isinstance(datos, dict) else {}
+        if _num(datos_efectivos.get("p24")) is None:
+            presion24 = (
+                entry.get("grupos", {}).get("58/59P24P24P24")
+                if isinstance(entry, dict) and isinstance(entry.get("grupos"), dict)
+                else None
+            )
+            if (valor24 := decodificar_grupo_p24(presion24)) is not None:
+                datos_efectivos["p24"] = valor24
         if _num(datos_efectivos.get("ts")) is None:
             seca = _grupo_de_entrada(entry, "1snTTT")
             if seca is not None:
@@ -671,7 +695,15 @@ def _summary_pp(doc: dict, horas: dict, horarias: list[dict]) -> Any:
     # Último respaldo: el grupo 58/59 del AAXX (5 9 020 → 2,0 mm en 24 h).
     # Hay planillas que no llenan la celda de lluvia y sólo escriben el grupo.
     grupos = entry.get("grupos") if isinstance(entry.get("grupos"), dict) else {}
-    if (grupo := decodificar_grupo_lluvia(grupos.get("58/59P24P24P24"))) is not None:
+    # La lluvia está en `6RRRtr` (y en `7R24` para 24 h); el grupo 58/59 es la
+    # **presión de 24 horas** y nunca fue lluvia.
+    if (grupo := decodificar_grupo_precipitacion(grupos.get("6RRRtr"))) is not None:
+        return grupo
+    if (
+        grupo := decodificar_grupo_precipitacion(
+            "6" + str(grupos.get("7R24R24R24R24") or "")[1:4]
+        )
+    ) is not None:
         return grupo
     return None
 

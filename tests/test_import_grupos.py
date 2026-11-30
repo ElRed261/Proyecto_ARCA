@@ -33,17 +33,21 @@ def test_el_documento_tiene_slot_para_los_tres_grupos():
 
 def test_los_decodificadores_dan_el_valor_del_grupo():
     from oms_core.services.summary import (
-        decodificar_grupo_lluvia,
+        decodificar_grupo_p24,
+        decodificar_grupo_precipitacion,
         decodificar_grupo_temperatura,
     )
 
     # Valores reales de MDCY 07/10/2026, hoja 1200Z.
     assert decodificar_grupo_temperatura("10250") == 25.0
     assert decodificar_grupo_temperatura("20236") == 23.6
-    assert decodificar_grupo_lluvia("59020") == 2.0
+    # 58/59 es la PRESIÓN de 24 h, no la lluvia: 009 → 0,9 hPa.
+    assert decodificar_grupo_p24("58009") == 0.9
+    # La lluvia está en 6RRRtr: RRR = 020 décimas → 2,0 mm.
+    assert decodificar_grupo_precipitacion("60201") == 2.0
     # Relleno de barra: no hay valor que inventar.
     assert decodificar_grupo_temperatura("10///") is None
-    assert decodificar_grupo_lluvia("59///") is None
+    assert decodificar_grupo_precipitacion("6///") is None
 
 
 def test_el_resumen_deriva_humedad_y_lluvia_de_los_grupos(tmp_path, qtbot):
@@ -63,7 +67,8 @@ def test_el_resumen_deriva_humedad_y_lluvia_de_los_grupos(tmp_path, qtbot):
     grupos = doc["synop"]["12Z"]["grupos"]
     grupos["1snTTT"] = "10250"          # Ts = 25.0
     grupos["2snTdTdTd"] = "20236"       # Td = 23.6
-    grupos["58/59P24P24P24"] = "59020"  # 2.0 mm en 24 h
+    grupos["6RRRtr"] = "60201"          # 2,0 mm de lluvia (RRR=020)
+    grupos["58/59P24P24P24"] = "58009"  # 0.9 hPa: presión de 24 h, NO lluvia
     (tmp_path / "a.json").write_text(json.dumps(doc), encoding="utf-8")
 
     fila = summary.generate_month_from_folder(conn, tmp_path)["datos"][0]
@@ -97,7 +102,7 @@ def test_el_sinoptico_conserva_los_grupos_que_la_grilla_no_edita(tmp_path):
     doc["synop"]["12Z"]["grupos"].update({
         "1snTTT": "10244",
         "2snTdTdTd": "20230",
-        "58/59P24P24P24": "58009",
+        "6RRRtr": "60201",
     })
     conn.execute(
         "INSERT INTO summary_logs (station_id, year, month, day, kind, data)"
@@ -117,7 +122,7 @@ def test_el_sinoptico_conserva_los_grupos_que_la_grilla_no_edita(tmp_path):
     grupos = guardado["synop"]["12Z"]["grupos"]
     assert grupos["1snTTT"] == "10244"
     assert grupos["2snTdTdTd"] == "20230"
-    assert grupos["58/59P24P24P24"] == "58009"
+    assert grupos["6RRRtr"] == "60201"
     assert guardado["synop"]["12Z"]["datos"]["pres_est"] == "1012.2"
 
 
