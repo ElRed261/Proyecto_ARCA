@@ -380,6 +380,27 @@ def _doc_nub(hora_entry: object) -> float | None:
     return None
 
 
+def _doc_wind_vel(hora_entry: object) -> float | None:
+    """Velocidad del viento en m/s desde ``Nddff``: dígitos 4-5 (ff, en nudos).
+
+    ``70302`` → dd=03 (30°), ff=02 → 2 nudos → 1,03 m/s. Sin esto, una estación
+    sin hoja 3074 llena quedaba sin viento en todo el mes.
+    """
+    entry = hora_entry if isinstance(hora_entry, dict) else {}
+    grupos = entry.get("grupos")
+    if not isinstance(grupos, dict):
+        grupos = entry.get("synop")
+    if not isinstance(grupos, dict):
+        return None
+    nddff = grupos.get("Nddff")
+    if not isinstance(nddff, str) or len(nddff) < 5:
+        return None
+    ff = nddff[3:5]
+    if not ff.isdigit():
+        return None
+    return int(ff) * 0.514444          # nudos → m/s
+
+
 def _doc_wind_dir(hora_entry: object) -> float | None:
     """Wind direction in degrees from the ``Nddff`` group: digits 2-3 (dd).
 
@@ -591,7 +612,9 @@ def observation_from_doc(
             ),
             "v_vel": _first(
                 _num(datos.get("viento_vel")) if entry else None,
-                _cli_num(cli, "viento_vel"), _num(legacy.get("v_vel")),
+                _cli_num(cli, "viento_vel"),
+                _doc_wind_vel(entry),
+                _num(legacy.get("v_vel")),
             ),
             # Z-row nub only feeds the fallback bucket (filas rows are separate)
             "nub": _first(
@@ -988,15 +1011,15 @@ def generate_month_from_folder(
     last_day = calendar.monthrange(year, month)[1]
     station_ch = _station_ch(conn, station) if station else ""
 
-    # Sólo los días que traen observación: el usuario eligió esas
-    # observaciones, no un calendario. Un día sin archivo no es una fila vacía,
-    # es un día que no se resumió.
+    # Todos los días del mes: los que no tienen archivo en la carpeta salen
+    # **vacíos** — el día existe, la observación no. No se inventa ningún valor.
     per_day: list[dict[str, Any]] = []
-    for day in sorted(documentos):
+    for day in range(1, last_day + 1):
         fecha_iso = f"{year:04d}-{month:02d}-{day:02d}"
-        if not 1 <= day <= last_day:
+        doc = documentos.get(day)
+        if doc is None:
+            per_day.append(_empty_kpis(fecha_iso))
             continue
-        doc = documentos[day]
         doc, _applied = (
             apply_corrections(doc, conn, station, fecha_iso, station_ch)
             if overlay and station else (doc, [])

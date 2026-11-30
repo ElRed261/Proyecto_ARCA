@@ -85,6 +85,22 @@ def _texto(valor: Any) -> str:
     return texto
 
 
+def _normalizar_presion(valor: Any) -> str:
+    """Presión de estación en hPa completos.
+
+    El grupo `4PPPP` trae sólo las cuatro cifras finales: `0175` es 1017,5, no
+    17,5. Por convención, un valor por debajo de 500 hPa es una presión
+    truncada y se le repone el millar.
+    """
+    try:
+        numero = float(str(valor).replace(",", ".").strip())
+    except (TypeError, ValueError):
+        return str(valor)
+    if 0 < numero < 500:
+        numero += 1000.0
+    return f"{numero:g}"
+
+
 def _vacio(valor: Any) -> str:
     return "" if _texto(valor) in VACIOS else _texto(valor)
 
@@ -279,7 +295,8 @@ def read_synop(bases: dict[str, list[list[Any]]],
                     clave = DATOS_LABELS[etiqueta]
                     valor = _debajo(hoja, i, j)
                     if valor and not slot["datos"][clave]:
-                        slot["datos"][clave] = valor
+                        slot["datos"][clave] = _normalizar_presion(valor) \
+                            if clave == "pres_est" else valor
         # observador: la fila con "Observador", nombre en la misma celda o abajo
         for i, fila in enumerate(hoja[:8]):
             primero = fila[0] if fila else ""

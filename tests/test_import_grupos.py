@@ -71,7 +71,10 @@ def test_el_resumen_deriva_humedad_y_lluvia_de_los_grupos(tmp_path, qtbot):
     grupos["58/59P24P24P24"] = "58009"  # 0.9 hPa: presión de 24 h, NO lluvia
     (tmp_path / "a.json").write_text(json.dumps(doc), encoding="utf-8")
 
-    fila = summary.generate_month_from_folder(conn, tmp_path)["datos"][0]
+    fila = next(
+        f for f in summary.generate_month_from_folder(conn, tmp_path)["datos"]
+        if f["Dias"] == "2026-10-07"
+    )
 
     assert fila["Humedad media"] == 91.9, fila["Humedad media"]
     assert fila["Humedad maxima"] == 92.0

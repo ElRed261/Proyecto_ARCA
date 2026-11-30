@@ -41,13 +41,15 @@ def test_resume_solo_los_dias_de_la_carpeta(tmp_path, conn):
 
     assert doc["meta"]["estacion"] == "78486"
     assert doc["meta"]["periodo"] == "10/2025"
-    # Sólo los días que traen observación: nada de filas vacías de relleno.
-    assert doc["meta"]["total_dias"] == 2
+    # El mes sale completo: los días sin archivo existen pero **vacíos**.
+    assert doc["meta"]["total_dias"] == 31
     assert doc["meta"]["dias_del_mes"] == 31
     dias = {fila["Dias"]: fila for fila in doc["datos"]}
-    assert sorted(dias) == ["2025-10-05", "2025-10-07"]
     assert dias["2025-10-05"]["Media presion en la estación"] == 1008.4
     assert dias["2025-10-07"]["Media presion en la estación"] == 1009.1
+    # Un día sin observación no declara nada, ni siquiera lluvia 0.0.
+    assert dias["2025-10-06"]["Media presion en la estación"] is None
+    assert dias["2025-10-06"]["Lluvia"] is None
 
 
 def test_una_carpeta_con_dos_meses_se_rechaza(tmp_path, conn):
@@ -89,7 +91,7 @@ def test_el_boton_abre_el_explorador_y_resume_esa_carpeta(
     vista.on_generate_manual()
 
     assert vista.doc["meta"]["periodo"] == "10/2025"
-    assert vista.model.rowCount() == 1
+    assert vista.model.rowCount() == 31
 
 
 def test_las_graficas_leen_las_columnas_del_resumen(tmp_path, conn, qtbot):
@@ -173,7 +175,7 @@ def test_temperaturas_desde_el_grupo_sinoptico(tmp_path, conn):
     (tmp_path / "a.json").write_text(json.dumps(doc), encoding="utf-8")
 
     resumen = summary.generate_month_from_folder(conn, tmp_path)
-    fila = resumen["datos"][0]
+    fila = next(f for f in resumen["datos"] if f["Dias"] == "2026-10-07")
 
     assert fila["Mayor temperatura máxima"] == 31.8
     assert fila["Menor temperatura minima"] == 22.5
@@ -188,5 +190,8 @@ def test_un_grupo_de_temperatura_incompleto_no_inventa(tmp_path, conn):
     doc["synop"]["12Z"]["grupos"]["1snTxTxTx"] = "10///"
     (tmp_path / "a.json").write_text(json.dumps(doc), encoding="utf-8")
 
-    fila = summary.generate_month_from_folder(conn, tmp_path)["datos"][0]
+    fila = next(
+        f for f in summary.generate_month_from_folder(conn, tmp_path)["datos"]
+        if f["Dias"] == "2026-10-07"
+    )
     assert fila["Mayor temperatura máxima"] is None
