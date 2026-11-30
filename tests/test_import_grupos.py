@@ -69,5 +69,9 @@ def test_el_resumen_deriva_humedad_y_lluvia_de_los_grupos(tmp_path, qtbot):
     fila = summary.generate_month_from_folder(conn, tmp_path)["datos"][0]
 
     assert fila["Humedad media"] == 91.9, fila["Humedad media"]
+    assert fila["Humedad maxima"] == 92.0
+    assert fila["Humedad minima"] == 92.0
     assert fila["Punto de rocio"] == 23.6
+    # Tensión de vapor = e(Td) = 29.12 hPa con las primitivas de oms_calc.
+    assert fila["Tensión de vapor"] == 29.1, fila["Tensión de vapor"]
     assert fila["Lluvia"] == 2.0

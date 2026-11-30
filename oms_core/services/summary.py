@@ -479,17 +479,22 @@ def _fill_derived_from_inputs(
     # de rocío (2snTdTdTd). Con Ts y Td se derivan las mismas magnitudes usando
     # las primitivas del módulo de observación (oms_calc), no fórmulas nuevas.
     if td is not None:
-        if hourly.get("rocio") is None:
-            hourly["rocio"] = td
-        if hourly.get("hr") is None and ts is not None:
-            try:
-                # e(Td) es la presión de saturación a la temperatura de rocío.
-                tension = oms_calc.calcular_h28_asumido(float(td))
+        # El punto de rocío medido MANDA sobre cualquier valor derivado: si se
+        # respeta el derivado, la humedad sale de una pareja psicrométrica
+        # incompleta y el rocío termina igual a la temperatura seca.
+        hourly["rocio"] = float(td)
+        try:
+            # Tensión de vapor = presión de saturación a la temperatura de rocío.
+            tension = oms_calc.calcular_h28_asumido(float(td))
+        except (TypeError, ValueError, AttributeError):
+            tension = None
+        if tension is not None:
+            if hourly.get("t_vapor") is None:
+                hourly["t_vapor"] = _num(tension)
+            if ts is not None:
                 hr = oms_calc.calcular_humedad_relativa(float(tension), float(ts))
-            except (TypeError, ValueError, AttributeError):
-                hr = None
-            if hr is not None:
-                hourly["hr"] = _num(hr)
+                if hr is not None:
+                    hourly["hr"] = _num(hr)
     return hourly
 
 
