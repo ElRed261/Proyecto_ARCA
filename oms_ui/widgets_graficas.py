@@ -235,7 +235,16 @@ class GraficoGrupo(QWidget):
                 pintor.setBrush(QBrush(relleno))
                 base = y_de(0.0, propios) if propios[0] <= 0 <= propios[-1] else caja.bottom()
                 for p in poligono:
-                    pintor.drawRect(QRectF(p.x() - ancho / 2, p.y(), ancho, base - p.y()))
+                    # La barra se confina al área de dibujo: sin esto la primera y
+                    # la última se salían medio ancho y tapaban los rótulos del eje.
+                    izquierda_barra = min(
+                        max(p.x() - ancho / 2, caja.left()),
+                        caja.right() - ancho,
+                    )
+                    alto = base - p.y()
+                    pintor.drawRect(
+                        QRectF(izquierda_barra, p.y(), ancho, max(0.0, alto))
+                    )
             elif forma == "area":
                 relleno = QColor(color)
                 relleno.setAlpha(26)

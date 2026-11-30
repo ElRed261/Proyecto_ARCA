@@ -842,6 +842,26 @@ def _station_ch(conn: sqlite3.Connection, station: str) -> str:
     return "" if row is None else str(row["ch"])
 
 
+def _fila_del_dia(k: dict[str, Any]) -> dict[str, Any]:
+    """Fila del mes: la lluvia de un día **observado** sin precipitación es 0.0.
+
+    Un día sin observación no declara nada: sus valores quedan vacíos. La
+    diferencia importa — 0.0 mm es un dato medido, no la ausencia de dato.
+    """
+    observado = any(
+        isinstance(valor, (int, float)) and not isinstance(valor, bool)
+        for clave, valor in k.items()
+        if clave != "Dias"
+    )
+    fila: dict[str, Any] = {}
+    for header in HEADERS:
+        valor = k.get(header)
+        if header == "Lluvia" and valor is None and observado:
+            valor = 0.0
+        fila[header] = valor
+    return fila
+
+
 def _month_doc(
     per_day: list[dict[str, Any]], station: str, year: int, month: int,
 ) -> dict[str, Any]:
@@ -853,7 +873,7 @@ def _month_doc(
             "total_dias": len(per_day),
             "generado": datetime.now().astimezone().isoformat(),
         },
-        "datos": [{header: k.get(header) for header in HEADERS} for k in per_day],
+        "datos": [_fila_del_dia(k) for k in per_day],
     }
 
 
