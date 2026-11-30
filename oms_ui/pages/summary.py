@@ -393,7 +393,11 @@ class SummaryPage(QWidget):
         layout = QVBoxLayout(card)
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(0)
-        layout.addWidget(self._build_panel())
+        # El panel de carga automática (estación + período) sale de la pantalla:
+        # el resumen se construye desde la carpeta de observaciones elegida.
+        # Se construye igual para conservar sus widgets, pero no se muestra.
+        self._panel_auto = self._build_panel()
+        self._panel_auto.setVisible(False)
         layout.addWidget(self.status_label)
         layout.addSpacing(24)
         self.stack = QStackedWidget()

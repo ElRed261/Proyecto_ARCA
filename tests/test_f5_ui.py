@@ -148,7 +148,10 @@ def test_summary_speaks_the_image_verbatim(page):
     texts = _texts(page)
     assert "Resumen Mensual SYNOP" in texts
     assert "Generación y visualización de resúmenes climáticos" in texts
-    assert "CARGA AUTOMÁTICA POR ESTACIÓN Y PERÍODO" in texts
+    # El panel de carga automática se retiró por decisión del dueño: el resumen
+    # se construye desde la carpeta de observaciones que él elige, no desde un
+    # selector de estación y período.
+    assert "CARGA AUTOMÁTICA POR ESTACIÓN Y PERÍODO" not in texts
     assert "Historial de Reportes Guardados" in texts
     assert "No hay resúmenes" in texts
     assert (

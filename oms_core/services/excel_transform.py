@@ -395,7 +395,21 @@ def read_cli3074(hoja: list[list[Any]], doc: dict[str, Any],
                  modelo: str) -> None:
     if modelo == "V4":
         filas, col_hora, fen_cols = 10, 1, FEN_COLS_V4
-        cols = {"viento_vel": "M", "pres_alti": "N", "hay_tp": "P"}
+        cols = {"viento_dir": "M", "viento_vel": "N", "pres_alti": "E",
+                "temp_seco": "H", "temp_humedo": "I", "visibilidad": "O",
+                "hay_tp": "P"}
+        for campo, rotulos in (
+            ("viento_dir", ("DIR.", "DIR", "DIRECCION", "DIRECCIÓN")),
+            ("viento_vel", ("VEL.", "VEL", "VELOCIDAD")),
+            ("pres_alti", ("Altímetro", "Altimetro", "ALTÍMETRO")),
+            ("temp_seco", ("SECO", "TERMOMETRO SECO", "TERMÓMETRO SECO")),
+            ("temp_humedo", ("HUMEDO", "HÚMEDO", "BULBO HUMEDO")),
+            ("visibilidad", ("VISIBILIDA", "VISIBILIDAD")),
+            ("hay_tp", ("TIEMPO PRE", "TIEMPO PRESENTE")),
+        ):
+            hallada = _columna_por_rotulo(hoja, rotulos)
+            if hallada:
+                cols[campo] = hallada
     else:                              # V1 (y V2, mismo layout)
         if modelo != "V1":
             return
