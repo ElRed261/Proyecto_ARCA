@@ -75,3 +75,47 @@ def test_el_resumen_deriva_humedad_y_lluvia_de_los_grupos(tmp_path, qtbot):
     # Tensión de vapor = e(Td) = 29.12 hPa con las primitivas de oms_calc.
     assert fila["Tensión de vapor"] == 29.1, fila["Tensión de vapor"]
     assert fila["Lluvia"] == 2.0
+
+
+def test_el_sinoptico_conserva_los_grupos_que_la_grilla_no_edita(tmp_path):
+    """Guardar una hora no puede borrar Ts, Td ni la lluvia de 24 h."""
+    import json
+    import sqlite3
+
+    from oms_core.db.migrations import migrate
+    from oms_core.services import synoptic
+    from oms_core.services.excel_transform import documento_vacio
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    migrate(conn)
+    conn.execute(
+        "INSERT OR IGNORE INTO stations (id,name,provincia,latitud,longitud,"
+        "elevacion,ch) VALUES ('MDCY','Catey','Samana',19.2,-69.4,4.0,0)"
+    )
+    doc = documento_vacio("MDCY", "2026-10-02")
+    doc["synop"]["12Z"]["grupos"].update({
+        "1snTTT": "10244",
+        "2snTdTdTd": "20230",
+        "58/59P24P24P24": "58009",
+    })
+    conn.execute(
+        "INSERT INTO summary_logs (station_id, year, month, day, kind, data)"
+        " VALUES ('MDCY', 2026, 10, 2, 'diario', ?)",
+        (json.dumps(doc),),
+    )
+
+    # Lo que la grilla sí edita: presión e identificación. Nada más.
+    synoptic.save_hour(
+        conn, station="MDCY", fecha="2026-10-02", hora="12Z",
+        data={"pres_est": "1012.2", "meteo_4_irixhvv": "32466"},
+    )
+
+    guardado = json.loads(
+        conn.execute("SELECT data FROM summary_logs").fetchone()["data"]
+    )
+    grupos = guardado["synop"]["12Z"]["grupos"]
+    assert grupos["1snTTT"] == "10244"
+    assert grupos["2snTdTdTd"] == "20230"
+    assert grupos["58/59P24P24P24"] == "58009"
+    assert guardado["synop"]["12Z"]["datos"]["pres_est"] == "1012.2"

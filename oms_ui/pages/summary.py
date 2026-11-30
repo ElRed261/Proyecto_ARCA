@@ -749,8 +749,16 @@ class SummaryPage(QWidget):
         """
         from PySide6.QtWidgets import QFileDialog
 
+        # Siempre abre en la carpeta de observaciones synop configurada, no en
+        # el home: es donde viven los meses que el usuario viene a resumir.
+        from oms_core.services.audit import resolve_base_dir
+
+        try:
+            inicio = resolve_base_dir(self.conn)
+        except Exception:
+            inicio = pathlib.Path.home() / "Documentos" / "OMS" / "synop"
         carpeta = QFileDialog.getExistingDirectory(
-            self, "Seleccionar la carpeta del mes", str(pathlib.Path.home())
+            self, "Seleccionar la carpeta del mes", str(inicio)
         )
         if not carpeta:
             return

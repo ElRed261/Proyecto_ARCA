@@ -474,6 +474,16 @@ def save_hour(
 
     entry = _build_hora_entry(data, derived, observer)
     horas = dict(horas_existing) if isinstance(horas_existing, dict) else {}
+    # La grilla sólo edita los grupos que tienen campo; los demás (temperatura
+    # seca `1snTTT`, punto de rocío `2snTdTdTd`, lluvia de 24 h
+    # `58/59P24P24P24`) vienen del Excel y **deben sobrevivir al guardado**:
+    # reconstruir `grupos` desde la grilla los borraba y el Resumen quedaba sin
+    # humedad, sin rocío y sin lluvia.
+    anterior = horas.get(hora)
+    if isinstance(anterior, dict) and isinstance(anterior.get("grupos"), dict):
+        nuevos = entry.setdefault("grupos", {})
+        for nombre, valor in anterior["grupos"].items():
+            nuevos.setdefault(nombre, valor)
     horas[hora] = entry
 
     meta = dict(existing_doc.get("meta")) if isinstance(existing_doc.get("meta"), dict) else {}
