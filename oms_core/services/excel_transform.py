@@ -110,8 +110,14 @@ def documento_vacio(estacion: str = "", fecha: str = "") -> dict[str, Any]:
             for h in HORAS_SINOP
         },
         "cli": {
-            "3074": {h: {"viento_vel": "", "pres_alti": "",
-                         "fenomenos": dict(fen)} for h in HORAS_24},
+            "3074": {
+                h: {
+                    "viento_dir": "", "viento_vel": "", "pres_alti": "",
+                    "temp_seco": "", "temp_humedo": "", "visibilidad": "",
+                    "fenomenos": dict(fen),
+                }
+                for h in HORAS_24
+            },
             "4074": {h: {"observador": ""} for h in HORAS_24},
             "5074": {
                 "piche": "", "tanque_c": "", "evaporigrafo": "",
@@ -368,6 +374,23 @@ FEN_COLS_V4 = dict(granizo="Q", ventarron="R", neblina="S", trueno="T",
                    niebla="Y", tornado="Z")
 
 
+def _columna_por_rotulo(hoja: list[list[Any]], rotulos: tuple[str, ...]) -> str | None:
+    """Letra de la columna cuyo encabezado coincide con alguno de los rótulos.
+
+    La hoja 3074 tiene dos plantillas y el detector puede equivocarse: buscar el
+    rótulo («DIR.», «VEL.», «Altímetro») es más fiable que una tabla fija, que es
+    la que hacía leer la dirección como velocidad.
+    """
+    from openpyxl.utils import get_column_letter
+
+    buscados = {_norm(r) for r in rotulos}
+    for fila in hoja[:10]:
+        for indice, celda in enumerate(fila):
+            if _norm(celda) in buscados:
+                return get_column_letter(indice + 1)
+    return None
+
+
 def read_cli3074(hoja: list[list[Any]], doc: dict[str, Any],
                  modelo: str) -> None:
     if modelo == "V4":
@@ -377,7 +400,27 @@ def read_cli3074(hoja: list[list[Any]], doc: dict[str, Any],
         if modelo != "V1":
             return
         filas, col_hora, fen_cols = 9, 0, FEN_COLS
-        cols = {"viento_vel": "L", "pres_alti": "M", "hay_tp": "O"}
+        # Mapa verificado contra la hoja: C=Estación, D=NMM, E=Altímetro,
+        # H=Termómetro seco, I=Húmedo, J=Pto rocío, K=T vap, L=HR,
+        # M=DIR, N=VEL (m/s), O=Visibilidad, P=Tiempo presente.
+        # Antes se leía L (HR) como velocidad y M (DIR) como altímetro.
+        cols = {"viento_dir": "M", "viento_vel": "N", "pres_alti": "E",
+                "temp_seco": "H", "temp_humedo": "I", "visibilidad": "O",
+                "hay_tp": "P"}
+        # El rótulo manda sobre la tabla: si la plantilla trae encabezados, se
+        # resuelven las columnas por su nombre.
+        for campo, rotulos in (
+            ("viento_dir", ("DIR.", "DIR", "DIRECCION", "DIRECCIÓN")),
+            ("viento_vel", ("VEL.", "VEL", "VELOCIDAD")),
+            ("pres_alti", ("Altímetro", "Altimetro", "ALTÍMETRO")),
+            ("temp_seco", ("SECO", "TERMOMETRO SECO", "TERMÓMETRO SECO")),
+            ("temp_humedo", ("HUMEDO", "HÚMEDO", "BULBO HUMEDO")),
+            ("visibilidad", ("VISIBILIDA", "VISIBILIDAD")),
+            ("hay_tp", ("TIEMPO PRE", "TIEMPO PRESENTE")),
+        ):
+            hallada = _columna_por_rotulo(hoja, rotulos)
+            if hallada:
+                cols[campo] = hallada
     for hora in range(1, 25):
         fila = filas + hora - 1
         if fila > len(hoja):
@@ -386,8 +429,9 @@ def read_cli3074(hoja: list[list[Any]], doc: dict[str, Any],
         if marca not in (str(hora), f"{hora}.0"):
             continue
         slot = doc["cli"]["3074"][str(hora)]
-        slot["viento_vel"] = _vacio(_letra(hoja, fila, cols["viento_vel"]))
-        slot["pres_alti"] = _vacio(_letra(hoja, fila, cols["pres_alti"]))
+        for campo in ("viento_dir", "viento_vel", "pres_alti",
+                      "temp_seco", "temp_humedo", "visibilidad"):
+            slot[campo] = _vacio(_letra(hoja, fila, cols[campo]))
         slot["fenomenos"]["tiempo_presente"] = _vacio(
             _letra(hoja, fila, cols["hay_tp"]))
         for feno, letra in fen_cols.items():

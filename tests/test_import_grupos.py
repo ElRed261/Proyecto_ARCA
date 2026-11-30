@@ -119,3 +119,21 @@ def test_el_sinoptico_conserva_los_grupos_que_la_grilla_no_edita(tmp_path):
     assert grupos["2snTdTdTd"] == "20230"
     assert grupos["58/59P24P24P24"] == "58009"
     assert guardado["synop"]["12Z"]["datos"]["pres_est"] == "1012.2"
+
+
+def test_las_columnas_del_3074_se_resuelven_por_rotulo():
+    """La dirección no puede leerse como velocidad (la tabla fija fallaba)."""
+    from oms_core.services.excel_transform import _columna_por_rotulo
+
+    hoja = [
+        [],
+        ["", "", "", "", "", "", "", "TEMPERATU", "", "HUMEDAD", "", "", "VIENTO"],
+        ["", "", "Estación", "NMM", "Altímetro", "", "", "TERMOMETR", "", "PTO R",
+         "T VAP", "HR", "DIR.", "VEL."],
+        ["", "", "", "", "", "", "", "SECO", "HUMEDO"],
+    ]
+    assert _columna_por_rotulo(hoja, ("DIR.", "DIR")) == "M"
+    assert _columna_por_rotulo(hoja, ("VEL.", "VEL")) == "N"
+    assert _columna_por_rotulo(hoja, ("Altímetro",)) == "E"
+    assert _columna_por_rotulo(hoja, ("SECO",)) == "H"
+    assert _columna_por_rotulo(hoja, ("Inexistente",)) is None
