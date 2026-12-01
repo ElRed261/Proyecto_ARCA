@@ -226,6 +226,23 @@ def _slot(base: str) -> str | None:
     return nombre if nombre in HORAS_SINOP else None
 
 
+#: Nombre de carpeta del mes → número. El RAW se organiza `<est>/<año>/<Mes>`.
+_MESES_CARPETA = {
+    "enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6,
+    "julio": 7, "agosto": 8, "septiembre": 9, "setiembre": 9, "octubre": 10,
+    "noviembre": 11, "diciembre": 12,
+}
+
+
+def mes_de_carpeta(ruta: Path) -> int | None:
+    """Mes que declara la carpeta donde vive el archivo."""
+    for padre in ruta.parents[:3]:
+        valor = _MESES_CARPETA.get(str(padre.name).strip().lower())
+        if valor:
+            return valor
+    return None
+
+
 def _es_codigo_de_estacion(texto: str, validos: set[str] | None) -> bool:
     """¿El texto es un código de estación de verdad?
 
@@ -686,6 +703,13 @@ def analizar(ruta: str | Path, *,
         if fecha:
             rep["metadatos"] = "nombre del archivo"
     if fecha:
+        # La celda FECHA del formulario se equivoca (04/09 escrito 2026-04-09):
+        # si el mes no es el de la carpeta, manda el nombre del archivo.
+        mes_carpeta = mes_de_carpeta(ruta)
+        if mes_carpeta is not None and int(fecha[5:7]) != mes_carpeta:
+            desde_nombre = fecha_del_nombre(ruta.name)
+            if desde_nombre and int(desde_nombre[5:7]) == mes_carpeta:
+                fecha = desde_nombre
         anio = int(fecha[:4])
         hoy = datetime.date.today().year
         if not (2000 <= anio <= hoy + 1):
