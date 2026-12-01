@@ -158,3 +158,25 @@ def test_solo_codigos_de_estacion_reales():
         assert not ok(falso, validos), f"{falso!r} no es una estación"
     # Sin tabla, se conserva la regla por forma.
     assert ok("78458", None)
+
+
+def test_la_lluvia_del_dia_es_la_ventana_de_15z_a_12z_del_siguiente():
+    """Criterio del dueño: acumulado de 15Z del día D a 12Z del día D+1."""
+    from oms_core.services.excel_transform import documento_vacio
+    from oms_core.services.summary import lluvia_de_ventana
+
+    dia18 = documento_vacio("78486", "2025-08-18")
+    for hora, valor in (("15Z", "2.4"), ("18Z", "2.3"), ("12Z", "9.9")):
+        dia18["synop"][hora]["datos"]["LL"] = valor
+    dia19 = documento_vacio("78486", "2025-08-19")
+    for hora, valor in (("06Z", "1.0"), ("09Z", "0.5")):
+        dia19["synop"][hora]["datos"]["LL"] = valor
+
+    documentos = {18: dia18, 19: dia19}
+
+    # Ventana que arranca el 18: 15Z+18Z del 18 y 06Z+09Z del 19.
+    assert lluvia_de_ventana(documentos, 18) == 6.2
+    # El 12Z del día 18 cierra la ventana que arrancó el 17 (que no existe).
+    assert lluvia_de_ventana(documentos, 17) == 9.9
+    # Sin documentos no inventa.
+    assert lluvia_de_ventana({}, 18) is None

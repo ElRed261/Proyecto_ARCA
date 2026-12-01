@@ -396,10 +396,12 @@ def _doc_nub(hora_entry: object) -> float | None:
 
 
 def _doc_wind_vel(hora_entry: object) -> float | None:
-    """Velocidad del viento en m/s desde ``Nddff``: dígitos 4-5 (ff, en nudos).
+    """Velocidad del viento en m/s desde ``Nddff``: dígitos 4-5 (``ff``).
 
-    ``70302`` → dd=03 (30°), ff=02 → 2 nudos → 1,03 m/s. Sin esto, una estación
-    sin hoja 3074 llena quedaba sin viento en todo el mes.
+    ``70302`` → dd=03 (30°), ff=02 → **2 m/s**. La hoja «Instrucciones de
+    llenado» del propio formulario dice «ff – Velocidad de fuerza en (m/s)»: el
+    código ya viene en m/s, no en nudos, y convertirlo dejaba el viento a la
+    mitad de lo que firma la planilla.
     """
     entry = hora_entry if isinstance(hora_entry, dict) else {}
     grupos = entry.get("grupos")
@@ -413,7 +415,7 @@ def _doc_wind_vel(hora_entry: object) -> float | None:
     ff = nddff[3:5]
     if not ff.isdigit():
         return None
-    return int(ff) * 0.514444          # nudos → m/s
+    return float(int(ff))              # el formulario ya lo escribe en m/s
 
 
 def _doc_wind_dir(hora_entry: object) -> float | None:
@@ -628,9 +630,8 @@ def observation_from_doc(
             "v_vel": _first(
                 _num(datos.get("viento_vel")) if entry else None,
                 _cli_num(cli, "viento_vel"),
-                # Respaldo por grupo cuando la hoja 3074 no trae velocidad.
-                # Probado como fuente principal: no coincide con la planilla,
-                # así que queda sólo como respaldo.
+                # Respaldo por grupo: en las planillas sin hoja 3074 llena el
+                # `ff` sinóptico es la única velocidad y viene en m/s.
                 _doc_wind_vel(entry),
                 _num(legacy.get("v_vel")),
             ),
@@ -915,6 +916,32 @@ def _station_ch(conn: sqlite3.Connection, station: str) -> str:
     return "" if row is None else str(row["ch"])
 
 
+#: La lluvia del día se acumula desde las 15Z del día hasta las 12Z del
+#: siguiente (criterio del dueño). El resto de las horas no entra.
+_VENTANA_LLUVIA_HOY = ("15Z", "18Z", "21Z", "00Z", "03Z")
+_VENTANA_LLUVIA_MANANA = ("06Z", "09Z", "12Z")
+
+
+def lluvia_de_ventana(documentos: dict[int, dict], dia: int) -> float | None:
+    """Lluvia acumulada de 15Z del día D a 12Z del día D+1, en mm."""
+    total = 0.0
+    encontrado = False
+    for numero, horas in (
+        (dia, _VENTANA_LLUVIA_HOY),
+        (dia + 1, _VENTANA_LLUVIA_MANANA),
+    ):
+        doc = documentos.get(numero)
+        if not isinstance(doc, dict):
+            continue
+        for hora in horas:
+            datos = (doc.get("synop", {}).get(hora) or {}).get("datos") or {}
+            valor = _num(datos.get("LL"))
+            if valor is not None:
+                total += valor
+                encontrado = True
+    return round(total, 1) if encontrado else None
+
+
 def _fila_del_dia(k: dict[str, Any]) -> dict[str, Any]:
     """Fila del mes: la lluvia de un día **observado** sin precipitación es 0.0.
 
@@ -1043,7 +1070,15 @@ def generate_month_from_folder(
             if overlay and station else (doc, [])
         )
         obs = observation_from_doc(doc, correc_alt=station_ch)
-        per_day.append(observation_to_kpis(obs) if obs else _empty_kpis(fecha_iso))
+        kpis = observation_to_kpis(obs) if obs else _empty_kpis(fecha_iso)
+        # La lluvia no sale del resumen diario: se acumula en la ventana
+        # 15Z del día → 12Z del día siguiente, con la columna «Lluvias» del RAW.
+        # La ventana cierra a las 12Z del día siguiente: el acumulado se
+        # asigna al día en que termina, no al que empieza.
+        lluvia = lluvia_de_ventana(documentos, day - 1)
+        if lluvia is not None:
+            kpis["Lluvia"] = lluvia
+        per_day.append(kpis)
 
     doc_data = _month_doc(per_day, station, year, month)
     doc_data["meta"]["dias_del_mes"] = last_day

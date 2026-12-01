@@ -427,6 +427,27 @@ def _columna_por_rotulo(hoja: list[list[Any]], rotulos: tuple[str, ...]) -> str 
     return None
 
 
+def read_lluvias(hoja: list[list[Any]], doc: dict[str, Any]) -> None:
+    """Lluvia por hora desde la hoja FORMULAS, columna «Lluvias».
+
+    Los ocho valores de debajo de ese rótulo son las lecturas de las ocho horas
+    sinópticas, en su orden. Es la fuente que el dueño señala como verdadera: la
+    lluvia del día se acumula de 15Z a 12Z del día siguiente.
+    """
+    for i, fila in enumerate(hoja[:20]):
+        for j, celda in enumerate(fila[:20]):
+            if _norm(celda) != "lluvias":
+                continue
+            for desplazamiento, hora in enumerate(HORAS_SINOP):
+                fila_dato = i + 1 + desplazamiento
+                if fila_dato >= len(hoja) or j >= len(hoja[fila_dato]):
+                    continue
+                valor = _vacio(hoja[fila_dato][j])
+                if valor:
+                    doc["synop"][hora]["datos"]["LL"] = valor
+            return
+
+
 def read_cli3074(hoja: list[list[Any]], doc: dict[str, Any],
                  modelo: str) -> None:
     if modelo == "V4":
@@ -689,6 +710,10 @@ def analizar(ruta: str | Path, *,
     hoja = _elegir(cli, "5074", lambda h: None)[0]
     if hoja is not None:
         read_cli5074(hoja, doc)
+    # Lluvia por hora: la hoja FORMULAS trae la columna «Lluvias».
+    formulas = contenido.get("FORMULAS") if isinstance(contenido, dict) else None
+    if formulas:
+        read_lluvias(formulas, doc)
 
     rep["resultado"] = "procesado"
     rep["documento"] = doc
