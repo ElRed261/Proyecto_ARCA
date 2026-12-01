@@ -75,6 +75,13 @@ GRUPOS: dict[str, dict] = {
         "secundario": "recorrido",
         "unidad_secundaria": "km",
     },
+    "windrose": {
+        "titulo": "Rosa de los vientos",
+        "unidad": "frecuencia",
+        "series": (),
+        "secundario": None,
+        "tipo": "rosa",
+    },
     "clouds": {
         "titulo": "Nubosidad",
         "unidad": "octavos",
@@ -89,7 +96,14 @@ GRUPOS: dict[str, dict] = {
 }
 
 #: Nombre visible de cada grupo, en el orden del sidebar.
-ORDEN = ("temp", "pressure", "humidity", "rain", "wind", "clouds")
+ORDEN = ("temp", "pressure", "humidity", "rain", "wind", "windrose", "clouds")
+
+#: La rosa de los vientos: 16 rumbos en el orden de la brújula, desde el norte.
+RUMBOS: tuple[str, ...] = (
+    "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+    "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
+)
+SIN_RUMBO = ("VRB", "CALMA", "N/A", "")
 
 
 def paso_lindo(rango: float, cortes: int = 5) -> float:
@@ -129,9 +143,97 @@ class GraficoGrupo(QWidget):
         super().__init__(parent)
         self.grupo = grupo if grupo in GRUPOS else ORDEN[0]
         self.datos = datos or {}
+        # Direcciones del período, para la rosa («NNE», «VRB», «CALMA»…).
+        self.direcciones: list[str] = []
         self.setMinimumHeight(260)
 
     # -- datos ------------------------------------------------------------
+
+    def frecuencias(self) -> dict[str, int]:
+        """Cuántas veces sopló de cada rumbo; sin rumbo se cuenta aparte."""
+        conteo = {rumbo: 0 for rumbo in RUMBOS}
+        for direccion in self.direcciones:
+            texto = str(direccion or "").strip().upper()
+            if texto in conteo:
+                conteo[texto] += 1
+        return conteo
+
+    def _pintar_rosa(self, pintor: QPainter, paleta: dict, colores: dict) -> None:
+        """Rosa de los vientos: un pétalo por rumbo, largo = frecuencia."""
+        conteo = self.frecuencias()
+        total = sum(conteo.values())
+        centro = QPointF(self.width() / 2, self.height() / 2 + 6)
+        radio = max(24.0, min(self.width(), self.height()) / 2 - 46)
+        color = QColor(colores.get("acento") or paleta["acento"])
+
+        if total == 0:
+            pintor.setPen(QColor(paleta["tenue"]))
+            pintor.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
+                            "Sin direcciones en el período")
+            return
+
+        maximo = max(conteo.values()) or 1
+        # Rejilla: tres anillos y los dieciséis radios.
+        pintor.setBrush(Qt.BrushStyle.NoBrush)
+        for anillo in (1, 2, 3):
+            pintor.setPen(QPen(QColor(paleta["borde"]), 1, Qt.PenStyle.DotLine))
+            r = radio * anillo / 3
+            pintor.drawEllipse(centro, r, r)
+        pintor.setPen(QPen(QColor(paleta["borde"]), 1))
+        import math
+
+        for indice, rumbo in enumerate(RUMBOS):
+            angulo = math.radians(indice * 22.5 - 90)
+            extremo = QPointF(
+                centro.x() + math.cos(angulo) * radio,
+                centro.y() + math.sin(angulo) * radio,
+            )
+            pintor.setPen(QPen(QColor(paleta["borde"]), 1, Qt.PenStyle.DotLine))
+            pintor.drawLine(centro, extremo)
+            pintor.setPen(QColor(paleta["tenue"]))
+            etiqueta = QPointF(
+                centro.x() + math.cos(angulo) * (radio + 16),
+                centro.y() + math.sin(angulo) * (radio + 16),
+            )
+            pintor.drawText(
+                QRectF(etiqueta.x() - 18, etiqueta.y() - 8, 36, 16),
+                Qt.AlignmentFlag.AlignCenter, rumbo,
+            )
+
+        # Pétalos: relleno plano con alfa (sin degradados).
+        relleno = QColor(color)
+        relleno.setAlpha(150)
+        ancho = math.radians(22.5) * 0.42
+        pintor.setPen(QPen(color, 1))
+        pintor.setBrush(QBrush(relleno))
+        for indice, rumbo in enumerate(RUMBOS):
+            veces = conteo[rumbo]
+            if veces == 0:
+                continue
+            largo = radio * veces / maximo
+            angulo = math.radians(indice * 22.5 - 90)
+            poligono = QPolygonF([
+                centro,
+                QPointF(centro.x() + math.cos(angulo - ancho) * largo * 0.55,
+                        centro.y() + math.sin(angulo - ancho) * largo * 0.55),
+                QPointF(centro.x() + math.cos(angulo) * largo,
+                        centro.y() + math.sin(angulo) * largo),
+                QPointF(centro.x() + math.cos(angulo + ancho) * largo * 0.55,
+                        centro.y() + math.sin(angulo + ancho) * largo * 0.55),
+            ])
+            pintor.drawPolygon(poligono)
+
+        sin_rumbo = sum(
+            1 for d in self.direcciones
+            if str(d or "").strip().upper() in SIN_RUMBO
+            and str(d or "").strip().upper() not in ("", "N/A")
+        )
+        pintor.setPen(QColor(paleta["texto"]))
+        pintor.drawText(
+            QRectF(0, self.height() - 26, self.width(), 20),
+            Qt.AlignmentFlag.AlignCenter,
+            f"{total} día(s) con rumbo · {sin_rumbo} variable/sin rumbo",
+        )
 
     def _config(self) -> dict:
         return GRUPOS[self.grupo]
@@ -148,6 +250,10 @@ class GraficoGrupo(QWidget):
         pintor = QPainter(self)
         pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
         pintor.fillRect(self.rect(), QColor(paleta["superficie"]))
+
+        if config.get("tipo") == "rosa":
+            self._pintar_rosa(pintor, paleta, colores)
+            return
 
         dias = max((len(self._serie(c)) for _f, _n, c, _r in config["series"]), default=0)
         if dias == 0:

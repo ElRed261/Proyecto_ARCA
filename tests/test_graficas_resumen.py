@@ -70,3 +70,39 @@ def test_cambiar_de_grupo_actualiza_el_titulo(qtbot, fresh_db):
     assert pagina._chart.grupo == "rain"
     for clave in ORDEN:
         pagina.select_chart_group(clave)
+
+
+def test_la_rosa_de_los_vientos_cuenta_los_rumbos(qtbot, fresh_db):
+    """La rosa toma forma según los rumbos del período."""
+    from oms_ui.widgets_graficas import GraficoGrupo
+
+    rosa = GraficoGrupo("windrose", {})
+    qtbot.addWidget(rosa)
+    rosa.direcciones = ["N", "N", "N", "NNE", "SE", "VRB", "CALMA", ""]
+
+    frecuencias = rosa.frecuencias()
+
+    assert frecuencias["N"] == 3
+    assert frecuencias["NNE"] == 1
+    assert frecuencias["SE"] == 1
+    # VRB, CALMA y vacío no son rumbos: no inflan ningún pétalo.
+    assert sum(frecuencias.values()) == 5
+    rosa.resize(600, 320)
+    rosa.show()
+    rosa.repaint()
+
+
+def test_el_resumen_entrega_los_rumbos_a_la_rosa(qtbot, fresh_db):
+    from oms_ui.pages.summary import SummaryPage
+
+    pagina = SummaryPage(fresh_db)
+    qtbot.addWidget(pagina)
+    pagina.doc = {
+        "meta": {"estacion": "78486", "periodo": "09/2026", "total_dias": 3},
+        "datos": [
+            {"Dias": "2026-09-01", "Dirección del viento": "N"},
+            {"Dias": "2026-09-02", "Dirección del viento": "VRB"},
+            {"Dias": "2026-09-03", "Dirección del viento": "SE"},
+        ],
+    }
+    assert pagina.chart_directions() == ["N", "VRB", "SE"]

@@ -599,6 +599,8 @@ class SummaryPage(QWidget):
         config = GRUPOS[grupo]
         self._chart.grupo = grupo
         self._chart.datos = self.chart_series()
+        # La rosa de los vientos necesita los rumbos del período, no series.
+        self._chart.direcciones = self.chart_directions()
         self._chart_title.setText(
             f"GRÁFICO DE {config['titulo'].upper()} ({config['unidad']})"
         )
@@ -650,6 +652,15 @@ class SummaryPage(QWidget):
             if valores:
                 series[clave] = valores
         return series
+
+    def chart_directions(self) -> list[str]:
+        """Rumbos del período para la rosa de los vientos."""
+        filas = list((self.doc or {}).get("datos") or [])
+        return [
+            str(fila.get("Dirección del viento") or "").strip()
+            for fila in filas
+            if str(fila.get("Dirección del viento") or "").strip()
+        ]
 
     def _build_table_view(self) -> QWidget:
         view = QWidget()
