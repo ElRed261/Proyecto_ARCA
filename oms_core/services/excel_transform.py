@@ -134,7 +134,7 @@ def documento_vacio(estacion: str = "", fecha: str = "") -> dict[str, Any]:
                 }
                 for h in HORAS_24
             },
-            "4074": {h: {"observador": ""} for h in HORAS_24},
+            "4074": {h: {"observador": "", "nubosidad": ""} for h in HORAS_24},
             "5074": {
                 "piche": "", "tanque_c": "", "evaporigrafo": "",
                 "subsuelo": {p: {"f1": "", "f2": "", "f3": ""}
@@ -511,9 +511,14 @@ def read_cli3074(hoja: list[list[Any]], doc: dict[str, Any],
 
 
 def read_cli4074(hoja: list[list[Any]], doc: dict[str, Any]) -> None:
-    """4074 del esquema: solo las iniciales del observador por hora."""
+    """4074 del esquema: nubosidad por hora (N total) y observador.
+
+    La marca de la hora local está en la columna **B** y la nubosidad total (N,
+    en octavos) en la **C**; leer la marca en la A dejaba la hoja entera sin
+    leer, y el Resumen sin nubosidad.
+    """
     for fila in range(1, min(len(hoja) + 1, 40)):
-        marca = _texto(_letra(hoja, fila, "A"))
+        marca = _texto(_letra(hoja, fila, "B"))
         if not re.fullmatch(r"\d{1,2}(\.0)?", marca):
             continue
         hora = int(float(marca))
@@ -521,6 +526,8 @@ def read_cli4074(hoja: list[list[Any]], doc: dict[str, Any]) -> None:
             continue
         doc["cli"]["4074"][str(hora)]["observador"] = _vacio(
             _letra(hoja, fila, "X"))
+        doc["cli"]["4074"][str(hora)]["nubosidad"] = _vacio(
+            _letra(hoja, fila, "C"))
 
 
 def _hora_junta(horas: Any, minutos: Any) -> str:
