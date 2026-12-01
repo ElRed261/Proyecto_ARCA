@@ -97,11 +97,14 @@ class _Conversion(QThread):
     fallo = Signal(str)
 
     def __init__(self, carpeta: str, destino: Path, sobrescribir: bool,
-                 estaciones, parent=None) -> None:
+                 estaciones, codigos_validos=None, parent=None) -> None:
         super().__init__(parent)
         self._carpeta = carpeta
         self._destino = destino
         self._sobrescribir = sobrescribir
+        # Sin esta lista, un rótulo de la planilla (AAXX, CATEY) se guardaba
+        # como estación y creaba carpetas que no existen.
+        self._codigos_validos = codigos_validos
         self._estaciones = estaciones
 
     def run(self) -> None:  # noqa: D102 - contrato de QThread
@@ -110,6 +113,7 @@ class _Conversion(QThread):
                 self._carpeta, self._destino,
                 sobrescribir=self._sobrescribir,
                 estaciones=self._estaciones,
+                codigos_validos=self._codigos_validos,
             )
         except Exception as exc:  # noqa: BLE001 - el fallo viaja a la UI
             self.fallo.emit(str(exc))
@@ -220,12 +224,20 @@ class TransformarPage(QWidget):
             destino_synop(self._conn),
             self.overwrite.isChecked(),
             excel_transform.buscador_estaciones(self._conn),
+            codigos_validos=self._codigos_de_la_base(),
             parent=self,
         )
         self._hilo.terminado.connect(self._on_convertido)
         self._hilo.fallo.connect(self._on_fallo)
         self._hilo.finished.connect(lambda: self.run_button.setEnabled(True))
         self._hilo.start()
+
+    def _codigos_de_la_base(self) -> set[str]:
+        """Códigos de estación que existen en la base: la única lista válida."""
+        try:
+            return {str(fila[0]) for fila in self._conn.execute("SELECT id FROM stations")}
+        except Exception:  # noqa: BLE001 - sin base, la validación por forma
+            return set()
 
     def _on_convertido(self, reporte: object) -> None:
         self.mostrar_reporte(reporte or {})

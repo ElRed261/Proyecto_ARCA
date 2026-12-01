@@ -26,7 +26,7 @@ def test_la_conversion_no_bloquea_el_hilo_de_ui(qtbot, fresh_db, tmp_path, monke
 
     llamadas = {}
 
-    def convertir_lento(carpeta_arg, destino, sobrescribir, estaciones):
+    def convertir_lento(carpeta_arg, destino, sobrescribir, estaciones, **kwargs):
         llamadas["hilo"] = True
         time.sleep(0.4)  # si corriera en el hilo de UI, esto congelaría la app
         return {"filas": [], "resumen": {"total": 0}}
