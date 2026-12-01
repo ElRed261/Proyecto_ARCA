@@ -73,10 +73,10 @@ def test_cambiar_de_grupo_actualiza_el_titulo(qtbot, fresh_db):
 
 
 def test_la_rosa_de_los_vientos_cuenta_los_rumbos(qtbot, fresh_db):
-    """La rosa toma forma según los rumbos del período."""
+    """La rosa vive dentro del grupo Viento y toma forma según los rumbos."""
     from oms_ui.widgets_graficas import GraficoGrupo
 
-    rosa = GraficoGrupo("windrose", {})
+    rosa = GraficoGrupo("wind", {"vel": [3.0]})
     qtbot.addWidget(rosa)
     rosa.direcciones = ["N", "N", "N", "NNE", "SE", "VRB", "CALMA", ""]
 

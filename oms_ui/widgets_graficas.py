@@ -75,13 +75,6 @@ GRUPOS: dict[str, dict] = {
         "secundario": "recorrido",
         "unidad_secundaria": "km",
     },
-    "windrose": {
-        "titulo": "Rosa de los vientos",
-        "unidad": "frecuencia",
-        "series": (),
-        "secundario": None,
-        "tipo": "rosa",
-    },
     "clouds": {
         "titulo": "Nubosidad",
         "unidad": "octavos",
@@ -96,7 +89,7 @@ GRUPOS: dict[str, dict] = {
 }
 
 #: Nombre visible de cada grupo, en el orden del sidebar.
-ORDEN = ("temp", "pressure", "humidity", "rain", "wind", "windrose", "clouds")
+ORDEN = ("temp", "pressure", "humidity", "rain", "wind", "clouds")
 
 #: La rosa de los vientos: 16 rumbos en el orden de la brújula, desde el norte.
 RUMBOS: tuple[str, ...] = (
@@ -158,17 +151,21 @@ class GraficoGrupo(QWidget):
                 conteo[texto] += 1
         return conteo
 
-    def _pintar_rosa(self, pintor: QPainter, paleta: dict, colores: dict) -> None:
+    def _pintar_rosa(
+        self, pintor: QPainter, paleta: dict, colores: dict,
+        caja: QRectF | None = None,
+    ) -> None:
         """Rosa de los vientos: un pétalo por rumbo, largo = frecuencia."""
         conteo = self.frecuencias()
         total = sum(conteo.values())
-        centro = QPointF(self.width() / 2, self.height() / 2 + 6)
-        radio = max(24.0, min(self.width(), self.height()) / 2 - 46)
+        area = caja if caja is not None else QRectF(self.rect())
+        centro = QPointF(area.center().x(), area.center().y() + 4)
+        radio = max(18.0, min(area.width(), area.height()) / 2 - 26)
         color = QColor(colores.get("acento") or paleta["acento"])
 
         if total == 0:
             pintor.setPen(QColor(paleta["tenue"]))
-            pintor.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
+            pintor.drawText(area, Qt.AlignmentFlag.AlignCenter,
                             "Sin direcciones en el período")
             return
 
@@ -196,7 +193,7 @@ class GraficoGrupo(QWidget):
                 centro.y() + math.sin(angulo) * (radio + 16),
             )
             pintor.drawText(
-                QRectF(etiqueta.x() - 18, etiqueta.y() - 8, 36, 16),
+                QRectF(etiqueta.x() - 16, etiqueta.y() - 7, 32, 14),
                 Qt.AlignmentFlag.AlignCenter, rumbo,
             )
 
@@ -230,9 +227,9 @@ class GraficoGrupo(QWidget):
         )
         pintor.setPen(QColor(paleta["texto"]))
         pintor.drawText(
-            QRectF(0, self.height() - 26, self.width(), 20),
+            QRectF(area.left(), area.bottom() - 4, area.width(), 16),
             Qt.AlignmentFlag.AlignCenter,
-            f"{total} día(s) con rumbo · {sin_rumbo} variable/sin rumbo",
+            f"{total} con rumbo · {sin_rumbo} variable",
         )
 
     def _config(self) -> dict:
@@ -251,10 +248,6 @@ class GraficoGrupo(QWidget):
         pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
         pintor.fillRect(self.rect(), QColor(paleta["superficie"]))
 
-        if config.get("tipo") == "rosa":
-            self._pintar_rosa(pintor, paleta, colores)
-            return
-
         dias = max((len(self._serie(c)) for _f, _n, c, _r in config["series"]), default=0)
         if dias == 0:
             pintor.setPen(QColor(paleta["tenue"]))
@@ -269,6 +262,17 @@ class GraficoGrupo(QWidget):
             max(10.0, self.width() - izquierda - derecha),
             max(10.0, self.height() - arriba - abajo),
         )
+        # En el grupo Viento, la rosa de los vientos ocupa el panel derecho:
+        # el mismo apartado muestra la evolución y de dónde sopló.
+        rosa_caja: QRectF | None = None
+        if self.grupo == "wind" and self.direcciones:
+            reservado = min(250.0, self.width() * 0.36)
+            if caja.width() - reservado > 80.0:
+                rosa_caja = QRectF(
+                    self.width() - reservado - 8, arriba,
+                    reservado, self.height() - arriba - abajo,
+                )
+                caja.setWidth(caja.width() - reservado)
 
         # escala del eje izquierdo: sólo las series principales
         principales = [s for s in config["series"] if s[2] != secundaria]
@@ -369,6 +373,9 @@ class GraficoGrupo(QWidget):
                 pintor.setPen(QPen(color, 1.8, estilo))
                 pintor.setBrush(Qt.BrushStyle.NoBrush)
                 pintor.drawPolyline(QPolygonF(poligono))
+
+        if rosa_caja is not None:
+            self._pintar_rosa(pintor, paleta, colores, rosa_caja)
 
         # leyenda al pie: forma + color, nunca sólo color (S13)
         y_leyenda = self.height() - 24
