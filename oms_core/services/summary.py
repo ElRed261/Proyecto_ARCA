@@ -151,8 +151,17 @@ def decodificar_grupo_precipitacion(texto: Any) -> float | None:
     return int(cuerpo) / 10.0
 
 
-def _grupo_en_horas(horas: dict[str, Any], nombre: str) -> float | None:
-    """Primer valor decodificable de un grupo entre las horas del documento."""
+def _grupo_en_horas(
+    horas: dict[str, Any], nombre: str, *, agregacion: str = "primero"
+) -> float | None:
+    """Valor de un grupo entre las horas del documento.
+
+    ``agregacion`` decide qué hacer con las horas que traen el grupo: `maximo`
+    para la máxima del día, `minimo` para la mínima. Tomar el primero era el
+    error: devolvía el valor de otra hora y la máxima del día salía corrida un
+    día.
+    """
+    valores: list[float] = []
     for entrada in horas.values():
         if not isinstance(entrada, dict):
             continue
@@ -161,8 +170,14 @@ def _grupo_en_horas(horas: dict[str, Any], nombre: str) -> float | None:
             continue
         valor = decodificar_grupo_temperatura(grupos.get(nombre))
         if valor is not None:
-            return valor
-    return None
+            valores.append(valor)
+    if not valores:
+        return None
+    if agregacion == "maximo":
+        return max(valores)
+    if agregacion == "minimo":
+        return min(valores)
+    return valores[0]
 
 
 def _grupo_de_entrada(entrada: Any, nombre: str, *, decimales: int = 1) -> float | None:
@@ -613,6 +628,9 @@ def observation_from_doc(
             "v_vel": _first(
                 _num(datos.get("viento_vel")) if entry else None,
                 _cli_num(cli, "viento_vel"),
+                # Respaldo por grupo cuando la hoja 3074 no trae velocidad.
+                # Probado como fuente principal: no coincide con la planilla,
+                # así que queda sólo como respaldo.
                 _doc_wind_vel(entry),
                 _num(legacy.get("v_vel")),
             ),
@@ -659,12 +677,12 @@ def observation_from_doc(
             tmax = _first(
                 _cli_num(cli4074.get(row_idx), "temp_max"),
                 _num(slot_datos.get("Tmax")),
-                _grupo_en_horas(horas, "1snTxTxTx"),
+                _grupo_en_horas(horas, "1snTxTxTx", agregacion="maximo"),
             )
             tmin = _first(
                 _cli_num(cli4074.get(row_idx), "temp_min"),
                 _num(slot_datos.get("Tmin")),
-                _grupo_en_horas(horas, "2snTnTnTn"),
+                _grupo_en_horas(horas, "2snTnTnTn", agregacion="minimo"),
             )
             if tmax is not None:
                 rows.append(("TMAX", {"tmax": tmax}))
