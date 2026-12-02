@@ -225,7 +225,7 @@ SERIES_A_COLUMNA: dict[str, str] = {
     "tmed": "Media temperatura",
     "pmax": "MAxima presión nivel medio del mar",
     "pmin": "Minima presión nivel medio del mar",
-    "pmedia": "Media presión nivel medio del mar",
+    "pmed": "Media presión nivel medio del mar",
     "pest": "Media presion en la estación",
     "lluvia": "Lluvia",
     "vel": "Velocidad media del viento",
@@ -622,22 +622,11 @@ class SummaryPage(QWidget):
             if clave != secundaria
             for v in self._chart._serie(clave)
         ]
-        if valores:
-            resumen = (
-                ("MÁXIMO", max(valores)),
-                ("MÍNIMO", min(valores)),
-                ("PROMEDIO", sum(valores) / len(valores)),
-            )
-        else:
-            resumen = (("MÁXIMO", None), ("MÍNIMO", None), ("PROMEDIO", None))
-        for (caption, valor), (etiqueta, numero) in zip(self._chart_cards, resumen):
+        for (caption, valor), (etiqueta, texto) in zip(
+            self._chart_cards, self._estadisticas(grupo, config, valores)
+        ):
             caption.setText(etiqueta)
-            if numero is None:
-                valor.setText("—")
-            else:
-                unidad = config["unidad"]
-                sufijo = "" if unidad == "octavos" else f" {unidad}"
-                valor.setText(f"{numero:.1f}{sufijo}")
+            valor.setText(texto)
         self._chart.update()
 
     def chart_series(self) -> dict[str, list[float]]:
@@ -674,14 +663,72 @@ class SummaryPage(QWidget):
         config = GRUPOS.get(self._chart.grupo, {})
         for _forma, nombre, clave, _rol in config.get("series", ()):
             boton = QPushButton(nombre)
+            boton.setObjectName("serieToggle")
             boton.setCheckable(True)
             boton.setChecked(clave not in self._chart.ocultas)
-            boton.clicked.connect(
-                lambda _=False, c=clave: self._chart.toggle_serie(c)
-            )
+            boton.setCursor(Qt.CursorShape.PointingHandCursor)
+            boton.clicked.connect(self._alternar_serie_desde_boton)
+            boton.setProperty("clave", clave)
+            self._estilar_boton_serie(boton, clave not in self._chart.ocultas)
             self._series_row.addWidget(boton)
             self._serie_buttons[clave] = boton
         self._series_row.addStretch(1)
+
+    def _alternar_serie_desde_boton(self) -> None:
+        """Apaga o prende la serie del botón y refresca su estado visual."""
+        boton = self.sender()
+        if boton is None:
+            return
+        clave = boton.property("clave")
+        if not clave:
+            return
+        self._chart.toggle_serie(str(clave))
+        self._estilar_boton_serie(boton, boton.isChecked())
+
+    def _estilar_boton_serie(self, boton: QPushButton, activo: bool) -> None:
+        """Activo: relleno con el tinte del grupo y texto fuerte. Apagado: contorno."""
+        boton.setStyleSheet(_qss(
+            "QPushButton#serieToggle {"
+            "  background-color: %s; color: %s;"
+            "  border: 1px solid %s; border-radius: 14px;"
+            "  padding: 4px 12px; font-size: 11px; font-weight: 700; }"
+            % (
+                "$acento_suave" if activo else "transparent",
+                "$acento_texto" if activo else "$tenue",
+                "$acento_foco" if activo else "$borde",
+            )
+        ))
+
+    def _estadisticas(self, grupo: str, config: dict, valores: list) -> list:
+        """Etiqueta y texto de las tres tarjetas del grupo."""
+        unidad = config["unidad"]
+        if grupo == "wind":
+            velocidades = self._chart._serie("vel")
+            direcciones = self.chart_directions()
+            maxima = max(velocidades) if velocidades else None
+            media = sum(velocidades) / len(velocidades) if velocidades else None
+            comunes = {}
+            for direccion in direcciones:
+                if direccion and direccion not in ("VRB", "CALMA", "N/A"):
+                    comunes[direccion] = comunes.get(direccion, 0) + 1
+            rumbo = max(comunes, key=comunes.get) if comunes else "—"
+            fmt = lambda v: "—" if v is None else f"{v:.1f} km/h"
+            return [("VEL. MÁX", fmt(maxima)), ("PROMEDIO", fmt(media)),
+                    ("DIRECCIÓN MÁS COMÚN", rumbo)]
+        if grupo == "clouds":
+            # Octavos: enteros y acumulados, como la precipitación.
+            entero = lambda v: 0 if v is None else int(round(v))
+            return [
+                ("MÁXIMO", f"{entero(max(valores))} octavos" if valores else "—"),
+                ("MÍNIMO", f"{entero(min(valores))} octavos" if valores else "—"),
+                ("ACUMULADO", f"{entero(sum(valores))} octavos" if valores else "—"),
+            ]
+        if valores:
+            sufijo = f" {unidad}"
+            return [("MÁXIMO", f"{max(valores):.1f}{sufijo}"),
+                    ("MÍNIMO", f"{min(valores):.1f}{sufijo}"),
+                    ("PROMEDIO", f"{sum(valores)/len(valores):.1f}{sufijo}")]
+        return [("MÁXIMO", "—"), ("MÍNIMO", "—"), ("PROMEDIO", "—")]
 
     def chart_directions(self) -> list[str]:
         """Rumbos del período para la rosa de los vientos."""

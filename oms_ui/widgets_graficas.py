@@ -78,13 +78,12 @@ GRUPOS: dict[str, dict] = {
     "clouds": {
         "titulo": "Nubosidad",
         "unidad": "octavos",
-        "series": (
-            ("area", "Nub. Media", "nubmed", "nubmedia"),
-            ("linea", "Nub. Día", "nubdia", "nubdia"),
-            ("linea", "Nub. Tarde", "nubnoche", "nubnoche"),
-        ),
+        # Octavos enteros y acumulados: se dibujan como barras, igual que la
+        # precipitación. Sin promedio ni decimales.
+        "series": (("barra", "Nubosidad", "nubdia", "nubdia"),),
         "secundario": None,
         "tope": 8.0,
+        "enteros": True,
     },
 }
 
