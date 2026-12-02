@@ -576,6 +576,12 @@ class SummaryPage(QWidget):
 
         self._chart_title = _label("", size=13, weight=800)
         derecha.addWidget(self._chart_title)
+        # Botones para mostrar u ocultar cada serie del grupo activo.
+        self._series_row = QHBoxLayout()
+        self._series_row.setSpacing(6)
+        self._serie_buttons: dict[str, QPushButton] = {}
+        derecha.addLayout(self._series_row)
+
         self._chart = GraficoGrupo(ORDEN[0], {})
         derecha.addWidget(self._chart)
         derecha.addStretch(1)
@@ -599,6 +605,7 @@ class SummaryPage(QWidget):
         config = GRUPOS[grupo]
         self._chart.grupo = grupo
         self._chart.datos = self.chart_series()
+        self._reconstruir_botones_de_series()
         # La rosa de los vientos necesita los rumbos del período, no series.
         self._chart.direcciones = self.chart_directions()
         self._chart_title.setText(
@@ -652,6 +659,29 @@ class SummaryPage(QWidget):
             if valores:
                 series[clave] = valores
         return series
+
+    def _reconstruir_botones_de_series(self) -> None:
+        """Un botón por serie del grupo: prender y apagar qué se ve."""
+        from oms_ui.widgets_graficas import GRUPOS
+
+        while self._series_row.count():
+            item = self._series_row.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
+        self._serie_buttons = {}
+        config = GRUPOS.get(self._chart.grupo, {})
+        for _forma, nombre, clave, _rol in config.get("series", ()):
+            boton = QPushButton(nombre)
+            boton.setCheckable(True)
+            boton.setChecked(clave not in self._chart.ocultas)
+            boton.clicked.connect(
+                lambda _=False, c=clave: self._chart.toggle_serie(c)
+            )
+            self._series_row.addWidget(boton)
+            self._serie_buttons[clave] = boton
+        self._series_row.addStretch(1)
 
     def chart_directions(self) -> list[str]:
         """Rumbos del período para la rosa de los vientos."""

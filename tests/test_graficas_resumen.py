@@ -106,3 +106,28 @@ def test_el_resumen_entrega_los_rumbos_a_la_rosa(qtbot, fresh_db):
         ],
     }
     assert pagina.chart_directions() == ["N", "VRB", "SE"]
+
+
+def test_se_pueden_apagar_series_del_grafico(qtbot, fresh_db):
+    """El dueño quiere ver sólo el rocío, o sólo la HR máxima."""
+    from oms_ui.pages.summary import SummaryPage
+
+    pagina = SummaryPage(fresh_db)
+    qtbot.addWidget(pagina)
+    pagina.doc = {
+        "meta": {"estacion": "78486", "periodo": "09/2026", "total_dias": 2},
+        "datos": [
+            {"Dias": "2026-09-01", "Humedad media": 80.0, "Humedad maxima": 92.0,
+             "Humedad minima": 61.0, "Punto de rocio": 23.0},
+            {"Dias": "2026-09-02", "Humedad media": 81.0, "Humedad maxima": 93.0,
+             "Humedad minima": 62.0, "Punto de rocio": 24.0},
+        ],
+    }
+    pagina.select_chart_group("humidity")
+
+    assert set(pagina._serie_buttons) == {"hummed", "hrmax", "hrmin", "rocio"}
+    pagina._serie_buttons["hrmax"].click()
+
+    assert "hrmax" in pagina._chart.ocultas
+    pagina._serie_buttons["hrmax"].click()
+    assert "hrmax" not in pagina._chart.ocultas

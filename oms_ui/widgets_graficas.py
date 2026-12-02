@@ -138,9 +138,19 @@ class GraficoGrupo(QWidget):
         self.datos = datos or {}
         # Direcciones del período, para la rosa («NNE», «VRB», «CALMA»…).
         self.direcciones: list[str] = []
+        # Claves que el usuario apagó desde los botones del Resumen.
+        self.ocultas: set[str] = set()
         self.setMinimumHeight(260)
 
     # -- datos ------------------------------------------------------------
+
+    def toggle_serie(self, clave: str) -> None:
+        """Muestra u oculta una serie del grupo activo."""
+        if clave in self.ocultas:
+            self.ocultas.discard(clave)
+        else:
+            self.ocultas.add(clave)
+        self.update()
 
     def frecuencias(self) -> dict[str, int]:
         """Cuántas veces sopló de cada rumbo; sin rumbo se cuenta aparte."""
@@ -328,6 +338,8 @@ class GraficoGrupo(QWidget):
             return QPointF(caja.left() + indice * ancho_dia, y)
 
         for forma, _nombre, clave, rol in config["series"]:
+            if clave in self.ocultas:
+                continue
             serie = self._serie(clave)
             if not serie:
                 continue
@@ -376,6 +388,19 @@ class GraficoGrupo(QWidget):
 
         if rosa_caja is not None:
             self._pintar_rosa(pintor, paleta, colores, rosa_caja)
+
+        # días del mes en el eje: sin ellos no se sabe cuándo pasó algo
+        total_dias = max(dias, 1)
+        paso = 1 if total_dias <= 16 else (2 if total_dias <= 24 else 3)
+        pintor.setPen(QColor(paleta["tenue"]))
+        for indice in range(1, total_dias + 1):
+            if (indice - 1) % paso:
+                continue
+            x = caja.left() + (indice - 1) * ancho_dia
+            pintor.drawText(
+                QRectF(x - 12, caja.bottom() + 4, 24, 14),
+                Qt.AlignmentFlag.AlignCenter, str(indice),
+            )
 
         # leyenda al pie: forma + color, nunca sólo color (S13)
         y_leyenda = self.height() - 24
