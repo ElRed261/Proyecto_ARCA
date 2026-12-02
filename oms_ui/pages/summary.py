@@ -582,6 +582,30 @@ class SummaryPage(QWidget):
         self._serie_buttons: dict[str, QPushButton] = {}
         derecha.addLayout(self._series_row)
 
+        self._chart_empty = QFrame()
+        self._chart_empty.setObjectName("chartEmpty")
+        self._chart_empty.setStyleSheet(_qss(
+            "QFrame#chartEmpty { background-color: $fondo;"
+            " border: 1px dashed $borde_input; border-radius: 12px; }"
+        ))
+        vacio = QVBoxLayout(self._chart_empty)
+        vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        icono = QLabel()
+        icono.setPixmap(lucide_icon("bar-chart-3", _qss("$tenue"), 28).pixmap(QSize(28, 28)))
+        icono.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        vacio.addWidget(icono)
+        titulo_vacio = _label("Sin datos del período", size=13, weight=800)
+        titulo_vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        vacio.addWidget(titulo_vacio)
+        ayuda = _label(
+            "Elegí la carpeta del mes con «Generar Manual» para ver sus gráficas.",
+            size=11, weight=500, color=_SLATE,
+        )
+        ayuda.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        ayuda.setWordWrap(True)
+        vacio.addWidget(ayuda)
+        derecha.addWidget(self._chart_empty, 1)
+
         self._chart = GraficoGrupo(ORDEN[0], {})
         derecha.addWidget(self._chart, 1)
         layout.addLayout(derecha, 1)
@@ -604,6 +628,9 @@ class SummaryPage(QWidget):
         config = GRUPOS[grupo]
         self._chart.grupo = grupo
         self._chart.datos = self.chart_series()
+        hay_series = bool(self._chart.datos)
+        self._chart.setVisible(hay_series)
+        self._chart_empty.setVisible(not hay_series)
         self._reconstruir_botones_de_series()
         # La rosa de los vientos necesita los rumbos del período, no series.
         self._chart.direcciones = self.chart_directions()
@@ -611,7 +638,20 @@ class SummaryPage(QWidget):
             f"GRÁFICO DE {config['titulo'].upper()} ({config['unidad']})"
         )
         for boton, clave in zip(self._chart_buttons.values(), GRUPOS):
-            boton.setStyleSheet(_qss(_pill_qss(clave == grupo)))
+            activo = clave == grupo
+            boton.setStyleSheet(_qss(
+                "QPushButton {"
+                "  background-color: %s; color: %s;"
+                "  border: none; border-left: 3px solid %s;"
+                "  border-radius: 8px; padding: 9px 14px;"
+                "  font-size: 12px; font-weight: %s; text-align: left; }"
+                % (
+                    "$violeta_suave" if activo else "transparent",
+                    "$violeta_fuerte" if activo else "$texto",
+                    "$violeta_fuerte" if activo else "transparent",
+                    "800" if activo else "600",
+                )
+            ))
         # Estadísticas del grupo: máximo, mínimo y promedio de sus series
         # principales (las del eje izquierdo), como en OLD.
         secundaria = config.get("secundario")
@@ -621,11 +661,16 @@ class SummaryPage(QWidget):
             if clave != secundaria
             for v in self._chart._serie(clave)
         ]
-        for (caption, valor), (etiqueta, texto) in zip(
-            self._chart_cards, self._estadisticas(grupo, config, valores)
-        ):
-            caption.setText(etiqueta)
-            valor.setText(texto)
+        estadisticas = self._estadisticas(grupo, config, valores)
+        con_datos = any(texto not in ("—", "") for _e, texto in estadisticas)
+        for caption, valor in self._chart_cards:
+            caption.parentWidget().setVisible(con_datos)
+        if con_datos:
+            for (caption, valor), (etiqueta, texto) in zip(
+                self._chart_cards, estadisticas
+            ):
+                caption.setText(etiqueta)
+                valor.setText(texto)
         self._chart.update()
 
     def chart_series(self) -> dict[str, list[float]]:
@@ -701,20 +746,26 @@ class SummaryPage(QWidget):
         from oms_ui import theme as theme_mod
 
         color = theme_mod.series_palette().get(rol) or theme_mod.palette_actual()["acento"]
+        paleta = theme_mod.palette_actual()
+        # El color va en un punto de la izquierda: la píldora no compite con
+        # el gráfico y sigue identificando la serie, como la leyenda.
+        punto = f"• {boton.text().lstrip('• ')}"
+        boton.setText(punto)
         if activo:
             boton.setStyleSheet(
                 "QPushButton#serieToggle {"
-                f"  background-color: {color}; color: white;"
-                f"  border: 1px solid {color}; border-radius: 14px;"
-                "  padding: 4px 12px; font-size: 11px; font-weight: 800; }"
+                f"  background-color: {paleta['superficie']}; color: {paleta['texto']};"
+                f"  border: 1px solid {paleta['borde']}; border-radius: 14px;"
+                "  padding: 4px 12px; font-size: 11px; font-weight: 700; }"
             )
+            boton.setProperty("punto", color)
         else:
             boton.setStyleSheet(
                 "QPushButton#serieToggle {"
                 "  background-color: transparent; color: %s;"
-                f"  border: 1px solid {color}; border-radius: 14px;"
+                f"  border: 1px dashed {paleta['borde']}; border-radius: 14px;"
                 "  padding: 4px 12px; font-size: 11px; font-weight: 600; }"
-                % theme_mod.palette_actual()["tenue"]
+                % paleta["tenue"]
             )
 
     def _estadisticas(self, grupo: str, config: dict, valores: list) -> list:

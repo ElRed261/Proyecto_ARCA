@@ -1149,6 +1149,13 @@ class SynopticPage(QWidget):
             extra_input = self._make_grid_input(key)
             extra_input.setMinimumHeight(26)  # sidebar compactness
             extra_l.addWidget(extra_input)
+        # Un campo gris tiene que decir cuándo se habilita.
+        extra_hint = QLabel("Se habilita cuando la fila 10 completa sus 8Ns.")
+        extra_hint.setWordWrap(True)
+        extra_hint.setStyleSheet(_qss(
+            "color: $tenue; font-size: 10px; background: transparent;"
+        ))
+        extra_l.addWidget(extra_hint)
         right.addWidget(extra_card)
 
         # card 4: actions (Guardar accent per hour + Cargar JSON) -----------
@@ -1717,7 +1724,22 @@ class SynopticPage(QWidget):
                 widget.setEnabled(even)
         self._refresh_dynamic_states()
         for hora, button in self.hour_buttons.items():
-            button.setProperty("active", "true" if hora == self.active_hour else None)
+            activa = hora == self.active_hour
+            button.setProperty("active", "true" if activa else None)
+            # Fondo del tinte + texto fuerte: un contorno fino no se ve entre
+            # ocho botones iguales.
+            button.setStyleSheet(_qss(
+                "QPushButton {"
+                "  background: %s; color: %s; border: 1px solid %s;"
+                "  border-radius: 8px; padding: 6px 4px;"
+                "  font-size: 12px; font-weight: %s; }"
+                % (
+                    "$acento_suave" if activa else "$superficie",
+                    "$acento_texto" if activa else "$texto",
+                    "$acento" if activa else "$borde_input",
+                    "800" if activa else "600",
+                )
+            ))
             _repolish(button)
 
     def _refresh_dynamic_states(self) -> None:
