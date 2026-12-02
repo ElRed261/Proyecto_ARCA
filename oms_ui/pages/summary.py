@@ -583,8 +583,7 @@ class SummaryPage(QWidget):
         derecha.addLayout(self._series_row)
 
         self._chart = GraficoGrupo(ORDEN[0], {})
-        derecha.addWidget(self._chart)
-        derecha.addStretch(1)
+        derecha.addWidget(self._chart, 1)
         layout.addLayout(derecha, 1)
 
         self._chart_group = ORDEN[0]
@@ -661,7 +660,12 @@ class SummaryPage(QWidget):
                 widget.deleteLater()
         self._serie_buttons = {}
         config = GRUPOS.get(self._chart.grupo, {})
-        for _forma, nombre, clave, _rol in config.get("series", ()):
+        series = config.get("series", ())
+        if len(series) < 2:
+            # Con una sola variable no hay nada que prender ni apagar.
+            self._series_row.addStretch(1)
+            return
+        for _forma, nombre, clave, _rol in series:
             boton = QPushButton(nombre)
             boton.setObjectName("serieToggle")
             boton.setCheckable(True)
@@ -686,18 +690,32 @@ class SummaryPage(QWidget):
         self._estilar_boton_serie(boton, boton.isChecked())
 
     def _estilar_boton_serie(self, boton: QPushButton, activo: bool) -> None:
-        """Activo: relleno con el tinte del grupo y texto fuerte. Apagado: contorno."""
-        boton.setStyleSheet(_qss(
-            "QPushButton#serieToggle {"
-            "  background-color: %s; color: %s;"
-            "  border: 1px solid %s; border-radius: 14px;"
-            "  padding: 4px 12px; font-size: 11px; font-weight: 700; }"
-            % (
-                "$acento_suave" if activo else "transparent",
-                "$acento_texto" if activo else "$tenue",
-                "$acento_foco" if activo else "$borde",
+        """Cada botón lleva el color de su serie; activo se rellena con él."""
+        from oms_ui.widgets_graficas import GRUPOS
+
+        clave = str(boton.property("clave") or "")
+        config = GRUPOS.get(self._chart.grupo, {})
+        rol = next(
+            (r for _f, _n, c, r in config.get("series", ()) if c == clave), "acento"
+        )
+        from oms_ui import theme as theme_mod
+
+        color = theme_mod.series_palette().get(rol) or theme_mod.palette_actual()["acento"]
+        if activo:
+            boton.setStyleSheet(
+                "QPushButton#serieToggle {"
+                f"  background-color: {color}; color: white;"
+                f"  border: 1px solid {color}; border-radius: 14px;"
+                "  padding: 4px 12px; font-size: 11px; font-weight: 800; }"
             )
-        ))
+        else:
+            boton.setStyleSheet(
+                "QPushButton#serieToggle {"
+                "  background-color: transparent; color: %s;"
+                f"  border: 1px solid {color}; border-radius: 14px;"
+                "  padding: 4px 12px; font-size: 11px; font-weight: 600; }"
+                % theme_mod.palette_actual()["tenue"]
+            )
 
     def _estadisticas(self, grupo: str, config: dict, valores: list) -> list:
         """Etiqueta y texto de las tres tarjetas del grupo."""
@@ -718,10 +736,11 @@ class SummaryPage(QWidget):
         if grupo == "clouds":
             # Octavos: enteros y acumulados, como la precipitación.
             entero = lambda v: 0 if v is None else int(round(v))
+            con_dato = sum(1 for v in valores if v)
             return [
                 ("MÁXIMO", f"{entero(max(valores))} octavos" if valores else "—"),
                 ("MÍNIMO", f"{entero(min(valores))} octavos" if valores else "—"),
-                ("ACUMULADO", f"{entero(sum(valores))} octavos" if valores else "—"),
+                ("DÍAS CON DATO", str(con_dato)),
             ]
         if valores:
             sufijo = f" {unidad}"

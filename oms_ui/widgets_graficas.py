@@ -139,7 +139,7 @@ class GraficoGrupo(QWidget):
         self.direcciones: list[str] = []
         # Claves que el usuario apagó desde los botones del Resumen.
         self.ocultas: set[str] = set()
-        self.setMinimumHeight(260)
+        self.setMinimumHeight(380)
 
     # -- datos ------------------------------------------------------------
 
@@ -390,7 +390,9 @@ class GraficoGrupo(QWidget):
 
         # días del mes en el eje: sin ellos no se sabe cuándo pasó algo
         total_dias = max(dias, 1)
-        paso = 1 if total_dias <= 16 else (2 if total_dias <= 24 else 3)
+        # De uno en uno si caben; si el mes es largo y el ancho no alcanza,
+        # de dos en dos. Nunca de tres en tres.
+        paso = 1 if ancho_dia >= 14 else 2
         pintor.setPen(QColor(paleta["tenue"]))
         for indice in range(1, total_dias + 1):
             if (indice - 1) % paso:
