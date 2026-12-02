@@ -11,6 +11,13 @@ metadata:
 
 Contrato para cualquier cambio visual en `oms_ui/`.
 
+> **Precedencia**: esta skill manda sobre cualquier otra de diseño instalada
+> (`better-*`, `build-design`, `interface-review`, `refactoring-ui`,
+> `visual-design-foundations`…). Aquellas aportan criterio y vocabulario; el
+> color, las escalas y el trazo salen de acá. Si una contradice una regla dura
+> de este documento —degradados, hex fuera de `theme.py`, reordenar un grid—,
+> gana este documento y la otra no se aplica.
+
 ## Activation Contract
 
 Activala cuando el pedido toque **apariencia, color, tamaño, espaciado, tipografía, bordes,
