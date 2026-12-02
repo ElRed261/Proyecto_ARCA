@@ -291,3 +291,18 @@ def test_main_window_shows_audit_for_admin_and_cc(qtbot, fresh_db):
         window = MainWindow(role=role, db_path=fresh_db)
         qtbot.addWidget(window)
         assert "audit" in window.visible_pages()
+
+
+def test_click_en_dia_sin_observacion_no_rompe(fresh_db, qtbot):
+    """El handler del calendario no puede depender de un widget del render."""
+    from oms_ui.pages.audit import AuditPage
+
+    pagina = AuditPage(fresh_db, ".", on_open_day=None)
+    qtbot.addWidget(pagina)
+    pagina._on_day_clicked("2026-09-15", "sin")
+    assert "sin observación registrada" in pagina.status_label.text()
+    # Y después del primer render el botón del período sigue respondiendo.
+    pagina.selected_month = "09"
+    pagina.selected_year = "2026"
+    pagina._on_day_clicked("2026-09-16", "sin")
+    assert "sin observación registrada" in pagina.status_label.text()

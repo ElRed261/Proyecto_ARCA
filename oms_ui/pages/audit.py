@@ -711,10 +711,16 @@ class AuditPage(QWidget):
     def _on_day_clicked(self, fecha: str, estado: str) -> None:
         """Un día con dato abre su auditoría; un día vacío no inventa nada."""
         if estado == "sin":
-            self.month_label.setText(
-                f"{audit_service.MONTH_NAMES.get(self.selected_month or '', '')}"
-                f" {self.selected_year or ''} · {fecha} sin observación registrada"
-            )
+            # El período es un botón desde que se cambiaron las flechas: no
+            # queda ningún `month_label` al que escribirle.
+            mes = audit_service.MONTH_NAMES.get(self.selected_month or "", "")
+            periodo = f"{mes.capitalize()} {self.selected_year or ''}".strip()
+            # El botón del período sólo existe después del primer render: si
+            # todavía no se pintó, el aviso va al pie y no se rompe el clic.
+            boton = getattr(self, "month_button", None)
+            if boton is not None:
+                boton.setText(periodo)
+            self.status_label.setText(f"{fecha} · sin observación registrada")
             return
         self.selected_month = fecha[5:7]
         self.selected_year = fecha[:4]
