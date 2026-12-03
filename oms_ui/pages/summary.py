@@ -240,6 +240,52 @@ SERIES_A_COLUMNA: dict[str, str] = {
 }
 
 
+def estadisticas_del_grupo(
+    grupo: str, config: dict, series: dict[str, list[float]], rumbos: list[str]
+) -> list[tuple[str, str]]:
+    """Etiqueta y texto de las tres tarjetas del grupo.
+
+    La usan la pantalla y el PDF: si cambia el criterio, cambia en los dos.
+    """
+    unidad = config["unidad"]
+    secundaria = config.get("secundario")
+    valores = [
+        v
+        for _f, _n, clave, _r in config["series"]
+        if clave != secundaria
+        for v in series.get(clave, [])
+    ]
+    if grupo == "wind":
+        velocidades = series.get("vel", [])
+        comunes: dict[str, int] = {}
+        for direccion in rumbos:
+            if direccion and direccion not in ("VRB", "CALMA", "N/A"):
+                comunes[direccion] = comunes.get(direccion, 0) + 1
+        rumbo = max(comunes, key=comunes.get) if comunes else "—"
+        fmt = lambda v: "—" if v is None else f"{v:.1f} km/h"
+        return [
+            ("VEL. MÁX", fmt(max(velocidades)) if velocidades else "—"),
+            ("PROMEDIO", fmt(sum(velocidades) / len(velocidades)) if velocidades else "—"),
+            ("DIRECCIÓN MÁS COMÚN", rumbo),
+        ]
+    if grupo == "clouds":
+        entero = lambda v: 0 if v is None else int(round(v))
+        con_dato = sum(1 for v in valores if v)
+        return [
+            ("MÁXIMO", f"{entero(max(valores))} octavos" if valores else "—"),
+            ("MÍNIMO", f"{entero(min(valores))} octavos" if valores else "—"),
+            ("DÍAS CON DATO", str(con_dato)),
+        ]
+    if valores:
+        sufijo = f" {unidad}"
+        return [
+            ("MÁXIMO", f"{max(valores):.1f}{sufijo}"),
+            ("MÍNIMO", f"{min(valores):.1f}{sufijo}"),
+            ("PROMEDIO", f"{sum(valores) / len(valores):.1f}{sufijo}"),
+        ]
+    return [("MÁXIMO", "—"), ("MÍNIMO", "—"), ("PROMEDIO", "—")]
+
+
 class SummaryPage(QWidget):
     """The monthly summary screen (station/month/year -> generate -> table)."""
 
@@ -779,36 +825,10 @@ class SummaryPage(QWidget):
             )
 
     def _estadisticas(self, grupo: str, config: dict, valores: list) -> list:
-        """Etiqueta y texto de las tres tarjetas del grupo."""
-        unidad = config["unidad"]
-        if grupo == "wind":
-            velocidades = self._chart._serie("vel")
-            direcciones = self.chart_directions()
-            maxima = max(velocidades) if velocidades else None
-            media = sum(velocidades) / len(velocidades) if velocidades else None
-            comunes = {}
-            for direccion in direcciones:
-                if direccion and direccion not in ("VRB", "CALMA", "N/A"):
-                    comunes[direccion] = comunes.get(direccion, 0) + 1
-            rumbo = max(comunes, key=comunes.get) if comunes else "—"
-            fmt = lambda v: "—" if v is None else f"{v:.1f} km/h"
-            return [("VEL. MÁX", fmt(maxima)), ("PROMEDIO", fmt(media)),
-                    ("DIRECCIÓN MÁS COMÚN", rumbo)]
-        if grupo == "clouds":
-            # Octavos: enteros y acumulados, como la precipitación.
-            entero = lambda v: 0 if v is None else int(round(v))
-            con_dato = sum(1 for v in valores if v)
-            return [
-                ("MÁXIMO", f"{entero(max(valores))} octavos" if valores else "—"),
-                ("MÍNIMO", f"{entero(min(valores))} octavos" if valores else "—"),
-                ("DÍAS CON DATO", str(con_dato)),
-            ]
-        if valores:
-            sufijo = f" {unidad}"
-            return [("MÁXIMO", f"{max(valores):.1f}{sufijo}"),
-                    ("MÍNIMO", f"{min(valores):.1f}{sufijo}"),
-                    ("PROMEDIO", f"{sum(valores)/len(valores):.1f}{sufijo}")]
-        return [("MÁXIMO", "—"), ("MÍNIMO", "—"), ("PROMEDIO", "—")]
+        """Delegado: la misma función que usa el PDF."""
+        return estadisticas_del_grupo(
+            grupo, config, self.chart_series(), self.chart_directions()
+        )
 
     def chart_directions(self) -> list[str]:
         """Rumbos del período para la rosa de los vientos."""

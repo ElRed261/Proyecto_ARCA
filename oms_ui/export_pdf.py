@@ -136,6 +136,47 @@ def exportar_graficas_pdf(
             pintor.drawLine(margen, y, lienzo_pagina.width() - margen, y)
             y += int(alto_pagina * 0.015)
 
+            # --- tarjetas de valores (estilo tablero) ---
+            from oms_ui.pages.summary import estadisticas_del_grupo
+
+            tarjetas = estadisticas_del_grupo(grupo, config, series, rumbos)
+            alto_tarjeta = int(alto_pagina * 0.095)
+            ancho_tarjeta = (ancho_util - 2 * int(ancho_util * 0.012)) // 3
+            fuente_valor = QFont()
+            fuente_valor.setPointSizeF(17)
+            fuente_valor.setBold(True)
+            fuente_rotulo = QFont()
+            fuente_rotulo.setPointSizeF(8.5)
+            fuente_rotulo.setBold(True)
+            for posicion, (rotulo, texto) in enumerate(tarjetas):
+                x = margen + posicion * (ancho_tarjeta + int(ancho_util * 0.012))
+                caja = QRect(x, y, ancho_tarjeta, alto_tarjeta)
+                pintor.setPen(QPen(QColor(paleta["borde"]), 1))
+                pintor.setBrush(QColor(paleta["superficie"]))
+                pintor.drawRoundedRect(caja, 8, 8)
+                pintor.setBrush(Qt.BrushStyle.NoBrush)
+                pintor.setFont(fuente_rotulo)
+                pintor.setPen(QColor(paleta["tenue"]))
+                pintor.drawText(
+                    QRect(x + 14, y + 8, ancho_tarjeta - 28,
+                          pintor.fontMetrics().height()),
+                    Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                    rotulo,
+                )
+                pintor.setFont(fuente_valor)
+                pintor.setPen(QColor(paleta["texto"]))
+                pintor.drawText(
+                    QRect(
+                        x + 14,
+                        y + int(alto_tarjeta * 0.40),
+                        ancho_tarjeta - 28,
+                        int(alto_tarjeta * 0.46),
+                    ),
+                    Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                    str(texto),
+                )
+            y += alto_tarjeta + int(alto_pagina * 0.022)
+
             # --- gráfica escalada al área útil ---
             area = QRect(
                 margen,
