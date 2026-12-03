@@ -19,6 +19,7 @@ import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QVBoxLayout,
     QWidget,
@@ -171,13 +172,31 @@ class Espejo(QWidget):
 
         self.riel = QWidget()
         self.riel.setFixedWidth(196)
+        self._riel_ancho = 196
+        self._colapsado = False
         columna = QVBoxLayout(self.riel)
-        columna.setContentsMargins(12, 18, 12, 18)
+        columna.setContentsMargins(12, 12, 12, 12)
         columna.setSpacing(4)
+
+        self.boton_riel = QPushButton("☰  Contraer")
+        self.boton_riel.setFlat(True)
+        self.boton_riel.clicked.connect(self.alternar_riel)
+        columna.addWidget(self.boton_riel)
+        columna.addSpacing(8)
+
         self.botones: dict[str, QPushButton] = {}
-        for nombre, _pagina in self._montadas(conn):
-            boton = QPushButton(nombre)
+        self._iconos: dict[str, str] = {}
+        for indice, (nombre, _pagina) in enumerate(self._montadas(conn)):
+            icono = ("◉", "≋", "▤", "☑", "◫", "⇄", "⚙", "▥")[indice % 8]
+            self._iconos[nombre] = icono
+            boton = QPushButton(f"{icono}   {nombre}")
             boton.setCheckable(True)
+            boton.setCursor(Qt.CursorShape.PointingHandCursor)
+            boton.setStyleSheet(
+                "QPushButton { text-align: left; border: none; padding: 9px 10px;"
+                " border-radius: 8px; font-size: 13px; font-weight: 600; }"
+                "QPushButton:checked { background-color: #e8eff6; font-weight: 800; }"
+            )
             boton.clicked.connect(lambda _=False, n=nombre: self.mostrar(n))
             columna.addWidget(boton)
             self.botones[nombre] = boton
@@ -239,6 +258,16 @@ class Espejo(QWidget):
         if not hasattr(self, "_lista"):
             self._lista = paginas_reales(conn)
         return self._lista
+
+    def alternar_riel(self) -> None:
+        """Despliega y oculta el panel izquierdo, como el riel de la app."""
+        self._colapsado = not self._colapsado
+        self.riel.setFixedWidth(56 if self._colapsado else self._riel_ancho)
+        self.boton_riel.setText("☰" if self._colapsado else "☰  Contraer")
+        for nombre, boton in self.botones.items():
+            icono = self._iconos[nombre]
+            boton.setText(icono if self._colapsado else f"{icono}   {nombre}")
+            boton.setToolTip(nombre)
 
     def mostrar(self, nombre: str) -> None:
         for clave, boton in self.botones.items():
