@@ -18,6 +18,8 @@ callers (``oms_calc``) from the observed values this module returns.
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
+from typing import Any
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -57,6 +59,11 @@ class DayDocument:
 
 
 def _document_is_v2(doc: dict[str, Any]) -> bool:
+    # Los JSON del corpus no traen `schema: 2` sino `schema_version` con la marca
+    # del esquema nuevo. Sin reconocerla, el día se leía como formato viejo y la
+    # OBS abría sin datos ni CLI aunque el archivo estuviera completo.
+    if str(doc.get("schema_version") or "").upper().startswith("ESQUEMA-NUEVO"):
+        return True
     try:
         return int(doc.get("schema") or 1) >= 2
     except (TypeError, ValueError):
@@ -123,6 +130,41 @@ def empty_day_document(station: str, fecha: str) -> DayDocument:
     )
 
 
+def _leer_disco_permitido() -> bool:
+    """¿Se puede leer el corpus del usuario desde disco?
+
+    La suite lo apaga (como la barrera de escritura): leer el archivo real
+    durante un test filtró datos del dueño a los asserts.
+    """
+    return True
+
+
+def _diario_desde_disco(
+    conn: sqlite3.Connection, station: str, year: int, month: int, day: int
+) -> dict[str, Any] | None:
+    """Documento diario leído del corpus synop en disco (esquema v3)."""
+    import json
+
+    if not _leer_disco_permitido():
+        return None
+
+    from oms_core.services.audit import resolve_base_dir
+
+    try:
+        base = Path(resolve_base_dir(conn)) / str(station) / f"{year:04d}" / f"{month:02d}"
+    except Exception:  # noqa: BLE001 - sin ruta configurada no hay respaldo
+        return None
+    patron = f"*{day:02d}{month:02d}{year:04d}*.json"
+    for ruta in sorted(base.glob(patron)):
+        try:
+            doc = json.loads(ruta.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(doc, dict) and doc:
+            return doc
+    return None
+
+
 def load_day_document(
     conn: sqlite3.Connection, station: str, fecha: str
 ) -> DayDocument | None:
@@ -130,6 +172,11 @@ def load_day_document(
     station = synoptic_service.validate_station(station)
     year, month, day = synoptic_service.validate_fecha(fecha)
     doc = synoptic_service._diario_doc(conn, station, year, month, day)
+    if not isinstance(doc, dict) or not doc:
+        # El calendario de Auditoría cuenta los días que están en disco; si la
+        # base no tiene ese día, el documento se lee del JSON synop. Sin este
+        # respaldo el día aparecía en el calendario y la OBS abría vacía.
+        doc = _diario_desde_disco(conn, station, year, month, day)
     if not isinstance(doc, dict) or not doc:
         return None
     cli_blocks: dict[str, Any] = {}

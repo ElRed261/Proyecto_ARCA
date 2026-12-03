@@ -51,6 +51,19 @@ def _archivo_real_intocable(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _lectura_de_disco_intocable(monkeypatch):
+    """Ningún test lee el corpus synop del usuario desde disco.
+
+    El respaldo de disco de `load_day_document` resuelve `~/Documentos/OMS`; sin
+    esta barrera, un test con base vacía abría el día real del dueño. El test que
+    ejercita el respaldo lo vuelve a prender con un corpus temporal.
+    """
+    from oms_core.services import document
+
+    monkeypatch.setattr(document, "_leer_disco_permitido", lambda: False)
+
+
+@pytest.fixture(autouse=True)
 def _cheap_bcrypt(monkeypatch):
     """Hash passwords at the bcrypt minimum during tests.
 
