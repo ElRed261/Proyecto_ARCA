@@ -185,18 +185,29 @@ class Espejo(QWidget):
         fila.addWidget(self.riel)
 
         # --- cromo de escritorio: barra de comandos + barra de estado ---
+        # Header bar al estilo Adwaita: acciones al inicio, título centrado,
+        # menús al final (GNOME HIG · Header Bars).
         self.barra = QWidget()
-        self.barra.setObjectName("barraComandos")
-        self.barra.setFixedHeight(36)
+        self.barra.setObjectName("headerBar")
+        self.barra.setFixedHeight(46)
         fila_barra = QHBoxLayout(self.barra)
-        fila_barra.setContentsMargins(10, 0, 10, 0)
-        fila_barra.setSpacing(2)
-        for texto in ("Archivo", "Editar", "Ver", "Herramientas", "Ayuda"):
-            boton_menu = QPushButton(texto)
-            boton_menu.setObjectName("comandoBarra")
-            boton_menu.setFlat(True)
-            fila_barra.addWidget(boton_menu)
+        fila_barra.setContentsMargins(8, 6, 8, 6)
+        fila_barra.setSpacing(4)
+        for texto in ("Nuevo", "Abrir"):
+            boton_inicio = QPushButton(texto)
+            boton_inicio.setFlat(True)
+            fila_barra.addWidget(boton_inicio)
         fila_barra.addStretch(1)
+        self.titulo_barra = QLabel("OMS")
+        self.titulo_barra.setStyleSheet(
+            "font-size: 14px; font-weight: 800; background: transparent;"
+        )
+        fila_barra.addWidget(self.titulo_barra)
+        fila_barra.addStretch(1)
+        for texto in ("Buscar", "Menú"):
+            boton_fin = QPushButton(texto)
+            boton_fin.setFlat(True)
+            fila_barra.addWidget(boton_fin)
         self.estado = QLabel("")
         self.estado.setObjectName("barraEstadoTexto")
 
@@ -244,8 +255,12 @@ def main() -> int:
 
         tema = os.environ.get("OMS_SANDBOX_TEMA", "claro")
         hoja = theme.load_stylesheet(tema)
-        version = os.environ.get("OMS_SANDBOX_VERSION", "3")
-        if version == "3":
+        version = os.environ.get("OMS_SANDBOX_VERSION", "4")
+        if version == "4":
+            from sandbox_ui.theme_v4 import hoja_v4
+
+            hoja += hoja_v4(tema)
+        elif version == "3":
             from sandbox_ui.theme_v3 import hoja_v3
 
             hoja += hoja_v3(tema)
