@@ -205,7 +205,14 @@ def main() -> int:
     try:
         from oms_ui import theme
 
-        app.setStyleSheet(theme.load_stylesheet(os.environ.get("OMS_SANDBOX_TEMA", "claro")))
+        tema = os.environ.get("OMS_SANDBOX_TEMA", "claro")
+        hoja = theme.load_stylesheet(tema)
+        if os.environ.get("OMS_SANDBOX_V2", "1") == "1":
+            # La capa de mejora se suma a la hoja real: misma app, otro trazo.
+            from sandbox_ui.theme_v2 import hoja_v2
+
+            hoja += hoja_v2(tema)
+        app.setStyleSheet(hoja)
     except Exception as exc:  # noqa: BLE001 - se avisa, no se oculta
         print(f"[espejo] no se pudo aplicar la hoja de estilos: {exc}")
 
