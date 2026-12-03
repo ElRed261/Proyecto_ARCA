@@ -155,6 +155,32 @@ def paginas_reales(conn) -> list[tuple[str, QWidget]]:
     return montadas
 
 
+def aplanar(pagina: QWidget) -> int:
+    """Quita el estilo en línea de los contenedores anidados de una página.
+
+    El Resumen se veía «insertado» porque apilaba tarjeta dentro de panel dentro
+    de tarjeta, cada una con su borde y su radio. Aquí se deja **un solo nivel**
+    de superficie: si el padre ya dibuja una tarjeta, el hijo no la repite.
+    Devuelve cuántos contenedores se aplanaron.
+    """
+    from PySide6.QtWidgets import QFrame
+
+    tocados = 0
+    for marco in pagina.findChildren(QFrame):
+        hoja = marco.styleSheet() or ""
+        tiene_caja = "border" in hoja and "background" in hoja
+        if not tiene_caja:
+            continue
+        padre = marco.parentWidget()
+        while padre is not None and not isinstance(padre, QFrame):
+            padre = padre.parentWidget()
+        padre_en_caja = isinstance(padre, QFrame) and "border" in (padre.styleSheet() or "")
+        if padre_en_caja:
+            marco.setStyleSheet("")
+            tocados += 1
+    return tocados
+
+
 class Espejo(QWidget):
     def __init__(self, conn) -> None:
         super().__init__()
@@ -217,6 +243,9 @@ class Espejo(QWidget):
         self.pila = QStackedWidget()
         self.indice: dict[str, QWidget] = {}
         for nombre, pagina in self._montadas(conn):
+            if nombre == "Resumen":
+                # Un solo nivel de superficie: nada de tarjeta dentro de panel.
+                aplanar(pagina)
             self.indice[nombre] = pagina
             self.pila.addWidget(pagina)
         centro = QWidget()
