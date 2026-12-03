@@ -298,6 +298,15 @@ class SummaryPage(QWidget):
         self.export_button.setIcon(lucide_icon("download", _qss("$superficie"), 16))
         self.export_button.setStyleSheet(_qss(_filled_qss(_EMERALD, "$ok_texto")))
 
+        self.pdf_button = QPushButton("Gráficas PDF")
+        self.pdf_button.setIcon(lucide_icon("download", _qss("$violeta_fuerte"), 16))
+        self.pdf_button.setStyleSheet(_qss(
+            "QPushButton { background: $violeta_suave; color: $violeta_fuerte;"
+            " border: 1px solid $violeta_borde; border-radius: 8px;"
+            " padding: 8px 14px; font-size: 12px; font-weight: 700; }"
+        ))
+        self.pdf_button.clicked.connect(self.on_export_pdf)
+
         self.table = QTableView()
         self.model = SummaryTableModel()
         self.table.setModel(self.model)
@@ -358,6 +367,7 @@ class SummaryPage(QWidget):
         self.generate_button.clicked.connect(self.on_generate)
         self.manual_button.clicked.connect(self.on_generate_manual)
         self.export_button.clicked.connect(self.on_export)
+
         self.history_tab_button.clicked.connect(lambda: self._switch_tab(_TAB_HISTORY))
         self.table_tab_button.clicked.connect(lambda: self._switch_tab(_TAB_TABLE))
         self.charts_tab_button.clicked.connect(lambda: self._switch_tab(_TAB_CHARTS))
@@ -823,6 +833,7 @@ class SummaryPage(QWidget):
         meta.addWidget(self.meta_detail)
         meta.addStretch(1)
         meta.addWidget(self.export_button)
+        meta.addWidget(self.pdf_button)
         layout.addLayout(meta)
 
         self.table.setMinimumHeight(520)
@@ -964,6 +975,33 @@ class SummaryPage(QWidget):
     def on_generate_manual_legacy(self) -> None:
         """Camino anterior: generaba el mes seleccionado sin preguntar."""
         self.on_generate()
+
+    def on_export_pdf(self) -> None:
+        """Exporta una página por gráfica a un PDF."""
+        if self.doc is None:
+            self._status("Genera o carga un resumen antes de exportar", error=True)
+            return
+        from oms_ui.export_pdf import exportar_graficas_pdf
+
+        meta = self.doc.get("meta") or {}
+        defecto = (
+            f"graficas_{meta.get('estacion', 'resumen')}_"
+            f"{meta.get('periodo', '').replace('/', '_')}.pdf"
+        )
+        ruta, _filtro = QFileDialog.getSaveFileName(
+            self, "Exportar gráficas a PDF", defecto, "PDF (*.pdf)"
+        )
+        if not ruta:
+            return
+        try:
+            destino = exportar_graficas_pdf(
+                self.doc, ruta,
+                titulo=f"{meta.get('estacion', '')} {meta.get('periodo', '')}".strip(),
+            )
+        except OSError as exc:
+            self._status(f"No se pudo exportar: {exc}", error=True)
+            return
+        self._status(f"Gráficas exportadas en {destino.name}")
 
     def on_export(self) -> None:
         if self.doc is None:
