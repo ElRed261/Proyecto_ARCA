@@ -38,13 +38,20 @@ def exportar_graficas_pdf(
 ) -> pathlib.Path:
     """Escribe un PDF con una página por gráfica y devuelve la ruta.
 
-    Usa la misma pintura que la pantalla (`GraficoGrupo`), así el PDF y la app
-    no pueden divergir: si la gráfica cambia, el PDF cambia con ella.
+    Cada página lleva su cabecera (institución, estación, período, variable y
+    fecha de generación) y la gráfica escalada al área útil: antes se dibujaba a
+    tamaño de widget, así que se cortaba por la derecha y las letras salían
+    minúsculas.
     """
-    from PySide6.QtCore import QMarginsF, QPoint, QSizeF
-    from PySide6.QtGui import QPageLayout, QPageSize, QPainter, QPdfWriter
+    import datetime
 
-    from oms_ui.widgets_graficas import ORDEN, GraficoGrupo
+    from PySide6.QtCore import QMarginsF, QPoint, QRect, QSizeF, Qt
+    from PySide6.QtGui import (
+        QColor, QFont, QPageLayout, QPageSize, QPainter, QPdfWriter, QPen,
+    )
+
+    from oms_ui import theme
+    from oms_ui.widgets_graficas import GRUPOS, ORDEN, GraficoGrupo
 
     destino = pathlib.Path(destino)
     escritor = QPdfWriter(str(destino))
@@ -52,24 +59,100 @@ def exportar_graficas_pdf(
         QPageLayout(
             QPageSize(QPageSize.PageSizeId.A4),
             QPageLayout.Orientation.Landscape,
-            QMarginsF(12, 12, 12, 12),
+            QMarginsF(10, 10, 10, 10),
         )
     )
-    escritor.setResolution(150)
+    escritor.setResolution(300)
     if titulo:
         escritor.setTitle(titulo)
 
+    paleta = theme.palette_actual()
+    meta = (doc or {}).get("meta") or {}
+    estacion = str(meta.get("estacion") or "")
+    periodo = str(meta.get("periodo") or "")
+    generado = datetime.datetime.now().astimezone().strftime("%d/%m/%Y %H:%M")
     series = series_del_documento(doc)
     rumbos = rumbos_del_documento(doc)
+
+    lienzo_pagina = QRect(0, 0, escritor.width(), escritor.height())
+    margen = int(lienzo_pagina.width() * 0.02)
+    alto_cabecera = int(lienzo_pagina.height() * 0.15)
+
     pintor = QPainter(escritor)
     try:
         for indice, grupo in enumerate(ORDEN):
             if indice:
                 escritor.newPage()
+            config = GRUPOS[grupo]
+
+            # --- cabecera de la página ---
+            pintor.setPen(QColor(paleta["texto"]))
+            fuente = QFont()
+            fuente.setPointSizeF(16)
+            fuente.setBold(True)
+            pintor.setFont(fuente)
+            pintor.drawText(
+                QRect(margen, margen, lienzo_pagina.width() - 2 * margen, 40),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                "INDOMET · Instituto Dominicano de Meteorología",
+            )
+            fuente.setPointSizeF(13)
+            fuente.setBold(False)
+            pintor.setFont(fuente)
+            pintor.setPen(QColor(paleta["tenue"]))
+            pintor.drawText(
+                QRect(margen, margen + int(lienzo_pagina.height() * 0.035),
+                      lienzo_pagina.width() - 2 * margen, 30),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                f"Estación {estacion}  ·  Período {periodo}  ·  "
+                f"Resumen mensual SYNOP",
+            )
+            fuente.setPointSizeF(15)
+            fuente.setBold(True)
+            pintor.setFont(fuente)
+            pintor.setPen(QColor(paleta["texto"]))
+            pintor.drawText(
+                QRect(margen, margen + int(lienzo_pagina.height() * 0.07),
+                      lienzo_pagina.width() - 2 * margen, 34),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                f"{config['titulo']}  ({config['unidad']})",
+            )
+            pintor.setPen(QPen(QColor(paleta["borde"]), 1))
+            linea_y = margen + int(lienzo_pagina.height() * 0.105)
+            pintor.drawLine(margen, linea_y, lienzo_pagina.width() - margen, linea_y)
+
+            # --- gráfica escalada al área útil ---
+            area = QRect(
+                margen,
+                margen + alto_cabecera,
+                lienzo_pagina.width() - 2 * margen,
+                lienzo_pagina.height() - alto_cabecera - margen - int(lienzo_pagina.height() * 0.035),
+            )
             lienzo = GraficoGrupo(grupo, series)
             lienzo.direcciones = rumbos
-            lienzo.resize(QSizeF(1500, 1000).toSize())
+            alto, ancho = 900, 1600
+            lienzo.resize(QSizeF(ancho, alto).toSize())
+            fuente_datos = QFont()
+            fuente_datos.setPointSizeF(11)
+            lienzo.setFont(fuente_datos)
+            escala = min(area.width() / ancho, area.height() / alto)
+            pintor.save()
+            pintor.translate(area.left(), area.top())
+            pintor.scale(escala, escala)
             lienzo.render(pintor, QPoint(0, 0))
+            pintor.restore()
+
+            # pie de página
+            fuente.setPointSizeF(9)
+            fuente.setBold(False)
+            pintor.setFont(fuente)
+            pintor.setPen(QColor(paleta["tenue"]))
+            pintor.drawText(
+                QRect(margen, lienzo_pagina.height() - int(lienzo_pagina.height() * 0.03),
+                      lienzo_pagina.width() - 2 * margen, 24),
+                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                f"Generado {generado} · página {indice + 1} de {len(ORDEN)}",
+            )
     finally:
         pintor.end()
     return destino
