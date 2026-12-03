@@ -127,6 +127,12 @@ def paginas_reales(conn) -> list[tuple[str, QWidget]]:
     except Exception:  # noqa: BLE001
         pass
     try:
+        from sandbox_ui.resumen_adwaita import ResumenAdwaita
+
+        plan.append(("Resumen (nuevo)", ResumenAdwaita, {}))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
         from oms_ui.pages.summary import SummaryPage
 
         plan.append(("Resumen", SummaryPage, {"conn": conn}))
