@@ -127,6 +127,12 @@ def paginas_reales(conn) -> list[tuple[str, QWidget]]:
     except Exception:  # noqa: BLE001
         pass
     try:
+        from sandbox_ui.resumen_denso import ResumenDenso
+
+        plan.append(("Resumen (denso)", ResumenDenso, {}))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
         from sandbox_ui.panel_denso import PanelDenso
 
         plan.append(("Panel (denso)", PanelDenso, {"conn": conn}))
@@ -212,10 +218,6 @@ class Espejo(QWidget):
         fila_barra = QHBoxLayout(self.barra)
         fila_barra.setContentsMargins(8, 6, 8, 6)
         fila_barra.setSpacing(4)
-        for texto in ("Nuevo", "Abrir"):
-            boton_inicio = QPushButton(texto)
-            boton_inicio.setFlat(True)
-            fila_barra.addWidget(boton_inicio)
         fila_barra.addStretch(1)
         self.titulo_barra = QLabel("OMS")
         self.titulo_barra.setStyleSheet(
@@ -223,10 +225,7 @@ class Espejo(QWidget):
         )
         fila_barra.addWidget(self.titulo_barra)
         fila_barra.addStretch(1)
-        for texto in ("Buscar", "Menú"):
-            boton_fin = QPushButton(texto)
-            boton_fin.setFlat(True)
-            fila_barra.addWidget(boton_fin)
+        fila_barra.addStretch(1)
         self.estado = QLabel("")
         self.estado.setObjectName("barraEstadoTexto")
 
