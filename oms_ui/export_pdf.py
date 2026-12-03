@@ -86,54 +86,72 @@ def exportar_graficas_pdf(
             config = GRUPOS[grupo]
 
             # --- cabecera de la página ---
-            pintor.setPen(QColor(paleta["texto"]))
+            # Las alturas se miden con la fuente: a 300 dpi una fuente de 15 pt
+            # mide ~62 px, así que los rectángulos fijos cortaban las letras.
+            alto_pagina = lienzo_pagina.height()
+            ancho_util = lienzo_pagina.width() - 2 * margen
+
             fuente = QFont()
-            fuente.setPointSizeF(16)
+            fuente.setPointSizeF(15)
             fuente.setBold(True)
             pintor.setFont(fuente)
-            pintor.drawText(
-                QRect(margen, margen, lienzo_pagina.width() - 2 * margen, 40),
-                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                "INDOMET · Instituto Dominicano de Meteorología",
-            )
-            fuente.setPointSizeF(13)
-            fuente.setBold(False)
-            pintor.setFont(fuente)
-            pintor.setPen(QColor(paleta["tenue"]))
-            pintor.drawText(
-                QRect(margen, margen + int(lienzo_pagina.height() * 0.035),
-                      lienzo_pagina.width() - 2 * margen, 30),
-                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                f"Estación {estacion}  ·  Período {periodo}  ·  "
-                f"Resumen mensual SYNOP",
-            )
+            alto_linea = pintor.fontMetrics().height()
+
             fuente.setPointSizeF(15)
             fuente.setBold(True)
             pintor.setFont(fuente)
             pintor.setPen(QColor(paleta["texto"]))
             pintor.drawText(
-                QRect(margen, margen + int(lienzo_pagina.height() * 0.07),
-                      lienzo_pagina.width() - 2 * margen, 34),
+                QRect(margen, margen, ancho_util, alto_linea),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                "INDOMET · Instituto Dominicano de Meteorología",
+            )
+            y = margen + int(alto_linea * 1.25)
+
+            fuente.setPointSizeF(12)
+            fuente.setBold(False)
+            pintor.setFont(fuente)
+            alto_linea = pintor.fontMetrics().height()
+            pintor.setPen(QColor(paleta["tenue"]))
+            pintor.drawText(
+                QRect(margen, y, ancho_util, alto_linea),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                f"Estación {estacion}  ·  Período {periodo}  ·  Resumen mensual SYNOP",
+            )
+            y += int(alto_linea * 1.35)
+
+            fuente.setPointSizeF(14)
+            fuente.setBold(True)
+            pintor.setFont(fuente)
+            alto_linea = pintor.fontMetrics().height()
+            pintor.setPen(QColor(paleta["texto"]))
+            pintor.drawText(
+                QRect(margen, y, ancho_util, alto_linea),
                 Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
                 f"{config['titulo']}  ({config['unidad']})",
             )
+            y += alto_linea + int(alto_pagina * 0.012)
+
             pintor.setPen(QPen(QColor(paleta["borde"]), 1))
-            linea_y = margen + int(lienzo_pagina.height() * 0.105)
-            pintor.drawLine(margen, linea_y, lienzo_pagina.width() - margen, linea_y)
+            pintor.drawLine(margen, y, lienzo_pagina.width() - margen, y)
+            y += int(alto_pagina * 0.015)
 
             # --- gráfica escalada al área útil ---
             area = QRect(
                 margen,
-                margen + alto_cabecera,
-                lienzo_pagina.width() - 2 * margen,
-                lienzo_pagina.height() - alto_cabecera - margen - int(lienzo_pagina.height() * 0.035),
+                y,
+                ancho_util,
+                lienzo_pagina.height() - y - margen - int(alto_pagina * 0.04),
             )
             lienzo = GraficoGrupo(grupo, series)
             lienzo.direcciones = rumbos
-            alto, ancho = 900, 1600
+            # Lienzo lógico chico y con la proporción del área útil: al escalarlo
+            # el texto crece en proporción y la gráfica llena la página.
+            ancho = 820
+            alto = max(360, int(ancho * area.height() / max(1, area.width())))
             lienzo.resize(QSizeF(ancho, alto).toSize())
             fuente_datos = QFont()
-            fuente_datos.setPointSizeF(11)
+            fuente_datos.setPointSizeF(9)
             lienzo.setFont(fuente_datos)
             escala = min(area.width() / ancho, area.height() / alto)
             pintor.save()
