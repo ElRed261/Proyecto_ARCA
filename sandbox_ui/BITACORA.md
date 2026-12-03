@@ -1,0 +1,54 @@
+# Bitácora del sandbox de UI/UX
+
+Registro de lo que se hace en `sandbox_ui/`, en orden. Sirve para no repetir
+intentos fallidos y para saber qué se aprobó y qué se descartó.
+
+## Regla de trabajo
+
+**Construir → capturar → mirar la imagen → corregir → recién entonces mostrar.**
+Declarar «listo» sin haber visto la captura produjo dos entregas malas (PDF con
+letras cortadas y un Resumen que seguía siendo una caja dentro de otra).
+
+## Línea visual
+
+| Intento | Enfoque | Veredicto del dueño |
+|---|---|---|
+| v2 | Tarjetas sin borde, aire grande | ✗ «se sigue viendo web» |
+| v3 | Densidad técnica, radios chicos, barra de menú | ✗ «tosco» |
+| **v4** | **Adwaita: radios 12, filas altas, hairlines, header bar** | **✓ aprobado** |
+
+Contrato con los números y las seis reglas duras: `sandbox_ui/ADWAITA.md`.
+
+## El espejo
+
+`sandbox_ui/espejo.py` monta **las páginas reales** de `oms_ui` sobre una copia de
+la base en `/tmp`. No son maquetas: el diseño no puede mentir.
+
+- Riel colapsable con `☰` (196 → 56 px).
+- Colores de módulo tomados de `_FAMILIA_PAGINA` y de la paleta, no inventados.
+- Header bar con el título centrado; **sin botones de adorno** (se quitaron
+  `Nuevo`, `Abrir`, `Buscar`, `Menú`).
+- Barra de estado al pie.
+- Selector de capa: `OMS_SANDBOX_VERSION=4|3|2|0`.
+
+## Historial de decisiones
+
+1. **Se descartaron** `panel_denso.py` y `resumen_denso.py`: eran invenciones del
+   agente, no la visión del dueño, y competían con la app real.
+2. **Causa del «cuadro dentro de otro cuadro»**: el `QScrollArea` que envuelve
+   cada módulo dibujaba borde y fondo propios. Un `aplanar()` que sólo miraba
+   `QFrame` no lo tocaba. Corregido con `background: transparent; border: none`.
+3. **El conmutador de vistas** no debe parecer un botón presionado: son
+   **pestañas** con color y línea inferior de 2 px.
+4. **El Resumen** se reconstruyó como **gestor**: agrupado por nombre de
+   estación, resúmenes en orden descendente, una caja por grupo, «Quitar» sólo al
+   pasar el mouse, y datos reales de `summary_logs`.
+
+## Pendiente
+
+- Filas del historial: entrar a la vista Tabla al hacer clic.
+- Acordeón por estación cuando haya muchos resúmenes.
+- Buscador de estaciones/resúmenes.
+- Migrar los **202 estilos en línea** de `oms_ui/pages` a propiedades + QSS:
+  sin eso, ninguna capa de tema alcanza a las pantallas.
+- Tanda del Sinóptico (42 inline) y siguientes.

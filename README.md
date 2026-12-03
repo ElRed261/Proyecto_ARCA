@@ -169,3 +169,28 @@ modificarlo, publicarlo y venderlo, conservando el aviso de copyright.
 por la vía LGPL; bcrypt es Apache-2.0; openpyxl, python-calamine, platformdirs y keyring
 son MIT. El plan de cumplimiento de la LGPL está en
 [`packaging/README.md`](packaging/README.md#cumplimiento-de-la-lgpl-de-pyside6).
+
+## Sandbox de UI/UX
+
+La interfaz se rediseña en `sandbox_ui/`, **fuera** de `oms_ui/`: un banco de
+pruebas que monta las páginas reales sobre una copia de la base, para juzgar el
+diseño sin riesgo para la aplicación ni para los datos.
+
+```bash
+# espejo con las páginas reales y la capa Adwaita
+.venv-gil/bin/python sandbox_ui/app.py
+
+# comparar lenguajes: 4 = Adwaita, 3 = densa, 2 = tarjetas, 0 = app actual
+OMS_SANDBOX_VERSION=3 .venv-gil/bin/python sandbox_ui/app.py
+
+# tema oscuro, otra estación y fecha
+OMS_SANDBOX_TEMA=oscuro OMS_SANDBOX_ESTACION=78482 \
+OMS_SANDBOX_FECHA=2025-08-15 .venv-gil/bin/python sandbox_ui/app.py
+```
+
+- `sandbox_ui/ADWAITA.md` — contrato visual: números, reglas duras y
+  procedimiento por pantalla.
+- `sandbox_ui/BITACORA.md` — qué se intentó, qué se aprobó y qué se descartó.
+- La base se copia a `/tmp/oms_espejo.db`: nada de lo que se haga allí toca los
+  datos del usuario.
+
