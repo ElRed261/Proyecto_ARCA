@@ -126,6 +126,12 @@ def paginas_reales(conn) -> list[tuple[str, QWidget]]:
     except Exception:  # noqa: BLE001
         pass
     try:
+        from sandbox_ui.panel_denso import PanelDenso
+
+        plan.append(("Panel (denso)", PanelDenso, {"conn": conn}))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
         from oms_ui.pages.summary import SummaryPage
 
         plan.append(("Resumen", SummaryPage, {"conn": conn}))
@@ -178,12 +184,43 @@ class Espejo(QWidget):
         columna.addStretch(1)
         fila.addWidget(self.riel)
 
+        # --- cromo de escritorio: barra de comandos + barra de estado ---
+        self.barra = QWidget()
+        self.barra.setObjectName("barraComandos")
+        self.barra.setFixedHeight(36)
+        fila_barra = QHBoxLayout(self.barra)
+        fila_barra.setContentsMargins(10, 0, 10, 0)
+        fila_barra.setSpacing(2)
+        for texto in ("Archivo", "Editar", "Ver", "Herramientas", "Ayuda"):
+            boton_menu = QPushButton(texto)
+            boton_menu.setObjectName("comandoBarra")
+            boton_menu.setFlat(True)
+            fila_barra.addWidget(boton_menu)
+        fila_barra.addStretch(1)
+        self.estado = QLabel("")
+        self.estado.setObjectName("barraEstadoTexto")
+
         self.pila = QStackedWidget()
         self.indice: dict[str, QWidget] = {}
         for nombre, pagina in self._montadas(conn):
             self.indice[nombre] = pagina
             self.pila.addWidget(pagina)
-        fila.addWidget(self.pila, 1)
+        centro = QWidget()
+        columna_centro = QVBoxLayout(centro)
+        columna_centro.setContentsMargins(0, 0, 0, 0)
+        columna_centro.setSpacing(0)
+        columna_centro.addWidget(self.barra)
+        columna_centro.addWidget(self.pila, 1)
+        pie = QWidget()
+        pie.setObjectName("barraEstado")
+        pie.setFixedHeight(26)
+        fila_pie = QHBoxLayout(pie)
+        fila_pie.setContentsMargins(10, 0, 10, 0)
+        fila_pie.addWidget(self.estado)
+        fila_pie.addStretch(1)
+        fila_pie.addWidget(QLabel("admin@arca.rd"))
+        columna_centro.addWidget(pie)
+        fila.addWidget(centro, 1)
         if self.indice:
             self.mostrar(next(iter(self.indice)))
 
@@ -207,8 +244,12 @@ def main() -> int:
 
         tema = os.environ.get("OMS_SANDBOX_TEMA", "claro")
         hoja = theme.load_stylesheet(tema)
-        if os.environ.get("OMS_SANDBOX_V2", "1") == "1":
-            # La capa de mejora se suma a la hoja real: misma app, otro trazo.
+        version = os.environ.get("OMS_SANDBOX_VERSION", "3")
+        if version == "3":
+            from sandbox_ui.theme_v3 import hoja_v3
+
+            hoja += hoja_v3(tema)
+        elif version == "2":
             from sandbox_ui.theme_v2 import hoja_v2
 
             hoja += hoja_v2(tema)
