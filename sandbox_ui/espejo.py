@@ -127,18 +127,6 @@ def paginas_reales(conn) -> list[tuple[str, QWidget]]:
     except Exception:  # noqa: BLE001
         pass
     try:
-        from sandbox_ui.resumen_denso import ResumenDenso
-
-        plan.append(("Resumen (denso)", ResumenDenso, {}))
-    except Exception:  # noqa: BLE001
-        pass
-    try:
-        from sandbox_ui.panel_denso import PanelDenso
-
-        plan.append(("Panel (denso)", PanelDenso, {"conn": conn}))
-    except Exception:  # noqa: BLE001
-        pass
-    try:
         from oms_ui.pages.summary import SummaryPage
 
         plan.append(("Resumen", SummaryPage, {"conn": conn}))
