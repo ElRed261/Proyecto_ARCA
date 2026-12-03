@@ -163,9 +163,15 @@ def aplanar(pagina: QWidget) -> int:
     de superficie: si el padre ya dibuja una tarjeta, el hijo no la repite.
     Devuelve cuántos contenedores se aplanaron.
     """
-    from PySide6.QtWidgets import QFrame
+    from PySide6.QtWidgets import QFrame, QScrollArea
 
     tocados = 0
+    # La caja externa del módulo es el QScrollArea: si dibuja borde y fondo, la
+    # página entera parece un widget insertado dentro de otra cosa.
+    for area in pagina.findChildren(QScrollArea):
+        area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        area.viewport().setStyleSheet("background: transparent;")
+        tocados += 1
     for marco in pagina.findChildren(QFrame):
         hoja = marco.styleSheet() or ""
         tiene_caja = "border" in hoja and "background" in hoja
