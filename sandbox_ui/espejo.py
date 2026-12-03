@@ -186,11 +186,8 @@ class Espejo(QWidget):
             boton = QPushButton(f"{icono}   {nombre}")
             boton.setCheckable(True)
             boton.setCursor(Qt.CursorShape.PointingHandCursor)
-            boton.setStyleSheet(
-                "QPushButton { text-align: left; border: none; padding: 9px 10px;"
-                " border-radius: 8px; font-size: 13px; font-weight: 600; }"
-                "QPushButton:checked { background-color: #e8eff6; font-weight: 800; }"
-            )
+            boton.setProperty("modulo", nombre)
+            self._pintar_boton(boton, activo=False)
             boton.clicked.connect(lambda _=False, n=nombre: self.mostrar(n))
             columna.addWidget(boton)
             self.botones[nombre] = boton
@@ -245,6 +242,36 @@ class Espejo(QWidget):
         if not hasattr(self, "_lista"):
             self._lista = paginas_reales(conn)
         return self._lista
+
+    def _color_de_modulo(self, nombre: str) -> tuple[str, str]:
+        """(color de texto, fondo tenue) del módulo, según el mapa del proyecto."""
+        try:
+            from oms_ui import theme
+            from oms_ui.main_window import _FAMILIA_PAGINA
+
+            familia = {
+                "Panel": "dashboard", "Sinóptico": "synoptic", "Auditoría": "audit",
+                "Resumen": "summary", "Transformar": "transform",
+                "Configuración": "maintenance",
+            }.get(nombre, "dashboard")
+            rol = _FAMILIA_PAGINA.get(familia, "acento")
+            paleta = theme.palette_actual()
+            color = paleta.get(rol) or paleta["acento"]
+            suave = paleta.get(f"{rol}_suave") or paleta["acento_suave"]
+            return color, suave
+        except Exception:  # noqa: BLE001 - sin tema, se usa el acento
+            return "#034885", "#e8eff6"
+
+    def _pintar_boton(self, boton: QPushButton, *, activo: bool) -> None:
+        color, suave = self._color_de_modulo(boton.text().strip("◉≋▤☑◫⇄⚙▥ ").strip())
+        boton.setStyleSheet(
+            "QPushButton { text-align: left; border: none; padding: 9px 10px;"
+            " border-radius: 8px; font-size: 13px; font-weight: 600;"
+            f" color: {color};"
+            f" background: {'transparent' if not activo else suave}; }}"
+            f"QPushButton:checked {{ background: {suave}; font-weight: 800;"
+            f" color: {color}; }}"
+        )
 
     def alternar_riel(self) -> None:
         """Despliega y oculta el panel izquierdo, como el riel de la app."""
