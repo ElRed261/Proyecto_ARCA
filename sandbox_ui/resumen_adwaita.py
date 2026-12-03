@@ -70,6 +70,20 @@ class Fila(QFrame):
 
 
 class ResumenAdwaita(QWidget):
+    def _elegir_vista(self, activa: str) -> None:
+        """Marca la pestaña activa con color y línea inferior, sin botón."""
+        for texto, boton in getattr(self, "pestanas", {}).items():
+            on = texto == activa
+            boton.setStyleSheet(
+                "QPushButton { border: none; background: transparent;"
+                f" color: {P['violeta'] if on else P['tenue']};"
+                f" padding: 8px 2px {7 if on else 6}px 2px; font-size: 12px;"
+                f" font-weight: {800 if on else 600};"
+                + (f" border-bottom: 2px solid {P['violeta']};" if on else "")
+                + " }"
+                f"QPushButton:hover {{ color: {P['violeta']}; }}"
+            )
+
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setStyleSheet("background: transparent;")
@@ -105,35 +119,27 @@ class ResumenAdwaita(QWidget):
         cabecera.addWidget(cargar)
         caja.addLayout(cabecera)
 
-        # --- conmutador de vistas: botones unidos, estilo linked de Adwaita ---
-        conmutador = QFrame()
-        conmutador.setStyleSheet(
-            f"QFrame {{ background: {P['superficie']};"
-            f" border: 1px solid {P['linea']}; border-radius: 8px; }}"
+        # --- pestañas de vista: texto con línea inferior, NO botones que
+        # quedan presionados. La activa se marca con color y subrayado.
+        pestanas = QWidget()
+        pestanas.setStyleSheet(
+            f"QWidget {{ background: transparent;"
+            f" border-bottom: 1px solid {P['linea']}; }}"
         )
-        fila = QHBoxLayout(conmutador)
-        fila.setContentsMargins(2, 2, 2, 2)
-        fila.setSpacing(2)
+        fila = QHBoxLayout(pestanas)
+        fila.setContentsMargins(2, 0, 0, 0)
+        fila.setSpacing(22)
+        self.pestanas: dict[str, QPushButton] = {}
         for indice, texto in enumerate(("Historial", "Tabla", "Gráficos")):
             boton = QPushButton(texto)
-            boton.setCheckable(True)
-            boton.setChecked(indice == 0)
             boton.setCursor(Qt.CursorShape.PointingHandCursor)
-            boton.setStyleSheet(
-                "QPushButton { border: none; background: transparent;"
-                f" color: {P['medio']}; padding: 6px 16px; font-size: 12px;"
-                " font-weight: 600; border-radius: 6px; }"
-                f"QPushButton:hover {{ background: {P['hover']}; }}"
-                f"QPushButton:checked {{ background: {P['violeta_suave']};"
-                f" color: {P['violeta']}; font-weight: 800; }}"
-            )
+            boton.setFlat(True)
+            boton.clicked.connect(lambda _=False, t=texto: self._elegir_vista(t))
             fila.addWidget(boton)
-        contenedor = QWidget()
-        envoltorio = QHBoxLayout(contenedor)
-        envoltorio.setContentsMargins(0, 0, 0, 0)
-        envoltorio.addWidget(conmutador)
-        envoltorio.addStretch(1)
-        caja.addWidget(contenedor)
+            self.pestanas[texto] = boton
+        fila.addStretch(1)
+        caja.addWidget(pestanas)
+        self._elegir_vista("Historial")
 
         # --- boxed list: una sola caja, filas con hairline ---
         lista = QFrame()
