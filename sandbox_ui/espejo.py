@@ -1,0 +1,224 @@
+"""Sandbox-espejo: monta las páginas REALES de la app, sin reimplementarlas.
+
+    .venv-gil/bin/python sandbox_ui/espejo.py
+
+Trabaja sobre una COPIA de la base en /tmp: nada de lo que hagas aquí toca los
+datos del usuario. Los colores son los reales (`oms_ui.theme`) porque las
+páginas son las reales.
+"""
+
+from __future__ import annotations
+
+import inspect
+import os
+import shutil
+import sqlite3
+import sys
+import tempfile
+import traceback
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from PySide6.QtWidgets import (
+    QApplication, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QVBoxLayout,
+    QWidget,
+)
+
+BASE_REAL = os.path.expanduser("~/.local/share/oms/oms.db")
+
+#: Estación y fecha con las que abren Sinóptico y los CLI. Cambiables por env.
+ESTACION = os.environ.get("OMS_SANDBOX_ESTACION", "78486")
+FECHA = os.environ.get("OMS_SANDBOX_FECHA", "2025-08-15")
+ROL = os.environ.get("OMS_SANDBOX_ROL", "admin")
+
+
+def copiar_base() -> sqlite3.Connection:
+    """Copia la base real a /tmp y devuelve la conexión del espejo."""
+    destino = os.path.join(tempfile.gettempdir(), "oms_espejo.db")
+    if os.path.exists(BASE_REAL):
+        shutil.copy2(BASE_REAL, destino)
+    else:
+        destino = os.path.join(tempfile.gettempdir(), "oms_espejo_vacia.db")
+    conn = sqlite3.connect(destino)
+    conn.row_factory = sqlite3.Row
+    if not os.path.exists(BASE_REAL):
+        from oms_core.db.migrations import migrate
+
+        migrate(conn)
+    return conn
+
+
+def construir(clase, contexto: dict, extra: dict | None = None) -> QWidget:
+    """Instancia una página real resolviendo sus parámetros por nombre."""
+    extra = extra or {}
+    firma = inspect.signature(clase.__init__)
+    argumentos = {}
+    for nombre, parametro in firma.parameters.items():
+        if nombre == "self" or parametro.kind in (
+            inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD
+        ):
+            continue
+        if nombre in extra:
+            argumentos[nombre] = extra[nombre]
+        elif nombre in contexto:
+            argumentos[nombre] = contexto[nombre]
+        elif parametro.default is inspect.Parameter.empty:
+            raise TypeError(f"falta el argumento «{nombre}»")
+    return clase(**argumentos)
+
+
+class Error(QWidget):
+    """Marcador cuando una página real no se puede montar."""
+
+    def __init__(self, nombre: str, exc: BaseException) -> None:
+        super().__init__()
+        caja = QVBoxLayout(self)
+        caja.setContentsMargins(32, 28, 32, 28)
+        caja.setSpacing(10)
+        titulo = QLabel(f"{nombre}: no se pudo montar")
+        titulo.setStyleSheet("font-size: 16px; font-weight: 800; color: #b42318;")
+        caja.addWidget(titulo)
+        detalle = QLabel(f"{type(exc).__name__}: {exc}\n\n{traceback.format_exc(limit=2)}")
+        detalle.setWordWrap(True)
+        detalle.setStyleSheet("color: #4a5b70; font-size: 12px;")
+        caja.addWidget(detalle)
+        caja.addStretch(1)
+
+
+def paginas_reales(conn) -> list[tuple[str, QWidget]]:
+    from oms_core.services.audit import resolve_base_dir
+
+    base_dir = resolve_base_dir(conn)
+    contexto = {"conn": conn, "role": ROL, "base_dir": base_dir, "station": ESTACION}
+    plan: list[tuple[str, object, dict]] = []
+    try:
+        from oms_ui.pages.dashboard import DashboardPage
+
+        plan.append(("Panel", DashboardPage, {"conn": conn, "role": ROL}))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from oms_ui.pages.synoptic import SynopticPage
+
+        plan.append(("Sinóptico", SynopticPage,
+                     {"conn": conn, "station": ESTACION, "fecha": FECHA,
+                      "role": ROL, "base_dir": base_dir}))
+    except Exception:  # noqa: BLE001
+        pass
+    for nombre, modulo, clase in (
+        ("CLI 3074", "cli3074", "Cli3074Page"),
+        ("CLI 4074", "cli4074", "Cli4074Page"),
+        ("CLI 5074", "cli5074", "Cli5074Page"),
+    ):
+        try:
+            paquete = __import__(f"oms_ui.pages.{modulo}", fromlist=[clase])
+            plan.append((nombre, getattr(paquete, clase),
+                         {"conn": conn, "station": ESTACION, "fecha": FECHA,
+                          "role": ROL}))
+        except Exception:  # noqa: BLE001
+            continue
+    try:
+        from oms_ui.pages.audit import AuditPage
+
+        plan.append(("Auditoría", AuditPage,
+                     {"conn": conn, "base_dir": base_dir, "on_open_day": None,
+                      "role": ROL}))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from oms_ui.pages.summary import SummaryPage
+
+        plan.append(("Resumen", SummaryPage, {"conn": conn}))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from oms_ui.pages.transformar import TransformarPage
+
+        plan.append(("Transformar", TransformarPage, {"conn": conn}))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from oms_ui.pages.maintenance import MaintenancePage
+
+        plan.append(("Configuración", MaintenancePage,
+                     {"conn": conn, "role": ROL, "base_dir": base_dir}))
+    except Exception:  # noqa: BLE001
+        pass
+
+    montadas: list[tuple[str, QWidget]] = []
+    for nombre, clase, extra in plan:
+        try:
+            montadas.append((nombre, construir(clase, contexto, extra)))
+        except Exception as exc:  # noqa: BLE001 - el fallo se muestra, no se oculta
+            montadas.append((nombre, Error(nombre, exc)))
+    return montadas
+
+
+class Espejo(QWidget):
+    def __init__(self, conn) -> None:
+        super().__init__()
+        self.setWindowTitle("OMS · sandbox-espejo (páginas reales)")
+        self.resize(1440, 900)
+        fila = QHBoxLayout(self)
+        fila.setContentsMargins(0, 0, 0, 0)
+        fila.setSpacing(0)
+
+        self.riel = QWidget()
+        self.riel.setFixedWidth(196)
+        columna = QVBoxLayout(self.riel)
+        columna.setContentsMargins(12, 18, 12, 18)
+        columna.setSpacing(4)
+        self.botones: dict[str, QPushButton] = {}
+        for nombre, _pagina in self._montadas(conn):
+            boton = QPushButton(nombre)
+            boton.setCheckable(True)
+            boton.clicked.connect(lambda _=False, n=nombre: self.mostrar(n))
+            columna.addWidget(boton)
+            self.botones[nombre] = boton
+        columna.addStretch(1)
+        fila.addWidget(self.riel)
+
+        self.pila = QStackedWidget()
+        self.indice: dict[str, QWidget] = {}
+        for nombre, pagina in self._montadas(conn):
+            self.indice[nombre] = pagina
+            self.pila.addWidget(pagina)
+        fila.addWidget(self.pila, 1)
+        if self.indice:
+            self.mostrar(next(iter(self.indice)))
+
+    def _montadas(self, conn):
+        if not hasattr(self, "_lista"):
+            self._lista = paginas_reales(conn)
+        return self._lista
+
+    def mostrar(self, nombre: str) -> None:
+        for clave, boton in self.botones.items():
+            boton.setChecked(clave == nombre)
+        self.pila.setCurrentWidget(self.indice[nombre])
+
+
+def main() -> int:
+    app = QApplication(sys.argv)
+    # El programa aplica `theme.qss` con la paleta del tema activo: sin esto el
+    # espejo se vería con el estilo crudo de Qt y no serviría para juzgar nada.
+    try:
+        from oms_ui import theme
+
+        app.setStyleSheet(theme.load_stylesheet(os.environ.get("OMS_SANDBOX_TEMA", "claro")))
+    except Exception as exc:  # noqa: BLE001 - se avisa, no se oculta
+        print(f"[espejo] no se pudo aplicar la hoja de estilos: {exc}")
+
+    conn = copiar_base()
+    ventana = Espejo(conn)
+    ventana.show()
+    destino = os.environ.get("OMS_SANDBOX_CAPTURE")
+    if destino:
+        app.processEvents()
+        ventana.grab().save(destino)
+        return 0
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
