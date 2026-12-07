@@ -44,6 +44,22 @@ la base en `/tmp`. No son maquetas: el diseño no puede mentir.
    estación, resúmenes en orden descendente, una caja por grupo, «Quitar» sólo al
    pasar el mouse, y datos reales de `summary_logs`.
 
+## FigCraft (ArtCraft) — diseño en canvas
+
+- MCP registrado en Pi: `figcraft-cli mcp` (headless), raíces de lectura en el
+  proyecto y de escritura en `design/`.
+- `design/oms.figcraft`: las 6 pantallas (Panel, Sinóptico, Auditoría, Resumen,
+  Transformar, Configuración) a 1440x900, con riel por módulo, colores de
+  módulo, KPIs con `tnum`, calendario de auditoría y toggles de configuración.
+- `design/build_oms_ui.py`: generador del guion (fuente de la verdad del
+  diseño). Ciclo: `python3 build_oms_ui.py && figcraft-cli run /tmp/oms_full.json
+  --out design/oms.figcraft && figcraft-cli export --out /tmp/oms_shots
+  design/oms.figcraft`.
+- Correcciones por captura: `clip` va dentro de `props`; hijos de tarjeta con
+  `*LETRA`; botones primarios centrados con auto layout; glifo ▤ tras el cuadrado.
+- El launcher de ArtCraft no dibuja ventana en la pantalla del dueño (2732×768):
+  trabajo headless; el dueño abre `design/oms.figcraft` para mirar.
+
 ## Pendiente
 
 - Filas del historial: entrar a la vista Tabla al hacer clic.
