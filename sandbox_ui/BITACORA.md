@@ -46,6 +46,13 @@ la base en `/tmp`. No son maquetas: el diseño no puede mentir.
 
 ## FigCraft (ArtCraft) — diseño en canvas
 
+**Base de diseño v2** (verificada en el código fuente de ArtCraft,
+`crates/ui-egui/src/theme.rs` ui3-light): grises neutros puros (#E6E6E6 borde,
+#F5F5F5 campo/hover sin borde), texto a 3 niveles (#1E1E1E/#6E6E6E/#848484),
+semánticos propios (#087D4F ok, #F24822 mal), barra de estado y cabecera del
+espejo. Acentos de módulo OMS intactos. Corrección por captura: el subtítulo
+quedaba tapado por los KPI — desfases verticales reacomodados en las 6 pantallas.
+
 - MCP registrado en Pi: `figcraft-cli mcp` (headless), raíces de lectura en el
   proyecto y de escritura en `design/`.
 - `design/oms.figcraft`: las 6 pantallas (Panel, Sinóptico, Auditoría, Resumen,
