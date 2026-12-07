@@ -102,5 +102,32 @@ QLabel#barraEstadoTexto { color: $tenue; font-size: 11px; }
 """
 
 
+# Grises neutros de ArtCraft (crates/ui-egui/src/theme.rs, ui3): sin tinte azul.
+# Se aplican sólo en el sandbox; el resto de los roles (acento, módulos) no cambia.
+NEUTROS = {
+    "claro": {
+        "fondo": "#f5f5f5",
+        "superficie": "#ffffff",
+        "panel": "#ffffff",
+        "borde": "#e6e6e6",
+        "texto": "#1e1e1e",
+        "tenue": "#848484",
+        "medio": "#6e6e6e",
+    },
+    "oscuro": {
+        "fondo": "#1e1e1e",
+        "superficie": "#2c2c2c",
+        "panel": "#2c2c2c",
+        "borde": "#444444",
+        "texto": "#ffffff",
+        "tenue": "#888888",
+        "medio": "#d0d0d0",
+    },
+}
+
+
 def hoja_v4(tema: str | None = None) -> str:
-    return Template(PLANTILLA).substitute(theme.palette(tema))
+    pal = theme.palette(tema)
+    pal.update(NEUTROS["oscuro" if pal.get("fondo", "").startswith("#0")
+                     or pal.get("fondo", "").startswith("#1") else "claro"])
+    return Template(PLANTILLA).substitute(pal)
