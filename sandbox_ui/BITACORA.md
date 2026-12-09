@@ -67,6 +67,16 @@ quedaba tapado por los KPI — desfases verticales reacomodados en las 6 pantall
 - El launcher de ArtCraft no dibuja ventana en la pantalla del dueño (2732×768):
   trabajo headless; el dueño abre `design/oms.figcraft` para mirar.
 
+## Inventario de skills (recortado)
+
+De 104 skills cargadas quedan **6 activas** para diseño: `oms-linea-grafica`
+(manda: color, escalas y trazo), `pyside6-engineer`, `refactoring-ui`,
+`better-typography`, `better-colors` y `better-layout`. Las 17 restantes del
+proyecto quedaron con `disable-model-invocation` (usables por `/skill:name`) y
+las **59 de hermes** —Apple Notes, iMessage, arxiv, xurl…— se movieron a
+`~/.hermes/skills-deshabilitadas/`. El ruido diluía la señal: se diseñó por
+intuición teniendo `refactoring-ui` sin abrir.
+
 ## Pendiente
 
 - Filas del historial: entrar a la vista Tabla al hacer clic.
