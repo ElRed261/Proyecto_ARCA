@@ -86,6 +86,53 @@ def icono(nombre: str, color: str = GRIS, tam: int = 24) -> QIcon:
     return QIcon(dibujar(nombre, color, tam))
 
 
+# Códigos de la fuente Segoe MDL2 Assets (la que trae el kit de Justinmind).
+MDL2 = {
+    "panel": "\ue80f", "lista": "\uea37", "calendario": "\ue787",
+    "documento": "\ue8a5", "transformar": "\ue895", "ajustes": "\ue713",
+    "chevron": "\ue76c", "carpeta": "\ue8b7", "calcular": "\ue8ef",
+    "editar": "\ue70f", "reloj": "\ue81c",
+}
+RUTA_FUENTE = "/home/stward/.local/share/oms-design/SegoeMDL2Assets.ttf"
+_familia: str | None = None
+
+
+def familia_mdl2() -> str | None:
+    """Registra Segoe MDL2 Assets si está disponible; None si no."""
+    global _familia
+    if _familia is not None:
+        return _familia or None
+    from pathlib import Path
+
+    from PySide6.QtGui import QFontDatabase
+
+    if not Path(RUTA_FUENTE).exists():
+        _familia = ""
+        return None
+    ident = QFontDatabase.addApplicationFont(RUTA_FUENTE)
+    familias = QFontDatabase.applicationFontFamilies(ident) if ident >= 0 else []
+    _familia = familias[0] if familias else ""
+    return _familia or None
+
+
+def glifo(nombre: str, color: str = GRIS, tam: int = 20):
+    """Icono desde la fuente MDL2; None si la fuente no esta instalada."""
+    familia = familia_mdl2()
+    codigo = MDL2.get(nombre)
+    if not familia or not codigo:
+        return None
+    from PySide6.QtGui import QFont
+
+    pm, p = _lienzo(tam)
+    fuente = QFont(familia)
+    fuente.setPixelSize(int(tam * 0.8))
+    p.setFont(fuente)
+    p.setPen(QColor(color))
+    p.drawText(QRectF(0, 0, tam, tam), Qt.AlignmentFlag.AlignCenter, codigo)
+    p.end()
+    return QIcon(pm)
+
+
 ICONO_DE_MODULO = {
     "Panel": "panel",
     "Sinóptico": "lista",

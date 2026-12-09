@@ -167,13 +167,14 @@ class Espejo(QWidget):
 
         self.botones: dict[str, QPushButton] = {}
         self._iconos: dict[str, str] = {}
-        from sandbox_ui.iconos_win10 import ICONO_DE_MODULO, icono
+        from sandbox_ui.iconos_win10 import ICONO_DE_MODULO, glifo, icono
 
         for indice, (nombre, _pagina) in enumerate(self._montadas(conn)):
-            glifo = ICONO_DE_MODULO.get(nombre, "panel")
-            self._iconos[nombre] = glifo
+            clave = ICONO_DE_MODULO.get(nombre, "panel")
+            self._iconos[nombre] = clave
             boton = QPushButton(f"   {nombre}")
-            boton.setIcon(icono(glifo, "#605e5c", 20))
+            boton.setIcon(glifo(clave, "#1f1f1f", 22)
+                            or icono(clave, "#1f1f1f", 20))
             boton.setIconSize(QSize(20, 20))
             boton.setCheckable(True)
             boton.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -274,11 +275,13 @@ class Espejo(QWidget):
         self._colapsado = not self._colapsado
         self.riel.setFixedWidth(56 if self._colapsado else self._riel_ancho)
         self.boton_riel.setText("☰" if self._colapsado else "☰  Contraer")
-        from sandbox_ui.iconos_win10 import icono
+        from sandbox_ui.iconos_win10 import glifo, icono
 
         for nombre, boton in self.botones.items():
             boton.setText("" if self._colapsado else f"   {nombre}")
-            boton.setIcon(icono(self._iconos[nombre], "#605e5c", 20))
+            clave = self._iconos[nombre]
+            boton.setIcon(glifo(clave, "#1f1f1f", 22)
+                            or icono(clave, "#1f1f1f", 20))
             boton.setToolTip(nombre)
 
     def mostrar(self, nombre: str) -> None:

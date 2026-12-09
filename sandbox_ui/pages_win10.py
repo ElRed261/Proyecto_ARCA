@@ -68,14 +68,14 @@ def boton(t: str, primario: bool = False, color: str = ACENTO) -> QPushButton:
     if primario:
         b.setStyleSheet(
             f"QPushButton {{ background: {color}; color: #ffffff; border: none;"
-            " border-radius: 4px; padding: 0 18px; font-size: 13px;"
+            " border-radius: 0; padding: 0 18px; font-size: 13px;"
             " font-weight: 600; }"
             f"QPushButton:hover {{ background: {ACENTO_HOVER}; }}"
         )
     else:
         b.setStyleSheet(
             f"QPushButton {{ background: {SUPERFICIE}; color: {TEXTO};"
-            f" border: 1px solid {BORDE}; border-radius: 4px;"
+            f" border: 1px solid {BORDE}; border-radius: 0;"
             " padding: 0 16px; font-size: 13px; }"
             "QPushButton:hover { background: #f7f7f7; }"
         )
@@ -112,7 +112,7 @@ def tarjeta(children: list[QWidget] | None = None, spacing: int = 0,
     caja.setObjectName("card")
     caja.setStyleSheet(
         f"QFrame#card {{ background: {SUPERFICIE};"
-        f" border: 1px solid {BORDE}; border-radius: 4px; }}"
+        f" border: 1px solid {BORDE}; border-radius: 0; }}"
     )
     col = QVBoxLayout(caja)
     col.setContentsMargins(*margenes)
@@ -208,7 +208,7 @@ class PanelWin10(QWidget):
             pastilla = QLabel(delta)
             pastilla.setStyleSheet(
                 f"background: {suave}; color: {color}; font-size: 12px;"
-                " font-weight: 600; border-radius: 4px; padding: 3px 8px;"
+                " font-weight: 600; border-radius: 0; padding: 3px 8px;"
             )
             pastilla.setFixedHeight(22)
             c.addWidget(pastilla, alignment=Qt.AlignmentFlag.AlignLeft)
@@ -228,7 +228,7 @@ class PanelWin10(QWidget):
             cuadro.setAlignment(Qt.AlignmentFlag.AlignCenter)
             cuadro.setStyleSheet(
                 f"background: {color}; color: #ffffff; font-size: 16px;"
-                " font-weight: 600; border-radius: 4px;"
+                " font-weight: 600; border-radius: 0;"
             )
             fila.addWidget(cuadro)
             col_t = QVBoxLayout()
@@ -403,7 +403,7 @@ class SinopticoWin10(QWidget):
                     celda.setStyleSheet(
                         f"font-size: 13px; font-weight: 600; color: {MEDIO};"
                         f" background: {FONDO}; border: 1px solid {BORDE};"
-                        " border-radius: 4px;"
+                        " border-radius: 0;"
                     )
                 elif (fila, c) in ((1, 2), (1, 3)):
                     celda = QLabel("Central" if c == 2 else "27/03/2026")
@@ -412,14 +412,14 @@ class SinopticoWin10(QWidget):
                     celda.setStyleSheet(
                         f"font-size: 13px; color: {TEXTO};"
                         f" background: {SUPERFICIE}; border: 1px solid {BORDE};"
-                        " border-radius: 4px;"
+                        " border-radius: 0;"
                     )
                 else:
                     celda = QLineEdit()
                     celda.setFixedHeight(32)
                     celda.setStyleSheet(
                         f"QLineEdit {{ background: {SUPERFICIE};"
-                        f" border: 1px solid {BORDE}; border-radius: 4px;"
+                        f" border: 1px solid {BORDE}; border-radius: 0;"
                         " padding: 4px 6px; font-size: 13px; }"
                         f"QLineEdit:focus {{ border: 1px solid {ACENTO}; }}"
                     )
@@ -463,7 +463,7 @@ class SinopticoWin10(QWidget):
             celda.setReadOnly(not editable)
             celda.setStyleSheet(
                 f"QLineEdit {{ background: {SUPERFICIE if editable else FONDO};"
-                f" border: 1px solid {BORDE}; border-radius: 4px;"
+                f" border: 1px solid {BORDE}; border-radius: 0;"
                 " font-size: 13px; padding: 2px 6px; }"
                 f"QLineEdit:focus {{ border: 1px solid {ACENTO}; }}"
             )
@@ -546,7 +546,7 @@ class SinopticoWin10(QWidget):
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setStyleSheet(
                 f"QToolButton {{ background: {SUPERFICIE};"
-                f" border: 1px solid {BORDE}; border-radius: 4px;"
+                f" border: 1px solid {BORDE}; border-radius: 0;"
                 " font-size: 11px; color: #1f1f1f; padding: 4px 2px; }"
                 "QToolButton:hover { background: #f7f7f7; }"
             )
@@ -562,7 +562,7 @@ class SinopticoWin10(QWidget):
             lleno = bool(self.valores.get(hora))
             b.setText(hora + (" ·" if lleno else ""))
             b.setStyleSheet(
-                "QPushButton { border-radius: 4px; font-size: 13px;"
+                "QPushButton { border-radius: 0; font-size: 13px;"
                 + (f" background: {ACENTO}; color: #ffffff; border: none;"
                    " font-weight: 600;"
                    if activa else
@@ -628,7 +628,7 @@ class AuditoriaWin10(QWidget):
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setStyleSheet(
                 f"QPushButton {{ background: {SUPERFICIE}; border: 1px solid {BORDE};"
-                " border-radius: 4px; font-size: 14px; color: #605e5c; }"
+                " border-radius: 0; font-size: 14px; color: #605e5c; }"
                 "QPushButton:hover { background: #f7f7f7; }"
             )
             titulo.addWidget(b)
@@ -658,7 +658,7 @@ class AuditoriaWin10(QWidget):
             else:
                 estilo = f"background: {SUPERFICIE}; color: {TEXTO};"
             celda.setStyleSheet(
-                f"QLabel {{ {estilo} font-size: 13px; border-radius: 4px;"
+                f"QLabel {{ {estilo} font-size: 13px; border-radius: 0;"
                 f" border: 1px solid {BORDE}; }}"
             )
             g.addWidget(celda, fila, columna)
@@ -716,7 +716,7 @@ class TransformarWin10(QWidget):
         zona.setFixedHeight(140)
         zona.setStyleSheet(
             f"QFrame {{ background: {SUPERFICIE};"
-            f" border: 1px dashed {BORDE}; border-radius: 4px; }}"
+            f" border: 1px dashed {BORDE}; border-radius: 0; }}"
         )
         z = QVBoxLayout(zona)
         z.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -745,7 +745,7 @@ class TransformarWin10(QWidget):
         consola = QFrame()
         consola.setStyleSheet(
             f"QFrame {{ background: #fafafa; border: 1px solid {BORDE};"
-            " border-radius: 4px; }"
+            " border-radius: 0; }"
         )
         c = QVBoxLayout(consola)
         c.setContentsMargins(12, 10, 12, 10)
@@ -794,7 +794,7 @@ class ConfiguracionWin10(QWidget):
             b.setFixedHeight(36)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setStyleSheet(
-                "QPushButton { text-align: left; border: none; border-radius: 4px;"
+                "QPushButton { text-align: left; border: none; border-radius: 0;"
                 f" padding: 0 12px; font-size: 14px;"
                 f" font-weight: {'600' if activo else '400'};"
                 f" color: {TEXTO if activo else MEDIO};"

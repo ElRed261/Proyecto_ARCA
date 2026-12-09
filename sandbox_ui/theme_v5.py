@@ -32,7 +32,7 @@ WIN10 = {
         "texto": "#1f1f1f",          # casi negro
         "medio": "#605e5c",          # secundario
         "tenue": "#8a8886",          # terciario / iconos
-        "acento_symbol": "#0078d4",  # azul de Windows
+        "acento_symbol": "#1974d5",  # azul del kit (bordes de foco y seleccion)
     },
     "oscuro": {
         "fondo": "#202020",
@@ -77,7 +77,7 @@ QWidget#headerBar QPushButton {
     border: none;
     background: transparent;
     padding: 4px 10px;
-    border-radius: 4px;
+    border-radius: 0;
     font-size: 13px;
     color: $medio;
 }
@@ -88,7 +88,7 @@ QPushButton#primario {
     background-color: ${acento_symbol};
     color: #ffffff;
     border: none;
-    border-radius: 4px;
+    border-radius: 0;
     padding: 6px 18px;
     font-size: 13px;
     font-weight: 600;
@@ -102,7 +102,7 @@ QPushButton#primario:disabled { background-color: #f0f0f0; color: #a19f9d; }
 QPushButton {
     background-color: $superficie;
     border: 1px solid $borde;
-    border-radius: 4px;
+    border-radius: 0;
     padding: 5px 14px;
     font-size: 13px;
     color: $texto;
@@ -149,7 +149,7 @@ QPushButton#pivot[active="true"] {
 QFrame#card {
     background-color: $superficie;
     border: 1px solid $borde;
-    border-radius: 4px;
+    border-radius: 0;
 }
 QFrame#fila {
     background-color: transparent;
@@ -162,7 +162,7 @@ QFrame#fila:hover { background-color: #f7f7f7; }
 QTableView, QTreeView, QListView {
     background-color: $superficie;
     border: 1px solid $borde;
-    border-radius: 4px;
+    border-radius: 0;
     gridline-color: $borde;
     selection-background-color: #cce8ff;
     selection-color: $texto;
@@ -183,7 +183,7 @@ QTableView::item { padding: 6px 8px; font-size: 13px; }
 QLineEdit, QComboBox, QSpinBox, QDateEdit {
     background-color: $superficie;
     border: 1px solid $borde;
-    border-radius: 4px;
+    border-radius: 0;
     padding: 5px 8px;
     font-size: 13px;
     min-height: 22px;

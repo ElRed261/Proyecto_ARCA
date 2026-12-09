@@ -116,7 +116,7 @@ class Fila(QFrame):
         quitar.setStyleSheet(
             "QPushButton { border: none; background: transparent;"
             f" color: {MEDIO}; font-size: 13px; padding: 2px 8px;"
-            " border-radius: 4px; }"
+            " border-radius: 0; }"
             "QPushButton:hover { background: #fde7e9; color: #a4262c; }"
         )
         fila.addWidget(quitar)
@@ -152,7 +152,7 @@ class GrupoEstacion(QWidget):
         tarjeta.setObjectName("card")
         tarjeta.setStyleSheet(
             "QFrame#card { background: " + SUPERFICIE + ";"
-            f" border: 1px solid {BORDE}; border-radius: 4px; }}"
+            f" border: 1px solid {BORDE}; border-radius: 0; }}"
         )
         dentro = QVBoxLayout(tarjeta)
         dentro.setContentsMargins(0, 0, 0, 0)
@@ -184,7 +184,7 @@ class ResumenWin10(QWidget):
         cargar.setFixedHeight(32)
         cargar.setStyleSheet(
             f"QPushButton {{ background: {ACENTO}; color: white; border: none;"
-            " border-radius: 4px; padding: 0 18px; font-size: 13px;"
+            " border-radius: 0; padding: 0 18px; font-size: 13px;"
             " font-weight: 600; }"
             "QPushButton:hover { background: #106ebe; }"
         )
