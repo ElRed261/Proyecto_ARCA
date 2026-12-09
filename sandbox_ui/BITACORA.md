@@ -67,6 +67,23 @@ quedaba tapado por los KPI — desfases verticales reacomodados en las 6 pantall
 - El launcher de ArtCraft no dibuja ventana en la pantalla del dueño (2732×768):
   trabajo headless; el dueño abre `design/oms.figcraft` para mirar.
 
+## Base de diseño v5 — Windows 10 (Justinmind K2–K5)
+
+Elegida por el dueño tras analizar cinco kits con Chromium headless (Playwright
+MCP falla: no hay Chrome en `/opt/google/chrome`; se usa el Chromium de
+`~/.cache/ms-playwright/chrome-linux64/chrome`).
+
+| Kit | Qué se toma |
+| K2 Charts | barras de extremos redondeados; fila de progreso con el valor a la derecha |
+| K3 Windows 10 theme | escala tipográfica 46/34/24/20/15/13/12 |
+| K4 Windows 10 icons | trazo fino 1,5 px monocromo, rejilla 24 |
+| K5 Kit Windows 10 | superficies blancas sobre gris, radio 4, pivot con subrayado, menús con sombra |
+| K1 Fluent | **descartado por el dueño**: «detesto la UX de Microsoft» |
+
+`sandbox_ui/theme_v5.py` (hoja QSS) y `sandbox_ui/resumen_win10.py` (pantalla
+nueva desde cero). Riel: barra de acento de 3 px, sin pastilla. Fuente: Segoe UI
+con caída a Noto Sans/Cantarell (no hay sustituto métrico en Linux).
+
 ## Inventario de skills (recortado)
 
 De 104 skills cargadas quedan **6 activas** para diseño: `oms-linea-grafica`

@@ -127,9 +127,9 @@ def paginas_reales(conn) -> list[tuple[str, QWidget]]:
     except Exception:  # noqa: BLE001
         pass
     try:
-        from sandbox_ui.resumen_adwaita import ResumenAdwaita
+        from sandbox_ui.resumen_win10 import ResumenWin10
 
-        plan.append(("Resumen", ResumenAdwaita, {"conn": conn}))
+        plan.append(("Resumen", ResumenWin10, {"conn": conn}))
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -200,15 +200,22 @@ class Espejo(QWidget):
         self.riel.setFixedWidth(196)
         self._riel_ancho = 196
         self._colapsado = False
+        self.riel.setStyleSheet(
+            "QWidget { background: #ffffff; }"
+            "QPushButton { text-align: left; border: none; background: transparent;"
+            " border-radius: 0; padding: 8px 10px; font-size: 13px; color: #605e5c; }"
+            "QPushButton:hover { background: #f3f3f3; color: #1f1f1f; }"
+        )
         columna = QVBoxLayout(self.riel)
-        columna.setContentsMargins(12, 12, 12, 12)
-        columna.setSpacing(4)
+        columna.setContentsMargins(0, 8, 0, 8)
+        columna.setSpacing(0)
 
         self.boton_riel = QPushButton("☰  Contraer")
         self.boton_riel.setFlat(True)
+        self.boton_riel.setFixedHeight(40)
         self.boton_riel.clicked.connect(self.alternar_riel)
         columna.addWidget(self.boton_riel)
-        columna.addSpacing(8)
+        columna.addSpacing(4)
 
         self.botones: dict[str, QPushButton] = {}
         self._iconos: dict[str, str] = {}
@@ -298,14 +305,16 @@ class Espejo(QWidget):
             return "#034885", "#e8eff6"
 
     def _pintar_boton(self, boton: QPushButton, *, activo: bool) -> None:
+        """Riel Windows 10: barra de acento de 3 px, sin pastilla de fondo."""
         color, suave = self._color_de_modulo(boton.text().strip("◉≋▤☑◫⇄⚙▥ ").strip())
         boton.setStyleSheet(
-            "QPushButton { text-align: left; border: none; padding: 9px 10px;"
-            " border-radius: 8px; font-size: 13px; font-weight: 600;"
-            f" color: {color};"
-            f" background: {'transparent' if not activo else suave}; }}"
-            f"QPushButton:checked {{ background: {suave}; font-weight: 800;"
-            f" color: {color}; }}"
+            "QPushButton { text-align: left; border: none;"
+            " border-left: 3px solid transparent; padding: 10px 10px 10px 15px;"
+            " border-radius: 0; font-size: 14px; font-weight: 400;"
+            " color: #1f1f1f; background: transparent; }"
+            "QPushButton:hover { background: #f3f3f3; }"
+            f"QPushButton:checked {{ background: #f0f6fc; font-weight: 600;"
+            f" border-left: 3px solid {color}; color: #1f1f1f; }}"
         )
 
     def alternar_riel(self) -> None:
