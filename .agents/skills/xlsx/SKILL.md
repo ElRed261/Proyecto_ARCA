@@ -10,6 +10,7 @@ metadata:
     tags: [excel, spreadsheet, xlsx, csv, openpyxl, productivity]
     category: productivity
     related_skills: [docx, pdf, powerpoint]
+disable-model-invocation: true
 ---
 
 # Xlsx Skill

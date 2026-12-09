@@ -23,6 +23,7 @@ metadata:
   skill_graph_canonical_skill: skills/design/visual-design-foundations/SKILL.md
   skill_graph_export_description_projection: anti_examples+boundary
   skill_graph_export_description_projection_truncated: "true"
+disable-model-invocation: true
 ---
 # Visual Design Foundations
 

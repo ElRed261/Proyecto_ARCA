@@ -5,6 +5,7 @@ license: MIT
 metadata:
   author: elred261
   version: "1.0"
+disable-model-invocation: true
 ---
 
 # OMS · Indexar antes de buscar y antes de pushear

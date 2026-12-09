@@ -1,6 +1,7 @@
 ---
 name: maturin-debugger
 description: Diagnose and fix maturin build issues for PyO3 Python bindings. Use when encountering problems with maturin develop, missing Python exports, module registration errors, or type stub generation issues. Particularly useful when new PyO3 methods compile but don't appear in Python.
+disable-model-invocation: true
 ---
 
 # Maturin Debugger
