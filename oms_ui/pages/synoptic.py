@@ -1102,6 +1102,12 @@ class SynopticPage(QWidget):
         hours_head.addWidget(hours_title, 0, Qt.AlignmentFlag.AlignVCenter)
         hours_head.addStretch(1)
         hours_l.addLayout(hours_head)
+        _regla = Franja(_qss("$acento"), proporcion=1.0)
+        _regla.setFixedWidth(44)
+        _fila_regla = QHBoxLayout()
+        _fila_regla.addWidget(_regla)
+        _fila_regla.addStretch(1)
+        hours_l.addLayout(_fila_regla)
 
         # El contador de campos llenos y su barra se quitaron: el dueño los
         # considera innecesarios (la hora activa ya dice cuánto falta en el
@@ -1148,6 +1154,12 @@ class SynopticPage(QWidget):
         cli_head.addWidget(cli_title, 0, Qt.AlignmentFlag.AlignVCenter)
         cli_head.addStretch(1)
         cli_l.addLayout(cli_head)
+        _regla = Franja(_qss("$acento"), proporcion=1.0)
+        _regla.setFixedWidth(44)
+        _fila_regla = QHBoxLayout()
+        _fila_regla.addWidget(_regla)
+        _fila_regla.addStretch(1)
+        cli_l.addLayout(_fila_regla)
         self._cli_buttons: dict[str, QToolButton] = {}
         cli_row = QHBoxLayout()
         cli_row.setSpacing(8)
@@ -1185,6 +1197,12 @@ class SynopticPage(QWidget):
         extra_head.addWidget(extra_title, 0, Qt.AlignmentFlag.AlignVCenter)
         extra_head.addStretch(1)
         extra_l.addLayout(extra_head)
+        _regla = Franja(_qss("$acento"), proporcion=1.0)
+        _regla.setFixedWidth(44)
+        _fila_regla = QHBoxLayout()
+        _fila_regla.addWidget(_regla)
+        _fila_regla.addStretch(1)
+        extra_l.addLayout(_fila_regla)
         for key, label in (
             ("extra_8ns_1", "GRUPO EXTRA 1 8NS"),
             ("extra_8ns_2", "GRUPO EXTRA 2 8NS"),

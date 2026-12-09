@@ -51,8 +51,8 @@ def _qss(plantilla: str) -> str:
 
 PAGE_QSS = """
 QFrame#tCard { background: $superficie; border: 1px solid $borde; border-radius: 0; }
-QLabel#tTitle { font-size: 20px; font-weight: 600; color: $texto_alt; }
-QLabel#tSub { color: $suave_alt; }
+QLabel#tTitle { font-size: 34px; font-weight: 300; color: $texto; }
+QLabel#tSub { color: $suave; font-size: 13px; }
 QLabel#tChip { background: $panel; border-radius: 0; padding: 4px 10px;
                color: $texto; font-weight: 600; }
 QLineEdit { background: $superficie; border: 1px solid $borde;
