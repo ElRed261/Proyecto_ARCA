@@ -214,9 +214,11 @@ class Espejo(QWidget):
         self.pila = QStackedWidget()
         self.indice: dict[str, QWidget] = {}
         for nombre, pagina in self._montadas(conn):
-            if nombre == "Resumen":
-                # Un solo nivel de superficie: nada de tarjeta dentro de panel.
-                aplanar(pagina)
+            # Un solo nivel de superficie en cualquier página, y el Panel que
+            # emite `navegar` se conecta a la navegación del espejo.
+            aplanar(pagina)
+            if hasattr(pagina, "navegar"):
+                pagina.navegar.connect(self.mostrar)
             self.indice[nombre] = pagina
             self.pila.addWidget(pagina)
         centro = QWidget()

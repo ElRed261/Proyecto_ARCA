@@ -15,7 +15,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
     QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QScrollArea, QToolButton, QVBoxLayout, QWidget,
@@ -74,10 +75,11 @@ def boton(t: str, primario: bool = False, color: str = ACENTO) -> QPushButton:
         )
     else:
         b.setStyleSheet(
-            f"QPushButton {{ background: {SUPERFICIE}; color: {TEXTO};"
-            f" border: 1px solid {BORDE}; border-radius: 0;"
+            "QPushButton { background: #e1e1e1; color: #1f1f1f;"
+            " border: 1px solid #cccccc; border-radius: 0;"
             " padding: 0 16px; font-size: 13px; }"
-            "QPushButton:hover { background: #f7f7f7; }"
+            "QPushButton:hover { background: #e5f1fb; border-color: #0078d7; }"
+            "QPushButton:pressed { background: #cccccc; }"
         )
     return b
 
@@ -185,6 +187,8 @@ def _base(nombre_modulo: str) -> tuple[QWidget, QVBoxLayout]:
 
 # --------------------------------------------------------------- 01 Panel --
 class PanelWin10(QWidget):
+    navegar = Signal(str)
+
     def __init__(self, conn: sqlite3.Connection | None = None, parent=None) -> None:
         super().__init__(parent)
         pagina, col = _base("Panel")
@@ -220,6 +224,8 @@ class PanelWin10(QWidget):
         grilla.setSpacing(16)
         for i, (nombre, color, desc) in enumerate(MODULOS):
             caja = tarjeta(margenes=(16, 14, 16, 14))
+            caja.setCursor(Qt.CursorShape.PointingHandCursor)
+            caja.mousePressEvent = lambda _e, n=nombre: self.navegar.emit(n)
             c = caja.layout()
             fila = QHBoxLayout()
             fila.setSpacing(12)
@@ -725,9 +731,15 @@ class SinopticoWin10(QWidget):
 
 # ----------------------------------------------------------- 03 Auditoría --
 class AuditoriaWin10(QWidget):
+    """Calendario y hallazgos reactivos: se cambia de día con las flechas o
+    haciendo clic en una celda, y el panel de hallazgos responde."""
+
     def __init__(self, conn: sqlite3.Connection | None = None, parent=None,
                  **_) -> None:
         super().__init__(parent)
+        self.dia = 27
+        self.celdas: dict[int, QLabel] = {}
+        self.titulos_hallazgo: QLabel | None = None
         pagina, col = _base("Auditoría")
         col.addWidget(cabecera("Auditoría", "Central — Septiembre 2026",
                                [("Exportar", False), ("Auditar día", True)],
@@ -739,21 +751,21 @@ class AuditoriaWin10(QWidget):
         cv.setContentsMargins(24, 16, 24, 16)
         cv.setSpacing(20)
 
-        # calendario
         izq = QVBoxLayout()
         izq.setSpacing(10)
         titulo = QHBoxLayout()
         titulo.addWidget(texto("Septiembre 2026", 16, 600))
         titulo.addStretch(1)
-        for flecha in ("<", ">"):
-            b = QPushButton(flecha)
+        for texto_flecha, delta in (("<", -1), (">", 1)):
+            b = QPushButton(texto_flecha)
             b.setFixedSize(28, 28)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setStyleSheet(
-                f"QPushButton {{ background: {SUPERFICIE}; border: 1px solid {BORDE};"
-                " border-radius: 0; font-size: 14px; color: #605e5c; }"
-                "QPushButton:hover { background: #f7f7f7; }"
+                f"QPushButton {{ background: #e1e1e1; border: 1px solid #cccccc;"
+                " padding: 0; font-size: 14px; color: #1f1f1f; }"
+                "QPushButton:hover { background: #e5f1fb; border-color: #0078d7; }"
             )
+            b.clicked.connect(lambda _=False, d=delta: self._cambiar_dia(d))
             titulo.addWidget(b)
         izq.addLayout(titulo)
 
@@ -767,23 +779,12 @@ class AuditoriaWin10(QWidget):
             g.addWidget(rotulo, 0, d)
         for n in range(30):
             fila, columna = 1 + n // 7, n % 7
-            marcado = n + 1 in (7, 11, 19)
-            seleccionado = n + 1 == 27
             celda = QLabel(str(n + 1))
             celda.setFixedSize(36, 36)
             celda.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            if seleccionado:
-                estilo = f"background: {ACENTO}; color: #ffffff;"
-            elif marcado:
-                estilo = f"background: {MAL_SUAVE}; color: {MAL};"
-            elif n + 1 >= 26:
-                estilo = f"background: {FONDO}; color: {TENUE};"
-            else:
-                estilo = f"background: {SUPERFICIE}; color: {TEXTO};"
-            celda.setStyleSheet(
-                f"QLabel {{ {estilo} font-size: 13px; border-radius: 0;"
-                f" border: 1px solid {BORDE}; }}"
-            )
+            celda.setCursor(Qt.CursorShape.PointingHandCursor)
+            celda.mousePressEvent = lambda _e, d=n + 1: self._elegir_dia(d)
+            self.celdas[n + 1] = celda
             g.addWidget(celda, fila, columna)
         izq.addWidget(cal)
 
@@ -801,24 +802,72 @@ class AuditoriaWin10(QWidget):
         izq.addStretch(1)
         cv.addLayout(izq)
 
-        # hallazgos
         der = QVBoxLayout()
         der.setSpacing(10)
-        der.addWidget(texto("27 de septiembre — 12Z", 16, 600))
-        tarjeta_h = tarjeta()
-        for campo, valor, nota, color in (
-                ("Presión estación", "1017,5 hPa", "coherente con 4PPPP", OK),
-                ("Temperatura seca", "31,8 °C", "duplicada en 1snTTT", OK),
-                ("Visibilidad", "9999", "sin tiempo presente", MAL),
-                ("Nubosidad media", "7/8", "menor a la del grupo N", MAL)):
-            tarjeta_h.layout().addWidget(fila_item(campo, nota, valor, color))
-        der.addWidget(tarjeta_h)
+        self.titulo_dia = texto("", 16, 600)
+        der.addWidget(self.titulo_dia)
+        self.hallazgos = tarjeta()
+        self._cuerpo_hallazgos = self.hallazgos.layout()
+        der.addWidget(self.hallazgos)
         der.addStretch(1)
         cv.addLayout(der, 1)
         col.addWidget(con_scroll(cuerpo), 1)
         raiz = QVBoxLayout(self)
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.addWidget(pagina)
+        self._elegir_dia(self.dia)
+
+    def _estado_del_dia(self, dia: int) -> tuple[str, str]:
+        """Estado de muestra por día: observado, con marcas o sin datos."""
+        if dia > 26:
+            return "sin datos", TENUE
+        if dia in (7, 11, 19):
+            return "con marcas", MAL
+        return "con observación", OK
+
+    def _hallazgos_del_dia(self, dia: int) -> list[tuple[str, str, str, str]]:
+        ok = self._estado_del_dia(dia)[0] != "con marcas"
+        base_ok = (OK, "coherente", True)
+        lista = [
+            ("Presión estación", "1017,5 hPa", "coherente con el grupo 4PPPP", ok),
+            ("Temperatura seca", "31,8 °C", "duplicada en 1snTTT", ok),
+            ("Visibilidad", "9999", "sin tiempo presente asociado", not ok),
+            ("Nubosidad media", "7/8", "menor a la del grupo N", not ok),
+        ]
+        salida = []
+        for campo, valor, nota, bien in lista:
+            color = OK if bien else MAL
+            salida.append((campo, valor, nota, color))
+        return salida
+
+    def _elegir_dia(self, dia: int) -> None:
+        self.dia = dia
+        for d, celda in self.celdas.items():
+            marcado = d in (7, 11, 19)
+            if d == self.dia:
+                estilo = f"background: {ACENTO}; color: #ffffff;"
+            elif marcado:
+                estilo = f"background: {MAL_SUAVE}; color: {MAL};"
+            elif d > 26:
+                estilo = f"background: {FONDO}; color: {TENUE};"
+            else:
+                estilo = f"background: {SUPERFICIE}; color: {TEXTO};"
+            celda.setStyleSheet(
+                f"QLabel {{ {estilo} font-size: 13px;"
+                f" border: 1px solid {BORDE}; }}"
+            )
+        self.titulo_dia.setText(f"{self.dia} de septiembre — 12Z")
+        while self._cuerpo_hallazgos.count():
+            item = self._cuerpo_hallazgos.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        for campo, valor, nota, color in self._hallazgos_del_dia(self.dia):
+            self._cuerpo_hallazgos.addWidget(
+                fila_item(campo, nota, valor, color))
+
+    def _cambiar_dia(self, delta: int) -> None:
+        nuevo = min(30, max(1, self.dia + delta))
+        self._elegir_dia(nuevo)
 
 
 # --------------------------------------------------------- 05 Transformar --
@@ -956,7 +1005,7 @@ class ConfiguracionWin10(QWidget):
                 h.addLayout(c)
                 h.addStretch(1)
                 if estado is True:
-                    h.addWidget(_toggle(True))
+                    h.addWidget(Toggle(True))
                 elif estado == "campo":
                     h.addWidget(texto("Editar", 13, 600, ACENTO))
                 caja.layout().addWidget(f)
@@ -969,16 +1018,34 @@ class ConfiguracionWin10(QWidget):
         raiz.addWidget(pagina)
 
 
-def _toggle(on: bool) -> QCheckBox:
-    caja = QCheckBox()
-    caja.setChecked(on)
-    caja.setFixedSize(40, 20)
-    caja.setStyleSheet(
-        "QCheckBox::indicator { width: 40px; height: 20px;"
-        f" border-radius: 10px; background: {'#0078d4' if on else '#8a8886'};"
-        " border: none; }"
-    )
-    return caja
+class Toggle(QWidget):
+    """Interruptor de Windows 10 dibujado con QPainter.
+
+    QCheckBox::indicator no pinta la bola: era una pastilla pelada. La pista
+    azul/gris y la bola blanca salen del kit.
+    """
+
+    def __init__(self, on: bool = False, color: str = ACENTO,
+                 parent=None) -> None:
+        super().__init__(parent)
+        self.on = on
+        self.color = color
+        self.setFixedSize(40, 20)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def mousePressEvent(self, _e) -> None:  # noqa: N802 - API de Qt
+        self.on = not self.on
+        self.update()
+
+    def paintEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
+        pintor = QPainter(self)
+        pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pintor.setPen(Qt.PenStyle.NoPen)
+        pintor.setBrush(QColor(self.color if self.on else "#8a8886"))
+        pintor.drawRoundedRect(0, 0, 40, 20, 10, 10)
+        pintor.setBrush(QColor("#ffffff"))
+        pintor.drawEllipse(22 if self.on else 2, 2, 16, 16)
+        pintor.end()
 
 
 PANTALLAS = {

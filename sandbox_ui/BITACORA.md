@@ -110,6 +110,22 @@ Tres vistas que se mueven de verdad, con datos reales de `summary_logs`:
 Lección: ante una mancha de color, medir el píxel con `pixelColor()` en vez de
 razonar sobre la hoja de estilos.
 
+## Manejable, no maqueta (ronda de detalles)
+
+- **Auditoría reactiva**: flechas < > (el `<` quedaba invisible: el padding
+  global de 14 px le dejaba ancho cero) y clic en celda cambian el día; el
+  panel de hallazgos se reconstruye por día con su severidad.
+- **Panel navegable**: las tarjetas de módulo emiten `navegar` y el espejo la
+  conecta a su navegación. El bloque de conexión estaba dentro de
+  `if nombre == "Resumen"` — un resto de cuando sólo el Resumen se aplana.
+- **Toggle dibujado** (QPainter): pista azul/gris + bola blanca; el
+  QCheckBox::indicator no pinta la bola.
+- **Botones secundarios grises** #e1e1e1 con hover azul (kit), no blancos.
+
+Lección: `QWidget.mousePressEvent = lambda` no despacha; el override va en la
+clase, o se usa señal. Y medir los receptores (`receivers()`) ante una señal que
+"no funciona".
+
 ## Inventario de skills (recortado)
 
 De 104 skills cargadas quedan **6 activas** para diseño: `oms-linea-grafica`
