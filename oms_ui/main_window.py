@@ -62,12 +62,12 @@ NAV_ENTRIES = (
 #: Familia de color de cada módulo: el icono se tiñe con ella siempre, y el
 #: item activo toma su tinte por QSS (page_id).
 _FAMILIA_PAGINA = {
-    "dashboard": "acento",
-    "synoptic": "acento",
-    "audit": "naranja",
+    "dashboard": "azul_panel",
+    "synoptic": "azul_oscuro",
+    "audit": "rust",
     "summary": "violeta",
     "maintenance": "teal",
-    "transform": "ambar",
+    "transform": "verde",
     "admin": "suave_alt",
 }
 
@@ -83,11 +83,52 @@ _RAIL_ICONS = {
 }
 
 _RAIL_EXPANDED_WIDTH = 200
-_RAIL_COLLAPSED_WIDTH = 76
+_RAIL_COLLAPSED_WIDTH = 56
 
 
 
 from oms_ui.theme import repolish as _repolish  # noqa: E402
+
+
+class _FranjaNav(QWidget):
+    """Franja del ítem activo del riel: corta y centrada sobre el texto.
+
+    Port de la del sandbox: el centro no es el del panel sino el del nombre
+    del módulo, medido con la métrica real; contraído se centra en el icono.
+    """
+
+    def __init__(self, color: str | None = None, parent=None) -> None:
+        super().__init__(parent)
+        self.color = color
+        self.centro: int | None = None
+        self.largo = 56
+        self.setFixedHeight(2)
+
+    def paintEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
+        if not self.color or self.centro is None:
+            return
+        from PySide6.QtGui import QColor, QPainter
+
+        largo = min(self.largo, max(8, self.width() - 16))
+        x = self.centro - largo // 2
+        x = max(8, min(x, self.width() - 8 - largo))
+        pintor = QPainter(self)
+        pintor.fillRect(x, 0, largo, self.height(), QColor(self.color))
+        pintor.end()
+
+
+#: Rol de paleta de la franja del riel por módulo (su acento oscuro).
+_FRANJA_ROL = {
+    "dashboard": "azul_panel",
+    "synoptic": "azul_oscuro",
+    "audit": "rust",
+    "summary": "violeta",
+    "maintenance": "teal",
+    "transform": "verde",
+    "admin": "suave_alt",
+}
+
+
 class MainWindow(QMainWindow):
     """Application shell. Emits :attr:`logout_requested` from the Salir button."""
 
@@ -192,11 +233,14 @@ class MainWindow(QMainWindow):
             button.setProperty("page_id", page_id)
             button.setProperty("rail", "nav")
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            button.setMinimumHeight(44)
+            button.setFixedHeight(48)
             button.setToolTip(label)
             button.clicked.connect(lambda _=False, p=page_id: self._navigate_to(p))
             self._rail_buttons[page_id] = button
             layout.addWidget(button)
+            if not hasattr(self, "_franjas"):
+                self._franjas: dict[str, _FranjaNav] = {}
+            self._franjas[page_id] = _FranjaNav(parent=rail)
 
         layout.addStretch(1)
 
@@ -244,7 +288,7 @@ class MainWindow(QMainWindow):
             button.setProperty("collapsed", "true" if collapsed else "false")
             # Colapsado: sólo el icono, sin el monograma (pedido del dueño).
             button.setText("" if collapsed else f"  {label}")
-            button.setIconSize(QSize(18, 18))
+            button.setIconSize(QSize(16, 16))
             familia = theme.palette_actual()[_FAMILIA_PAGINA.get(page_id, "acento")]
             button.setIcon(rail_icon(_RAIL_ICONS.get(page_id, "radar"), familia))
             _repolish(button)
@@ -287,6 +331,52 @@ class MainWindow(QMainWindow):
             active = self._pages.get(page_id) is current
             button.setProperty("active", "true" if active else "false")
             _repolish(button)
+        self._posicionar_franjas()
+
+    def _posicionar_franjas(self) -> None:
+        """Coloca la franja del módulo activo bajo su botón, centrada en el texto."""
+        franjas = getattr(self, "_franjas", None)
+        if not franjas:
+            return
+        from PySide6.QtGui import QFontMetrics
+        from PySide6.QtWidgets import QStyle, QStyleOptionButton
+
+        from oms_ui import theme
+
+        paleta = theme.palette_actual()
+        for page_id, franja in franjas.items():
+            button = self._rail_buttons.get(page_id)
+            if button is None or button.property("active") != "true":
+                franja.color = None
+                franja.hide()
+                continue
+            franja.color = paleta[_FRANJA_ROL.get(page_id, "azul_oscuro")]
+            if self._collapsed:
+                franja.centro = 28
+                franja.largo = 40
+            else:
+                opcion = QStyleOptionButton()
+                opcion.initFrom(button)
+                opcion.text = button.text()
+                opcion.iconSize = button.iconSize()
+                contenidos = button.style().subElementRect(
+                    QStyle.SubElement.SE_PushButtonContents, opcion, button
+                )
+                ancho = QFontMetrics(button.font()).horizontalAdvance(button.text())
+                franja.centro = contenidos.x() + ancho // 2
+                franja.largo = 56
+            franja.resize(button.width(), 2)
+            franja.move(button.x(), button.y() + button.height() - 2)
+            franja.show()
+            franja.update()
+
+    def resizeEvent(self, evento) -> None:  # noqa: N802 - API de Qt
+        super().resizeEvent(evento)
+        self._posicionar_franjas()
+
+    def showEvent(self, evento) -> None:  # noqa: N802 - API de Qt
+        super().showEvent(evento)
+        self._posicionar_franjas()
 
     # -- pages (unchanged builders) ---------------------------------------
 
