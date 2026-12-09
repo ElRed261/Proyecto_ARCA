@@ -1,6 +1,8 @@
 """Corredor DEV de Neo Arca (no es producto, no va a packaging).
 
-Flujo real F7.5: splash de restauración → LoginScreen → AppShell con rail.
+Flujo DEV sin login (pedido del dueño para pruebas): splash de restauración
+→ sesión de desarrollo admin → AppShell con rail. El login real vive en
+``LoginWindow`` para el producto empaquetado; este corredor no lo muestra.
 Ejecutar con el venv GIL (PySide6 no corre en ft):
 
     .venv-gil/bin/python run_dev.py
@@ -25,7 +27,6 @@ from oms_core import paths as paths_mod
 from oms_core.db.connection import connect
 from oms_core.db.migrations import migrate
 from oms_core.services import auth
-from oms_ui.login_window import LoginWindow
 from oms_ui.main_window import MainWindow
 from oms_ui.startup import (
     clear_token,
@@ -101,25 +102,26 @@ def main() -> int:
         save_token(session.access_token)
         shell = MainWindow(role=session.role, db_path=conn, email=session.user_email)
         shell.fit_to_screen()
-        shell.logout_requested.connect(lambda: (clear_token(), shell.close(), show_login()))
+        shell.logout_requested.connect(
+            lambda: (clear_token(), shell.close(), app.quit())
+        )
         shell.show()
         state["shell"] = shell
         print(f"[dev] sesión: {session.user_email} ({session.role})", flush=True)
 
-    def show_login() -> None:
-        state.pop("shell", None)
-        login = LoginWindow(
-            lambda email, password: auth.login(conn, store, email, password)
-        )
-        login.authenticated.connect(lambda session: (login.close(), open_shell(session)))
-        _center_on_screen(login)
-        login.show()
-        state["login"] = login
-
     if restored is not None:
         open_shell(restored)
     else:
-        show_login()
+        # Sin login en dev: sesion admin directa (el correo se puede fijar
+        # con OMS_DEV_EMAIL). Salir cierra la app, sin volver al login.
+        import os as _os
+        from types import SimpleNamespace
+
+        open_shell(SimpleNamespace(
+            role="admin",
+            user_email=_os.environ.get("OMS_DEV_EMAIL", "admin@arca.rd"),
+            access_token="",
+        ))
     return app.exec()
 
 

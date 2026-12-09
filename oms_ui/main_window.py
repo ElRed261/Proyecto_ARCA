@@ -14,6 +14,7 @@ import sqlite3
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, Qt, QTimer, Signal
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -46,11 +47,14 @@ from oms_ui.pages.stations_admin import StationsAdminPage
 #: replace it once the owner picks one).
 #: Owner round 25: Auditoría sits RIGHT AFTER Sinóptico — the auditor works
 #: next to the observation it marks, before the monthly summary.
-_RAIL_MODULE_IDS = ("synoptic", "audit", "summary", "maintenance",
-                   "transform", "admin")
+#: Items del riel en el orden del sandbox: Panel primero y Configuracion
+#: (con Seguridad) pegados al pie; el resto en el cuerpo.
+_RAIL_MODULE_IDS = ("dashboard", "synoptic", "audit", "summary",
+                    "transform", "maintenance", "admin")
+_RAIL_PIE_IDS = ("maintenance", "admin")
 
 NAV_ENTRIES = (
-    ("dashboard", "Inicio", "$acento_foco", "IN"),
+    ("dashboard", "Panel", "$acento_foco", "IN"),
     ("synoptic", "Sinóptico", "$acento_foco", "SI"),
     ("audit", "Auditoría", "$naranja_alt", "AU"),
     ("summary", "Resumen", "$violeta", "RE"),
@@ -183,81 +187,84 @@ class MainWindow(QMainWindow):
     # -- rail ------------------------------------------------------------
 
     def _build_rail(self) -> QWidget:
+        """Nav Pane del sandbox: hamburguesa y usuario arriba, modulos en el
+        cuerpo, Configuracion y Salir al pie. Contraido: solo iconos."""
         rail = QWidget()
         rail.setObjectName("rail")
         layout = QVBoxLayout(rail)
-        layout.setContentsMargins(8, 12, 8, 12)
+        layout.setContentsMargins(0, 0, 0, 12)
         layout.setSpacing(4)
 
-        # owner round 11: a logo mark (identity TBD by the owner) — also the
-        # home click target: tapping it returns to the default landing page
-        from PySide6.QtWidgets import QLabel
+        from oms_ui import theme as _theme
 
-        fila_logo = QWidget()
-        # Sin esto el contenedor pinta el fondo de ventana sobre el riel.
-        fila_logo.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        fila_logo_layout = QHBoxLayout(fila_logo)
-        fila_logo_layout.setContentsMargins(0, 0, 0, 0)
-        fila_logo_layout.setSpacing(6)
-        self._rail_logo_icon = QLabel()
-        self._rail_logo_icon.setObjectName("railLogoIcon")
-        fila_logo_layout.addWidget(self._rail_logo_icon)
-        self._rail_logo = QLabel("OMS")
-        self._rail_logo.setObjectName("railLogo")
-        self._rail_logo.setAlignment(
-            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft
+        paleta = _theme.palette_actual()
+
+        # -- cabecera del riel: hamburguesa + usuario (como el sandbox) ----
+        fila_top = QHBoxLayout()
+        fila_top.setContentsMargins(4, 0, 8, 0)
+        fila_top.setSpacing(8)
+        self._toggle_button = QPushButton()
+        self._toggle_button.setObjectName("railToggle")
+        self._toggle_button.setFixedSize(48, 48)
+        self._toggle_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._toggle_button.setToolTip("Contraer/expandir el panel")
+        self._toggle_button.setStyleSheet(
+            "QPushButton#railToggle { background: transparent; border: none;"
+            " border-radius: 0; padding: 0; }"
+            f"QPushButton#railToggle:hover {{ background: {paleta['superficie']}; }}"
         )
-        fila_logo_layout.addWidget(self._rail_logo)
-        self._rail_logo_suffix = QLabel("· Observations")
-        self._rail_logo_suffix.setObjectName("railLogoSub")
-        self._rail_logo_suffix.setAlignment(
-            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft
-        )
-        fila_logo_layout.addWidget(self._rail_logo_suffix, 1)
-        # Tanto la fila como la etiqueta navegan a Inicio: el usuario hace clic
-        # en el icono, en el texto o en el hueco entre ambos.
-        self._rail_logo_row = fila_logo
-        for zona in (fila_logo, self._rail_logo):
-            zona.setCursor(Qt.CursorShape.PointingHandCursor)
-            zona.setToolTip("Inicio")
-            zona.mousePressEvent = lambda _event: self._navigate_to("dashboard")
-        layout.addWidget(fila_logo)
-
-        self._rail_buttons: dict[str, QPushButton] = {}
-        for page_id, label, accent, mono in NAV_ENTRIES:
-            if page_id not in _RAIL_MODULE_IDS:  # Inicio is NOT an option
-                continue
-            if not access.can_access(self.role, page_id):
-                continue
-            button = QPushButton()
-            button.setProperty("page_id", page_id)
-            button.setProperty("rail", "nav")
-            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            button.setFixedHeight(48)
-            button.setToolTip(label)
-            button.clicked.connect(lambda _=False, p=page_id: self._navigate_to(p))
-            self._rail_buttons[page_id] = button
-            layout.addWidget(button)
-            if not hasattr(self, "_franjas"):
-                self._franjas: dict[str, _FranjaNav] = {}
-            self._franjas[page_id] = _FranjaNav(parent=rail)
-
-        layout.addStretch(1)
-
+        self._toggle_button.clicked.connect(self.toggle_rail)
+        fila_top.addWidget(self._toggle_button)
         if self.email:
             from PySide6.QtWidgets import QLabel
 
             self._email_label = QLabel(self.email)
             self._email_label.setObjectName("railEmail")
-            # Sin PlainText, Qt lee el correo como enlace y lo pinta azul
-            # y subrayado, ignorando el QSS.
             self._email_label.setTextFormat(Qt.TextFormat.PlainText)
             self._email_label.setToolTip(self.email)
-            layout.addWidget(self._email_label)
+            self._email_label.setStyleSheet(
+                "QLabel#railEmail { background: transparent; border: none;"
+                f" color: {paleta['texto']}; font-size: 15px; font-weight: 600; }}"
+            )
+            fila_top.addWidget(self._email_label, 1)
+        layout.addLayout(fila_top)
 
-        # owner round 11 (Gemini-style): NO «/» toggle button — clicking the
-        # rail's empty space collapses when expanded, expands when collapsed
-        self._toggle_button = None
+        # -- botones de modulo ----------------------------------------------
+        self._rail_buttons: dict[str, QPushButton] = {}
+        self._franjas: dict[str, _FranjaNav] = {}
+
+        def _crear_boton(page_id: str, label: str) -> QPushButton:
+            button = QPushButton()
+            button.setProperty("page_id", page_id)
+            button.setProperty("rail", "nav")
+            button.setSizePolicy(
+                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+            )
+            button.setFixedHeight(48)
+            button.setToolTip(label)
+            button.clicked.connect(
+                lambda _=False, p=page_id: self._navigate_to(p)
+            )
+            self._rail_buttons[page_id] = button
+            self._franjas[page_id] = _FranjaNav(parent=rail)
+            return button
+
+        entradas = {
+            pid: label for pid, label, _a, _m in NAV_ENTRIES
+        }
+        for page_id in _RAIL_MODULE_IDS:
+            if page_id in _RAIL_PIE_IDS or not access.can_access(
+                self.role, page_id
+            ):
+                continue
+            layout.addWidget(_crear_boton(page_id, entradas[page_id]))
+
+        layout.addStretch(1)
+        for page_id in _RAIL_PIE_IDS:
+            if access.can_access(self.role, page_id):
+                layout.addWidget(_crear_boton(page_id, entradas[page_id]))
+
+        # Click en el vacio del riel tambien alterna (comportamiento previo).
         rail.mousePressEvent = lambda _event: self.toggle_rail()
 
         self._logout_button = QPushButton("Salir")
@@ -279,35 +286,36 @@ class MainWindow(QMainWindow):
         from oms_ui import theme
         from oms_ui.icons_svg import rail_icon
 
-        acento = theme.palette_actual()["acento"]
-        self._rail_logo_icon.setPixmap(rail_icon("radar", acento, 20).pixmap(20, 20))
+        paleta = theme.palette_actual()
+        # Hamburguesa del Nav Pane: icono "menu" del set Lucide del main.
+        icono_menu = rail_icon("menu", paleta["texto"], 20)
+        if icono_menu.pixmap(20, 20).isNull():
+            self._toggle_button.setText("\u2630")
+            self._toggle_button.setIcon(QIcon())
+        else:
+            self._toggle_button.setText("")
+            self._toggle_button.setIcon(icono_menu)
+            self._toggle_button.setIconSize(QSize(20, 20))
         for page_id, label, _accent, _mono in NAV_ENTRIES:
             button = self._rail_buttons.get(page_id)
             if button is None:
                 continue
             button.setProperty("collapsed", "true" if collapsed else "false")
-            # Colapsado: sólo el icono, sin el monograma (pedido del dueño).
-            button.setText("" if collapsed else f"  {label}")
+            # Colapsado: sólo el icono (como el Nav Pane contraido).
+            button.setText("" if collapsed else label)
             button.setIconSize(QSize(16, 16))
-            familia = theme.palette_actual()[_FAMILIA_PAGINA.get(page_id, "acento")]
+            familia = paleta[_FAMILIA_PAGINA.get(page_id, "acento")]
             button.setIcon(rail_icon(_RAIL_ICONS.get(page_id, "radar"), familia))
             _repolish(button)
-        # Colapsado queda sólo la marca: el nombre completo no entra en 76 px.
-        self._rail_logo.setText("OMS")
-        self._rail_logo.setVisible(not collapsed)
-        self._rail_logo_suffix.setVisible(not collapsed)
         if hasattr(self, "_email_label"):
             self._email_label.setVisible(not collapsed)
-            # Elipsis según el ancho real del riel: si se colapsa o cambia la
-            # fuente, el texto se recorta donde entra y el correo completo
-            # queda en el tooltip.
             from PySide6.QtGui import QFontMetrics
 
             self._email_label.setText(
                 QFontMetrics(self._email_label.font()).elidedText(
                     self.email or "",
                     Qt.TextElideMode.ElideRight,
-                    _RAIL_EXPANDED_WIDTH - 32,
+                    _RAIL_EXPANDED_WIDTH - 68,
                 )
             )
         if hasattr(self, "_logout_button"):
