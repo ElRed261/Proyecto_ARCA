@@ -12,7 +12,7 @@ from PySide6.QtGui import QFont, QFontMetricsF
 
 from oms_ui import theme
 
-#: Series que dibuja cada grupo del Resumen (docs/DISENO_OMS.md §5.6).
+#: Series que dibuja cada grupo del Resumen.
 SERIES_POR_GRUPO = {
     "temp": ("tmax", "tmin", "tmedia"),
     "pressure": ("pmax", "pmin", "pmedia", "pest"),

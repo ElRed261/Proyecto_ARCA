@@ -1,6 +1,6 @@
 """Resumen en lenguaje Windows 10, con las tres vistas del kit y navegación real.
 
-Formas tomadas del kit (references/kit-windows10.md):
+Contrato: `.agents/skills/oms-linea-grafica/SKILL.md`.
 - **ListView triple line** para el historial.
 - **Pivot** para conmutar las vistas.
 - **Gráficas**: barras de extremos redondeados (kit Charts), una por día.
@@ -22,14 +22,29 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-ACENTO = "#1974d5"
-TEXTO = "#1f1f1f"
-MEDIO = "#605e5c"
-TENUE = "#8a8886"
-BORDE = "#cccccc"
-SUPERFICIE = "#ffffff"
-FONDO = "#f3f3f3"
-SELECCION = "#f0f6fc"
+from sandbox_ui import win10
+
+_PAL = win10.paleta(False)
+
+
+def _fondo(widget, nombre: str = "fondoResumen", color: str | None = None):
+    """Pinta el fondo con selector propio: un `background:` suelto se hereda a
+    todos los hijos y pisa la hoja global."""
+    widget.setObjectName(nombre)
+    widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+    widget.setStyleSheet(
+        f"QWidget#{nombre} {{ background: {color or FONDO}; }}"
+    )
+    return widget
+A_RESUMEN = win10.acento_de("Resumen")
+ACENTO = A_RESUMEN["base"]
+TEXTO = _PAL["texto"]
+MEDIO = _PAL["medio"]
+TENUE = _PAL["tenue"]
+BORDE = _PAL["borde"]
+SUPERFICIE = _PAL["superficie"]
+FONDO = _PAL["fondo"]
+SELECCION = _PAL["seleccion"]
 
 MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
          "agosto", "septiembre", "octubre", "noviembre", "diciembre")
@@ -246,26 +261,24 @@ class ResumenWin10(QWidget):
         super().__init__(parent)
         self.docs = _documentos(conn)
         self.filas: list[FilaResumen] = []
-        self.setStyleSheet(f"background: {FONDO};")
+        _fondo(self)
 
         raiz = QVBoxLayout(self)
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.setSpacing(0)
 
-        # cabecera
+        # cabecera integrada: texto sobre el blanco, sin franja ni borde
         barra = QWidget()
-        barra.setObjectName("headerBar")
-        barra.setFixedHeight(56)
-        barra.setStyleSheet(
-            f"QWidget#headerBar {{ background: {SUPERFICIE};"
-            f" border-bottom: 1px solid {BORDE}; }}"
-        )
         hb = QHBoxLayout(barra)
-        hb.setContentsMargins(24, 8, 16, 8)
+        hb.setContentsMargins(32, 24, 32, 12)
         col = QVBoxLayout()
-        col.setSpacing(0)
-        col.addWidget(_texto("Resumen mensual", 20, 600))
-        self.subtitulo = _texto("Historial de reportes generados", 12, 400, TENUE)
+        col.setSpacing(2)
+        titulo = _texto("Resumen mensual", *win10.TIPOS["subheader"])
+        titulo.setObjectName("titulo")
+        col.addWidget(titulo)
+        self.subtitulo = _texto("Historial de reportes generados",
+                                *win10.TIPOS["caption_alt"], MEDIO)
+        self.subtitulo.setObjectName("subtitulo")
         col.addWidget(self.subtitulo)
         hb.addLayout(col)
         hb.addStretch(1)
@@ -273,18 +286,21 @@ class ResumenWin10(QWidget):
         cargar.setFixedHeight(32)
         cargar.setCursor(Qt.CursorShape.PointingHandCursor)
         cargar.setStyleSheet(
-            f"QPushButton {{ background: {ACENTO}; color: white; border: none;"
-            " padding: 0 18px; font-size: 13px; font-weight: 600; }"
-            "QPushButton:hover { background: #106ebe; }"
+            f"QPushButton {{ background: {A_RESUMEN['base']}; color: white;"
+            " border: none; padding: 0 18px; font-size: 15px;"
+            " font-weight: 400; }"
+            f"QPushButton:hover {{ background: {A_RESUMEN['hover']}; }}"
         )
-        hb.addWidget(cargar)
+        hb.addWidget(cargar, 0, Qt.AlignmentFlag.AlignVCenter)
         raiz.addWidget(barra)
 
         # pivot
         pivotes = QWidget()
+        pivotes.setObjectName("pivotesResumen")
+        pivotes.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         pivotes.setStyleSheet(
-            f"QWidget {{ background: {SUPERFICIE};"
-            f" border-bottom: 1px solid {BORDE}; }}"
+            "QWidget#pivotesResumen {"
+            f" background: {FONDO}; }}"
         )
         pp = QHBoxLayout(pivotes)
         pp.setContentsMargins(24, 0, 24, 0)
@@ -314,7 +330,7 @@ class ResumenWin10(QWidget):
     # ------------------------------------------------------------- vistas --
     def _vista_historial(self) -> QWidget:
         contenedor = QWidget()
-        contenedor.setStyleSheet(f"background: {FONDO};")
+        _fondo(contenedor)
         cv = QVBoxLayout(contenedor)
         cv.setContentsMargins(24, 16, 24, 16)
         cv.setSpacing(12)
@@ -357,7 +373,7 @@ class ResumenWin10(QWidget):
 
     def _vista_tabla(self) -> QWidget:
         contenedor = QWidget()
-        contenedor.setStyleSheet(f"background: {FONDO};")
+        _fondo(contenedor)
         cv = QVBoxLayout(contenedor)
         cv.setContentsMargins(24, 16, 24, 16)
         cv.setSpacing(8)
@@ -388,7 +404,7 @@ class ResumenWin10(QWidget):
 
     def _vista_graficos(self) -> QWidget:
         contenedor = QWidget()
-        contenedor.setStyleSheet(f"background: {FONDO};")
+        _fondo(contenedor)
         cv = QVBoxLayout(contenedor)
         cv.setContentsMargins(24, 16, 24, 16)
         cv.setSpacing(8)

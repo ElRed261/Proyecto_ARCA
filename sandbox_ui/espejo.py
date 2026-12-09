@@ -20,10 +20,13 @@ import traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
-    QApplication, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QVBoxLayout,
-    QWidget,
+    QApplication, QHBoxLayout, QLabel, QPushButton, QStackedWidget,
+    QVBoxLayout, QWidget,
 )
+
+from sandbox_ui import win10
 
 BASE_REAL = os.path.expanduser("~/.local/share/oms/oms.db")
 
@@ -119,7 +122,11 @@ def aplanar(pagina: QWidget) -> int:
     # página entera parece un widget insertado dentro de otra cosa.
     for area in pagina.findChildren(QScrollArea):
         area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
-        area.viewport().setStyleSheet("background: transparent;")
+        area.viewport().setObjectName("viewportModulo")
+        area.viewport().setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        area.viewport().setStyleSheet(
+            "QWidget#viewportModulo { background: transparent; }"
+        )
         tocados += 1
     for marco in pagina.findChildren(QFrame):
         # QLabel, QPushButton y QLineEdit HEREDAN de QFrame: si se los aplana se
@@ -131,6 +138,9 @@ def aplanar(pagina: QWidget) -> int:
         if marco.objectName():
             continue
         hoja = marco.styleSheet() or ""
+        # Un QSS con selector `#id` fue escrito a propósito para ese widget.
+        if "QFrame#" in hoja or "QWidget#" in hoja:
+            continue
         tiene_caja = "border" in hoja and "background" in hoja
         if not tiene_caja:
             continue
@@ -144,77 +154,131 @@ def aplanar(pagina: QWidget) -> int:
     return tocados
 
 
+class _FranjaNav(QWidget):
+    """Franja del ítem activo: corta y **centrada**, no de borde a borde.
+
+    La franja que cruzaba todo el ancho del panel chocaba con los bordes.
+    Esta mide 56 px y se centra en el ancho disponible, tanto expandida
+    (200 px) como contraída (56 px, donde se encoge a 40 px).
+    """
+
+    LARGO = 56
+
+    def __init__(self, color: str | None = None, parent=None) -> None:
+        super().__init__(parent)
+        self.color = color
+        self.setFixedHeight(2)
+
+    def paintEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
+        if not self.color:
+            return
+        largo = min(self.LARGO, max(8, self.width() - 16))
+        x = (self.width() - largo) // 2
+        pintor = QPainter(self)
+        pintor.fillRect(x, 0, largo, self.height(), QColor(self.color))
+        pintor.end()
+
+
 class Espejo(QWidget):
     def __init__(self, conn) -> None:
         super().__init__()
         self.setWindowTitle("OMS · sandbox-espejo (páginas reales)")
-        self.resize(1440, 900)
+        # Tamaño FIJO: si la ventana creciera con el riel, contraer/expandir el
+        # panel lateral agrandaría la ventana (bug reportado).
+        self.setFixedSize(1440, 900)
         fila = QHBoxLayout(self)
         fila.setContentsMargins(0, 0, 0, 0)
         fila.setSpacing(0)
 
         self.riel = QWidget()
-        self.riel.setFixedWidth(196)
-        self._riel_ancho = 196
+        self.riel.setObjectName("navPane")
+        self.riel.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._riel_ancho = win10.MEDIDAS["nav_ancho"]
+        self._riel_colapsado = 56
         self._colapsado = False
+        self.riel.setFixedWidth(self._riel_ancho)
+        # Selector propio: un `QWidget { background }` suelto pinta también a
+        # todos los hijos y apaga los iconos y los botones del panel.
         self.riel.setStyleSheet(
-            "QWidget { background: #ffffff; }"
-            "QPushButton { text-align: left; border: none; background: transparent;"
-            " border-radius: 0; padding: 8px 10px; font-size: 13px; color: #605e5c; }"
-            "QPushButton:hover { background: #f3f3f3; color: #1f1f1f; }"
+            f"QWidget#navPane {{ background: {win10.CLARO['nav']}; }}"
         )
         columna = QVBoxLayout(self.riel)
-        columna.setContentsMargins(0, 8, 0, 8)
+        columna.setContentsMargins(0, 12, 0, 12)
         columna.setSpacing(0)
 
-        self.boton_riel = QPushButton("☰  Contraer")
+        # Cabecera del panel: hamburguesa + nombre del usuario de la sesión
+        # (Guías 1, 5 y 9).
+        cabecera_riel = QHBoxLayout()
+        cabecera_riel.setContentsMargins(15, 0, 15, 0)
+        cabecera_riel.setSpacing(12)
+        self.boton_riel = QPushButton("☰")
         self.boton_riel.setFlat(True)
-        self.boton_riel.setFixedHeight(40)
+        self.boton_riel.setFixedSize(32, 32)
+        self.boton_riel.setToolTip("Contraer el panel")
+        self.boton_riel.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.boton_riel.setStyleSheet(
+            "QPushButton { border: none; background: transparent;"
+            f" font-size: 16px; color: {win10.CLARO['texto']}; padding: 0; }}"
+            "QPushButton:hover { background: #e6e6e6; }"
+        )
         self.boton_riel.clicked.connect(self.alternar_riel)
-        columna.addWidget(self.boton_riel)
-        columna.addSpacing(4)
+        cabecera_riel.addWidget(self.boton_riel)
+        self.usuario = QLabel("admin@arca.rd")
+        self.usuario.setStyleSheet(
+            f"font-size: {win10.TIPOS['base'][0]}px; font-weight: 600;"
+            f" color: {win10.CLARO['texto']}; background: transparent;"
+        )
+        cabecera_riel.addWidget(self.usuario)
+        cabecera_riel.addStretch(1)
+        columna.addLayout(cabecera_riel)
+        columna.addSpacing(10)
 
         self.botones: dict[str, QPushButton] = {}
+        self._franjas: dict[str, _FranjaNav] = {}
         self._iconos: dict[str, str] = {}
         from sandbox_ui.iconos_win10 import ICONO_DE_MODULO, glifo, icono
 
-        for indice, (nombre, _pagina) in enumerate(self._montadas(conn)):
+        def _item(nombre: str) -> QWidget:
             clave = ICONO_DE_MODULO.get(nombre, "panel")
             self._iconos[nombre] = clave
+            contenedor = QWidget()
+            contenedor.setObjectName("itemNav")
+            contenedor.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            contenedor.setStyleSheet(
+                "QWidget#itemNav { background: transparent; }")
+            v = QVBoxLayout(contenedor)
+            v.setContentsMargins(0, 0, 0, 0)
+            v.setSpacing(0)
             boton = QPushButton(f"   {nombre}")
-            boton.setFixedHeight(48)          # Nav Pane del kit: 48 px
+            boton.setFixedHeight(win10.MEDIDAS["nav_item"])
             boton.setIcon(glifo(clave, "#333333", 16)
-                            or icono(clave, "#333333", 16))
+                          or icono(clave, "#333333", 16))
             boton.setIconSize(QSize(16, 16))
             boton.setCheckable(True)
             boton.setCursor(Qt.CursorShape.PointingHandCursor)
             boton.setProperty("modulo", nombre)
             self._pintar_boton(boton, activo=False)
             boton.clicked.connect(lambda _=False, n=nombre: self.mostrar(n))
-            columna.addWidget(boton)
             self.botones[nombre] = boton
-        columna.addStretch(1)
-        fila.addWidget(self.riel)
+            v.addWidget(boton)
+            franja = _FranjaNav()
+            self._franjas[nombre] = franja
+            v.addWidget(franja)
+            return contenedor
 
-        # --- cromo de escritorio: barra de comandos + barra de estado ---
-        # Header bar al estilo Adwaita: acciones al inicio, título centrado,
-        # menús al final (GNOME HIG · Header Bars).
-        self.barra = QWidget()
-        self.barra.setObjectName("headerBar")
-        self.barra.setFixedHeight(46)
-        fila_barra = QHBoxLayout(self.barra)
-        fila_barra.setContentsMargins(8, 6, 8, 6)
-        fila_barra.setSpacing(4)
-        fila_barra.addStretch(1)
-        self.titulo_barra = QLabel("OMS")
-        self.titulo_barra.setStyleSheet(
-            "font-size: 14px; font-weight: 800; background: transparent;"
-        )
-        fila_barra.addWidget(self.titulo_barra)
-        fila_barra.addStretch(1)
-        fila_barra.addStretch(1)
-        self.estado = QLabel("")
-        self.estado.setObjectName("barraEstadoTexto")
+        # El último módulo vive al pie, como «Settings» en Guía 1 y 9.
+        pie_nombre = "Configuración"
+        for nombre, _pagina in self._montadas(conn):
+            if nombre == pie_nombre:
+                continue
+            columna.addWidget(_item(nombre))
+
+        columna.addStretch(1)
+
+        # Sin bloque de almacenamiento: no viene al caso en esta aplicación. El
+        # diseño del medidor queda especificado en la skill para cuando haga falta.
+        columna.addWidget(_item(pie_nombre))
+        fila.addWidget(self.riel)
 
         self.pila = QStackedWidget()
         self.indice: dict[str, QWidget] = {}
@@ -224,24 +288,33 @@ class Espejo(QWidget):
             aplanar(pagina)
             if hasattr(pagina, "navegar"):
                 pagina.navegar.connect(self.mostrar)
+            if hasattr(pagina, "abrir_cli"):
+                pagina.abrir_cli.connect(self.abrir_cli)
+            if hasattr(pagina, "abrir_correccion"):
+                pagina.abrir_correccion.connect(self.abrir_correccion)
             self.indice[nombre] = pagina
             self.pila.addWidget(pagina)
-        centro = QWidget()
-        columna_centro = QVBoxLayout(centro)
-        columna_centro.setContentsMargins(0, 0, 0, 0)
-        columna_centro.setSpacing(0)
-        columna_centro.addWidget(self.barra)
-        columna_centro.addWidget(self.pila, 1)
-        pie = QWidget()
-        pie.setObjectName("barraEstado")
-        pie.setFixedHeight(26)
-        fila_pie = QHBoxLayout(pie)
-        fila_pie.setContentsMargins(10, 0, 10, 0)
-        fila_pie.addWidget(self.estado)
-        fila_pie.addStretch(1)
-        fila_pie.addWidget(QLabel("admin@arca.rd"))
-        columna_centro.addWidget(pie)
-        fila.addWidget(centro, 1)
+
+        # Las tres vistas CLI no son módulos del riel: son vistas del Sinóptico.
+        from sandbox_ui.cli_win10 import CliWin10
+
+        for numero in ("3074", "4074", "5074"):
+            cli = CliWin10(numero, conn)
+            cli.volver.connect(lambda: self.mostrar("Sinóptico"))
+            cli.cambiar_cli.connect(self.abrir_cli)
+            self.indice[f"CLI {numero}"] = cli
+            self.pila.addWidget(cli)
+
+        # Hoja de corrección: vista de Auditoría, no un módulo del riel.
+        from sandbox_ui.auditoria_correccion import AuditCorreccionWin10
+
+        correccion = AuditCorreccionWin10(conn)
+        correccion.volver.connect(lambda: self.mostrar("Auditoría"))
+        self.indice["Corrección"] = correccion
+        self.pila.addWidget(correccion)
+        # Sin barra de aplicación ni barra de estado: Guías 1, 9 y 10 muestran
+        # el panel a la izquierda y el contenido a la derecha, nada más.
+        fila.addWidget(self.pila, 1)
         if self.indice:
             self.mostrar(next(iter(self.indice)))
 
@@ -250,37 +323,27 @@ class Espejo(QWidget):
             self._lista = paginas_reales(conn)
         return self._lista
 
-    def _color_de_modulo(self, nombre: str) -> tuple[str, str]:
-        """(color de texto, fondo tenue) del módulo, según el mapa del proyecto."""
-        try:
-            from oms_ui import theme
-            from oms_ui.main_window import _FAMILIA_PAGINA
-
-            familia = {
-                "Panel": "dashboard", "Sinóptico": "synoptic", "Auditoría": "audit",
-                "Resumen": "summary", "Transformar": "transform",
-                "Configuración": "maintenance",
-            }.get(nombre, "dashboard")
-            rol = _FAMILIA_PAGINA.get(familia, "acento")
-            paleta = theme.palette_actual()
-            color = paleta.get(rol) or paleta["acento"]
-            suave = paleta.get(f"{rol}_suave") or paleta["acento_suave"]
-            return color, suave
-        except Exception:  # noqa: BLE001 - sin tema, se usa el acento
-            return "#034885", "#e8eff6"
-
     def _pintar_boton(self, boton: QPushButton, *, activo: bool) -> None:
-        """Riel Windows 10: barra de acento de 3 px, sin pastilla de fondo."""
-        color, suave = self._color_de_modulo(boton.text().strip())
+        """Nav Pane del kit: 48 px, texto 15 px, activo con línea de 2 px del
+        acento del módulo **abajo** y peso 600, sin relleno de fondo.
+
+        El acento identifica el área: Panel azul marino, Sinóptico azul,
+        Auditoría rust, Resumen iris, Transformar verde, Configuración teal.
+        """
+        modulo = str(boton.property("modulo") or boton.text().strip())
+        color = win10.acento_de(modulo)["base"]
+        peso = win10.SEMIBOLD if activo else win10.LIGHT
         boton.setStyleSheet(
             "QPushButton { text-align: left; border: none;"
-            " border-bottom: 2px solid transparent; padding: 0 10px 0 15px;"
-            " border-radius: 0; font-size: 15px; font-weight: 400;"
-            " color: #000000; background: transparent; }"
-            "QPushButton:hover { background: #f3f3f3; }"
-            f"QPushButton:checked {{ background: transparent; font-weight: 600;"
-            f" border-bottom: 2px solid {color}; color: #000000; }}"
+            " padding: 0 15px; font-size: 15px;"
+            f" font-weight: {peso}; color: {win10.CLARO['texto']};"
+            " background: transparent; }"
+            "QPushButton:hover { background: #e6e6e6; }"
         )
+        franja = getattr(self, "_franjas", {}).get(modulo)
+        if franja is not None:
+            franja.color = color if activo else None
+            franja.update()
 
     def alternar_riel(self) -> None:
         """Despliega y oculta el panel izquierdo, como el riel de la app."""
@@ -297,9 +360,35 @@ class Espejo(QWidget):
             boton.setIconSize(QSize(16, 16))
             boton.setToolTip(nombre)
 
+    def abrir_correccion(self) -> None:
+        """Muestra la hoja de corrección con el riel marcando Auditoría."""
+        if "Corrección" not in self.indice:
+            return
+        for nombre, boton in self.botones.items():
+            activo = nombre == "Auditoría"
+            boton.setChecked(activo)
+            self._pintar_boton(boton, activo=activo)
+        self.pila.setCurrentWidget(self.indice["Corrección"])
+
+    def abrir_cli(self, numero: str) -> None:
+        """Muestra una vista CLI sin mover el ítem activo del riel: el CLI es
+        una vista del Sinóptico, no un módulo propio."""
+        clave = f"CLI {numero}"
+        if clave not in self.indice:
+            return
+        for nombre, boton in self.botones.items():
+            activo = nombre == "Sinóptico"
+            boton.setChecked(activo)
+            self._pintar_boton(boton, activo=activo)
+        self.pila.setCurrentWidget(self.indice[clave])
+
     def mostrar(self, nombre: str) -> None:
         for clave, boton in self.botones.items():
-            boton.setChecked(clave == nombre)
+            activo = clave == nombre
+            boton.setChecked(activo)
+            # El estado activo va en el estilo en línea, así que hay que
+            # repintarlo: `:checked` solo no alcanza.
+            self._pintar_boton(boton, activo=activo)
         self.pila.setCurrentWidget(self.indice[nombre])
 
 
@@ -312,8 +401,12 @@ def main() -> int:
 
         tema = os.environ.get("OMS_SANDBOX_TEMA", "claro")
         hoja = theme.load_stylesheet(tema)
-        version = os.environ.get("OMS_SANDBOX_VERSION", "4")
-        if version == "4":
+        version = os.environ.get("OMS_SANDBOX_VERSION", "5")
+        if version == "5":
+            from sandbox_ui.theme_v5 import hoja_v5
+
+            hoja += hoja_v5(tema)
+        elif version == "4":
             from sandbox_ui.theme_v4 import hoja_v4
 
             hoja += hoja_v4(tema)

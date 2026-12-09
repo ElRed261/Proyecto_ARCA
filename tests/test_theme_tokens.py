@@ -1,6 +1,6 @@
 """Fase 1 del sistema de diseño: tokens, estados y tema conmutable.
 
-docs/DISENO_OMS.md §2 y §4. Estas pruebas son barreras de regresión: la hoja
+`.agents/skills/oms-linea-grafica/SKILL.md`. Estas pruebas son barreras de regresión: la hoja
 no puede volver a llevar colores literales, el tema oscuro no puede quedarse a
 medio sustituir y un control deshabilitado no puede verse igual que uno
 editable (defecto UI-02 de docs/AUDITORIA_JD.md).
@@ -60,7 +60,7 @@ def test_el_claro_usa_la_paleta_del_documento():
     """Los valores del documento son los que la hoja resuelve.
 
     Antes esta prueba fijaba los colores heredados de la apariencia vieja; con
-    la línea gráfica definitiva (docs/DISENO_OMS.md §2) el acento es #034885.
+    la línea gráfica de la app (`oms_ui/theme.py`) el acento es #034885.
     """
     css = theme.load_stylesheet("claro")
 

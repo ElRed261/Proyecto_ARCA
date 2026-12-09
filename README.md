@@ -188,8 +188,8 @@ OMS_SANDBOX_TEMA=oscuro OMS_SANDBOX_ESTACION=78482 \
 OMS_SANDBOX_FECHA=2025-08-15 .venv-gil/bin/python sandbox_ui/app.py
 ```
 
-- `sandbox_ui/ADWAITA.md` — contrato visual: números, reglas duras y
-  procedimiento por pantalla.
+- `.agents/skills/oms-linea-grafica/SKILL.md` — **la** línea gráfica del proyecto:
+  paleta por módulo, escalas, medidas y procedimiento de verificación.
 - `sandbox_ui/BITACORA.md` — qué se intentó, qué se aprobó y qué se descartó.
 - La base se copia a `/tmp/oms_espejo.db`: nada de lo que se haga allí toca los
   datos del usuario.

@@ -1,7 +1,7 @@
 """Regla del dueño: nada de degradados, y nada de propiedades que Qt ignora.
 
 «NADA DE DEGRADADO DE COLORES, eso se ve muy IA y muy genérico, es horrible.»
-(docs/DISENO_OMS.md §0)
+(.agents/skills/oms-linea-grafica/SKILL.md, regla dura 1)
 
 Esta prueba recorre el código fuente porque el defecto no es de comportamiento:
 un degradado no rompe ningún test, simplemente hace que la pantalla se vea mal.

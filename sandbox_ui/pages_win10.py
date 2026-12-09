@@ -19,40 +19,52 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
     QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QScrollArea, QToolButton, QVBoxLayout, QWidget,
+    QProgressBar, QPushButton, QRadioButton, QScrollArea, QToolButton,
+    QVBoxLayout, QWidget,
 )
 
-# Tokens del kit de Windows 10 (LIGHT.jpl): negro puro y grises del kit.
-ACENTO = "#1974d5"
-ACENTO_HOVER = "#106ebe"
-TEXTO = "#000000"
-MEDIO = "#666666"
-TENUE = "#848484"
-BORDE = "#cccccc"
-BORDE_CAMPO = "#7a7a7a"
-SUPERFICIE = "#ffffff"
-FONDO = "#f3f3f3"
-BOTON = "#cccccc"
-BOTON_HOVER = "#999999"
-BORDE_BOTON = "#7a7a7a"   # medido en la Guia 7: el borde es OSCURO
-SELECCION = "#f0f6fc"
-LIGHT = 300      # Windows 10 escribe con peso Light
-NORMAL = 400
-SEMIBOLD = 600   # sólo el título de un ListView
-OK = "#107c10"
-OK_SUAVE = "#dff6dd"
-MAL = "#a4262c"
-MAL_SUAVE = "#fde7e9"
-AVISO = "#797673"
-AVISO_SUAVE = "#fff4ce"
+from sandbox_ui import win10
+from sandbox_ui.elevacion import elevar
+
+# Tokens del kit: única fuente de verdad en `sandbox_ui/win10.py`.
+ACENTO = win10.ACENTO
+ACENTO_HOVER = win10.ACENTO_HOVER
+_PAL = win10.paleta(False)
+TEXTO = _PAL["texto"]
+MEDIO = _PAL["medio"]
+TENUE = _PAL["tenue"]
+BORDE = _PAL["borde"]
+BORDE_CAMPO = _PAL["borde_campo"]
+SUPERFICIE = _PAL["superficie"]
+FONDO = _PAL["fondo"]          # blanco: la página
+TILE = _PAL["tile"]            # gris de panel/tile
+ESC = _PAL["escritorio"]        # gris de celda no editable
+BOTON = _PAL["boton"]
+BOTON_HOVER = _PAL["boton_hover"]
+BORDE_BOTON = _PAL["borde_boton"]
+SELECCION = _PAL["seleccion"]
+LIGHT = win10.LIGHT      # Windows 10 escribe con peso Light
+NORMAL = win10.NORMAL
+SEMIBOLD = win10.SEMIBOLD   # sólo Title y el título de un ListView
+OK = win10.OK
+MAL = win10.MAL
+AVISO = win10.AVISO
+
+# Acento por módulo: viene de la paleta de Windows 10 (ver `win10.MODULOS`).
+A_PANEL = win10.acento_de("Panel")
+A_SINOP = win10.acento_de("Sinóptico")
+A_AUDIT = win10.acento_de("Auditoría")
+A_RESUMEN = win10.acento_de("Resumen")
+A_TRANSFORM = win10.acento_de("Transformar")
+A_CONFIG = win10.acento_de("Configuración")
 
 MODULOS = [
-    ("Panel", ACENTO, "Estado global y accesos rápidos"),
-    ("Sinóptico", ACENTO, "Captura de observaciones por hora"),
-    ("Auditoría", "#d83b01", "Revisión y marcas de calidad"),
-    ("Resumen", "#8764b8", "Reportes mensuales y exportación"),
-    ("Transformar", "#ca5010", "De planillas Excel a SYNOP"),
-    ("Configuración", "#038387", "Preferencias, rutas y usuarios"),
+    ("Panel", "panel", "Estado global y accesos rápidos"),
+    ("Sinóptico", "lista", "Captura de observaciones por hora"),
+    ("Auditoría", "calendario", "Revisión y marcas de calidad"),
+    ("Resumen", "documento", "Reportes mensuales y exportación"),
+    ("Transformar", "transformar", "De planillas Excel a SYNOP"),
+    ("Configuración", "ajustes", "Preferencias, rutas y usuarios"),
 ]
 
 MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
@@ -60,6 +72,43 @@ MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
 
 
 # ------------------------------------------------------------------ kit ----
+def _fondo_nombrado(widget: QWidget, nombre: str, color: str = FONDO) -> QWidget:
+    """Pinta el fondo con un selector propio, nunca con un `background:` suelto.
+
+    Un `background:` desnudo en un `QWidget` se hereda a **todos** sus hijos y
+    pisa la hoja global: así se caían los botones primarios, que quedaban con
+    texto blanco sobre el gris de la página. Con selector propio no se filtra.
+    """
+    widget.setObjectName(nombre)
+    widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+    widget.setStyleSheet(f"QWidget#{nombre} {{ background: {color}; }}")
+    return widget
+
+
+class Franja(QWidget):
+    """Regla corta y centrada, del 60 % del ancho de su celda.
+
+    La franja de borde a borde hacía que todos los encabezados se leyeran como
+    una sola tira. Esta mide 40 % menos que la caja de texto que tiene debajo:
+    así queda claro a qué campo pertenece cada rótulo y no choca con el del
+    costado.
+    """
+
+    PROPORCION = 0.6
+
+    def __init__(self, color: str, alto: int = 2, parent=None) -> None:
+        super().__init__(parent)
+        self.color = color
+        self.setFixedHeight(alto)
+
+    def paintEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
+        pintor = QPainter(self)
+        ancho = max(8, int(self.width() * self.PROPORCION))
+        x = (self.width() - ancho) // 2
+        pintor.fillRect(x, 0, ancho, self.height(), QColor(self.color))
+        pintor.end()
+
+
 def texto(t: str, size: int = 15, peso: int = LIGHT, color: str = TEXTO,
           wrap: bool = False) -> QLabel:
     """Texto del kit: peso Light por defecto; Semibold sólo donde el kit lo usa."""
@@ -72,63 +121,64 @@ def texto(t: str, size: int = 15, peso: int = LIGHT, color: str = TEXTO,
     return lbl
 
 
-def boton(t: str, primario: bool = False, color: str = ACENTO) -> QPushButton:
-    """Botón del kit: 32 px, borde de 2 px, esquina recta, texto 15 px."""
+def boton(t: str, primario: bool = False,
+          acento: dict[str, str] | None = None) -> QPushButton:
+    """Botón del kit: 32 px, esquina recta. El secundario se viste con la hoja;
+    el primario lleva el acento de su módulo."""
     b = QPushButton(t)
     b.setCursor(Qt.CursorShape.PointingHandCursor)
-    b.setFixedHeight(32)
+    b.setFixedHeight(win10.MEDIDAS["boton_alto"])
     if primario:
         b.setObjectName("primario")
+        a = acento or A_SINOP
         b.setStyleSheet(
-            f"QPushButton {{ background: {color}; color: #ffffff;"
-            f" border: none; padding: 0 18px; font-size: 15px;"
-            f" font-weight: {NORMAL}; }}"
-            f"QPushButton:hover {{ background: {ACENTO_HOVER}; }}"
-            "QPushButton:pressed { background: #0a457f; }"
-        )
-    else:
-        b.setStyleSheet(
-            f"QPushButton {{ background: {BOTON}; color: #020202;"
-            f" border: 2px solid {BORDE_BOTON}; padding: 0 18px;"
-            f" font-size: 15px; font-weight: {NORMAL}; }}"
-            f"QPushButton:hover {{ background: {BOTON_HOVER};"
-            " border-color: #666666; }"
-            "QPushButton:pressed { background: #cccccc; border-color: #1f1f1f; }"
+            f"QPushButton {{ background: {a['base']}; border: none;"
+            " color: #ffffff; padding: 0 18px; font-size: 15px;"
+            " font-weight: 400; }"
+            f"QPushButton:hover {{ background: {a['hover']}; }}"
+            f"QPushButton:pressed {{ background: {a['presionado']}; }}"
         )
     return b
 
 
 def cabecera(titulo: str, sub: str, acciones: list[tuple[str, bool]],
-             color: str = ACENTO) -> QWidget:
+             acento: dict[str, str] | None = None) -> QWidget:
+    """Cabecera de vista **integrada**: Subheader 34 px Light sobre el blanco.
+
+    No es una franja: no lleva fondo propio, ni alto fijo, ni borde inferior.
+    Así deja de leerse como un cuadro aparte y el título pasa a ser parte de la
+    página, como en las Guías 1, 9 y 10.
+    """
     barra = QWidget()
-    barra.setObjectName("headerBar")
-    barra.setFixedHeight(60)
-    barra.setStyleSheet(
-        f"QWidget#headerBar {{ background: {SUPERFICIE};"
-        f" border-bottom: 1px solid {BORDE}; }}"
-    )
     h = QHBoxLayout(barra)
-    h.setContentsMargins(24, 6, 16, 6)
-    h.setSpacing(10)
+    h.setContentsMargins(32, 24, 32, 12)
+    h.setSpacing(12)
     col = QVBoxLayout()
-    col.setSpacing(0)
-    col.addWidget(texto(titulo, 24, SEMIBOLD))     # Title: 24 px Semibold
+    col.setSpacing(2)
+    rotulo = texto(titulo, *win10.TIPOS["subheader"], TEXTO)
+    rotulo.setObjectName("titulo")
+    col.addWidget(rotulo)
     if sub:
-        col.addWidget(texto(sub, 13, NORMAL, MEDIO))
+        detalle = texto(sub, *win10.TIPOS["caption_alt"], MEDIO)
+        detalle.setObjectName("subtitulo")
+        col.addWidget(detalle)
     h.addLayout(col)
     h.addStretch(1)
     for etiqueta, primario in acciones:
-        h.addWidget(boton(etiqueta, primario, color))
+        h.addWidget(boton(etiqueta, primario, acento),
+                    0, Qt.AlignmentFlag.AlignVCenter)
     return barra
 
 
 def tarjeta(children: list[QWidget] | None = None, spacing: int = 0,
-            margenes: tuple[int, int, int, int] = (0, 0, 0, 0)) -> QFrame:
+            margenes: tuple[int, int, int, int] = (0, 0, 0, 0),
+            fondo: str | None = None) -> QFrame:
+    """Panel de la página. `fondo=TILE` lo convierte en tile gris."""
     caja = QFrame()
     caja.setObjectName("card")
     caja.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
     caja.setStyleSheet(
-        f"QFrame#card {{ background: {SUPERFICIE}; border: none; }}"
+        f"QFrame#card {{ background: {fondo or SUPERFICIE}; border: none; }}"
     )
     col = QVBoxLayout(caja)
     col.setContentsMargins(*margenes)
@@ -140,15 +190,19 @@ def tarjeta(children: list[QWidget] | None = None, spacing: int = 0,
 
 def fila_item(titulo: str, detalle: str = "", valor: str = "",
               punto: str | None = None) -> QFrame:
-    """Fila de ListView del kit: 44 px (una línea) o 63 px (dos líneas),
-    fondo blanco, padding izquierdo 15, sin borde entre ítems."""
+    """Fila de ListView del kit: 44 px (una línea) o 63 px (dos líneas).
+
+    Fondo blanco, padding izquierdo 15, **sin** divisoria: la separación la hace
+    el hueco de 4 px (Guía 10). Sin chevron: el kit no lo usa.
+    """
     f = QFrame()
     f.setObjectName("filaItem")
     f.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-    f.setFixedHeight(63 if detalle else 44)
+    f.setFixedHeight(win10.MEDIDAS["lista_dos_lineas"] if detalle
+                     else win10.MEDIDAS["lista_una_linea"])
     f.setStyleSheet(
         f"QFrame#filaItem {{ background: {SUPERFICIE}; border: none; }}"
-        "QFrame#filaItem:hover { background: #f0f6fc; }"
+        f"QFrame#filaItem:hover {{ background: {SELECCION}; }}"
     )
     h = QHBoxLayout(f)
     h.setContentsMargins(15, 0, 15, 0)
@@ -160,14 +214,13 @@ def fila_item(titulo: str, detalle: str = "", valor: str = "",
         h.addWidget(d)
     col = QVBoxLayout()
     col.setSpacing(1)
-    col.addWidget(texto(titulo, 15, SEMIBOLD))      # el kit: Semibold
+    col.addWidget(texto(titulo, *win10.TIPOS["lista_titulo"], TEXTO))
     if detalle:
-        col.addWidget(texto(detalle, 13, NORMAL, MEDIO))  # 9,75 pt #666666
+        col.addWidget(texto(detalle, *win10.TIPOS["lista_detalle"], MEDIO))
     h.addLayout(col)
     h.addStretch(1)
     if valor:
-        h.addWidget(texto(valor, 13, NORMAL, MEDIO))
-    h.addWidget(texto("\u203a", 16, LIGHT, TENUE))
+        h.addWidget(texto(valor, *win10.TIPOS["lista_detalle"], MEDIO))
     return f
 
 
@@ -182,19 +235,36 @@ def etiqueta_seccion(titulo: str, extra: str = "") -> QWidget:
     return w
 
 
+def lista_suelta(spacing: int = 4) -> tuple[QWidget, QVBoxLayout]:
+    """Contenedor transparente para filas blancas.
+
+    Guía 10: cada fila es una tarjeta blanca separada por un **hueco**, y ese
+    hueco tiene que mostrar el gris de la página. Dentro de una `tarjeta()` el
+    hueco se ve blanco y las filas vuelven a leerse como una sola tabla.
+    """
+    caja = QWidget()
+    # La página es blanca: el panel que aloja las filas va en gris, así el hueco
+    # de 4 px se ve y las filas blancas se leen como tarjetas separadas.
+    _fondo_nombrado(caja, "listaSuelta", TILE)
+    columna = QVBoxLayout(caja)
+    columna.setContentsMargins(0, 0, 0, 0)
+    columna.setSpacing(spacing)
+    return caja, columna
+
+
 def con_scroll(contenido: QWidget) -> QScrollArea:
     area = QScrollArea()
     area.setWidgetResizable(True)
     area.setFrameShape(QFrame.Shape.NoFrame)
     area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
-    area.viewport().setStyleSheet("background: transparent;")
+    _fondo_nombrado(area.viewport(), "viewportModulo", "transparent")
     area.setWidget(contenido)
     return area
 
 
 def _base(nombre_modulo: str) -> tuple[QWidget, QVBoxLayout]:
     pagina = QWidget()
-    pagina.setStyleSheet(f"background: {FONDO};")
+    _fondo_nombrado(pagina, "paginaModulo")
     col = QVBoxLayout(pagina)
     col.setContentsMargins(0, 0, 0, 0)
     col.setSpacing(0)
@@ -208,55 +278,58 @@ class PanelWin10(QWidget):
     def __init__(self, conn: sqlite3.Connection | None = None, parent=None) -> None:
         super().__init__(parent)
         pagina, col = _base("Panel")
-        col.addWidget(cabecera("Panel principal", "Estado del sistema",
-                               [("Generar", False), ("Nueva observación", True)]))
+        col.addWidget(cabecera("Panel principal", "Estado del sistema", [],
+                               A_PANEL))
 
         cuerpo = QWidget()
-        cuerpo.setStyleSheet(f"background: {FONDO};")
+        _fondo_nombrado(cuerpo, "cuerpoModulo")
         cv = QVBoxLayout(cuerpo)
         cv.setContentsMargins(24, 20, 24, 20)
         cv.setSpacing(20)
 
-        # KPI: número 30 semibold sobre etiqueta 12
+        # KPI: cifra en Subheader 34 Light sobre rótulo Caption; el delta es
+        # texto de estado, no una pastilla (Windows 10 no usa badges).
         kpis = QHBoxLayout()
         kpis.setSpacing(16)
-        for valor, rotulo, delta, color, suave in self._kpis(conn):
-            caja = tarjeta(margenes=(16, 14, 16, 14))
+        for valor, rotulo, delta, color in self._kpis(conn):
+            # Tile gris sobre la página blanca: destaca por relleno, no por
+            # contraste de fondo.
+            caja = tarjeta(margenes=(16, 14, 16, 14), fondo=TILE)
             c = caja.layout()
-            c.addWidget(texto(rotulo, 12, 400, MEDIO))
-            c.addWidget(texto(valor, 30, 600))
-            pastilla = QLabel(delta)
-            pastilla.setStyleSheet(
-                f"background: {suave}; color: {color}; font-size: 12px;"
-                " font-weight: 600; border-radius: 0; padding: 3px 8px;"
-            )
-            pastilla.setFixedHeight(22)
-            c.addWidget(pastilla, alignment=Qt.AlignmentFlag.AlignLeft)
+            c.addWidget(texto(rotulo, *win10.TIPOS["caption"], MEDIO))
+            c.addWidget(texto(valor, *win10.TIPOS["subheader"], TEXTO))
+            c.addWidget(texto(delta, *win10.TIPOS["caption_alt"], color))
             kpis.addWidget(caja, 1)
         cv.addLayout(kpis)
 
         cv.addWidget(etiqueta_seccion("Módulos"))
         grilla = QGridLayout()
         grilla.setSpacing(16)
-        for i, (nombre, color, desc) in enumerate(MODULOS):
-            caja = tarjeta(margenes=(16, 14, 16, 14))
+        from sandbox_ui.iconos_win10 import glifo, icono
+
+        for i, (nombre, clave, desc) in enumerate(MODULOS):
+            caja = tarjeta(margenes=(16, 14, 16, 14), fondo=TILE)
             caja.setCursor(Qt.CursorShape.PointingHandCursor)
             caja.mousePressEvent = lambda _e, n=nombre: self.navegar.emit(n)
+            # Mosaico del kit (Guía 1/9): elevación Depth 4 y glifo MDL2.
+            elevar(caja, 4)
             c = caja.layout()
             fila = QHBoxLayout()
-            fila.setSpacing(12)
-            cuadro = QLabel(nombre[0])
-            cuadro.setFixedSize(36, 36)
-            cuadro.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            cuadro.setStyleSheet(
-                f"background: {color}; color: #ffffff; font-size: 16px;"
-                " font-weight: 600; border-radius: 0;"
-            )
-            fila.addWidget(cuadro)
+            fila.setSpacing(14)
+            icono_ql = QLabel()
+            icono_ql.setFixedSize(32, 32)
+            icono_ql.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            glifo_icon = glifo(clave, win10.acento_de(nombre)["base"], 28)
+            if glifo_icon is not None:
+                icono_ql.setPixmap(glifo_icon.pixmap(28, 28))
+            else:
+                icono_ql.setPixmap(
+                    icono(clave, win10.acento_de(nombre)["base"], 24).pixmap(24, 24))
+            fila.addWidget(icono_ql)
             col_t = QVBoxLayout()
             col_t.setSpacing(1)
-            col_t.addWidget(texto(nombre, 15, 600))
-            col_t.addWidget(texto(desc, 12, 400, TENUE))
+            col_t.addWidget(texto(nombre, *win10.TIPOS["lista_titulo"], TEXTO))
+            col_t.addWidget(texto(desc, *win10.TIPOS["caption"], TENUE))
             fila.addLayout(col_t)
             fila.addStretch(1)
             c.addLayout(fila)
@@ -265,15 +338,15 @@ class PanelWin10(QWidget):
 
         cv.addWidget(etiqueta_seccion("Actividad reciente", "Ver todo"))
         lista = QWidget()
-        lista.setStyleSheet("background: transparent;")
+        _fondo_nombrado(lista, "listaTransparente", "transparent")
         lista_l = QVBoxLayout(lista)
         lista_l.setContentsMargins(0, 0, 0, 0)
         lista_l.setSpacing(4)     # Guia 10: las filas se separan por espacio
         for titulo, detalle, hora, color in (
                 ("Observación guardada", "Central · 06Z de ayer", "08:41", OK),
-                ("Resumen generado", "78486 · Agosto 2025", "09:12", "#8764b8"),
-                ("Planillas convertidas", "Higüero · 27 días", "Ayer 18:40", "#ca5010"),
-                ("Auditoría marcada", "Punta Cana · 3 grupos", "Ayer 16:02", "#d83b01")):
+                ("Resumen generado", "78486 · Agosto 2025", "09:12", MEDIO),
+                ("Planillas convertidas", "Higüero · 27 días", "Ayer 18:40", OK),
+                ("Auditoría marcada", "Punta Cana · 3 grupos", "Ayer 16:02", AVISO)):
             lista_l.addWidget(fila_item(titulo, detalle, hora, color))
         cv.addWidget(lista)
         cv.addStretch(1)
@@ -295,9 +368,8 @@ class PanelWin10(QWidget):
             except Exception:  # noqa: BLE001
                 pass
         return [
-            (str(estaciones), "Estaciones activas", "3 nuevas", OK, OK_SUAVE),
-            (str(resumenes), "Resúmenes generados", "este mes", OK, OK_SUAVE),
-            ("98,2 %", "Completitud de datos", "-0,4 pts", MAL, MAL_SUAVE),
+            (str(estaciones), "Estaciones activas", "3 nuevas", OK),
+            (str(resumenes), "Resúmenes generados", "este mes", MEDIO),
         ]
 
 
@@ -310,6 +382,8 @@ class SinopticoWin10(QWidget):
     derecha: Guardar (icono), HORAS DE OBSERVACIÓN, MÓDULOS CLI y NUBOSIDAD
     EXTRA con sus dos grupos 8Ns.
     """
+
+    abrir_cli = Signal(str)
 
     ENCABEZADOS = [
         (0, [("MiMiMjMj", 1), ("YYGGIw", 1), ("IIiii", 1), ("Fecha", 4)]),
@@ -353,17 +427,18 @@ class SinopticoWin10(QWidget):
         # Sin botón Guardar en la cabecera: la acción vive sobre las horas.
         self._cab = cabecera(
             "Sinóptico",
-            f"78486 · Central — 27 de marzo de 2026 — {self.hora_activa}", [])
+            f"78486 · Central — 27 de marzo de 2026 — {self.hora_activa}", [],
+            A_SINOP)
         col.addWidget(self._cab)
 
         cuerpo = QWidget()
-        cuerpo.setStyleSheet(f"background: {FONDO};")
+        _fondo_nombrado(cuerpo, "cuerpoModulo")
         fila = QHBoxLayout(cuerpo)
         fila.setContentsMargins(24, 16, 16, 16)
         fila.setSpacing(16)
 
         izq = QWidget()
-        izq.setStyleSheet("background: transparent;")
+        _fondo_nombrado(izq, "columnaIzq", "transparent")
         izq_l = QVBoxLayout(izq)
         izq_l.setContentsMargins(0, 0, 0, 0)
         izq_l.setSpacing(12)
@@ -375,13 +450,13 @@ class SinopticoWin10(QWidget):
         area.setWidgetResizable(True)
         area.setFrameShape(QFrame.Shape.NoFrame)
         area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
-        area.viewport().setStyleSheet("background: transparent;")
+        _fondo_nombrado(area.viewport(), "viewportModulo", "transparent")
         area.setWidget(izq)
         fila.addWidget(area, 1)
 
         der = QWidget()
-        der.setFixedWidth(216)
-        der.setStyleSheet("background: transparent;")
+        der.setFixedWidth(232)
+        _fondo_nombrado(der, "columnaDer", "transparent")
         der_l = QVBoxLayout(der)
         der_l.setContentsMargins(0, 0, 0, 0)
         der_l.setSpacing(12)
@@ -401,25 +476,26 @@ class SinopticoWin10(QWidget):
 
     # ------------------------------------------------------------ guardar --
     def _fila_guardar(self) -> QHBoxLayout:
-        """El Guardar como icono, arriba de las horas (lenguaje de Windows)."""
+        """Guardar como icono, centrado sobre el riel derecho."""
         from sandbox_ui.iconos_win10 import glifo, icono
 
         fila = QHBoxLayout()
         fila.setContentsMargins(0, 0, 0, 0)
         b = QPushButton()
-        b.setFixedSize(32, 32)
+        b.setFixedSize(46, 46)
         b.setCursor(Qt.CursorShape.PointingHandCursor)
         b.setToolTip("Guardar observación · Ctrl+S")
-        b.setIcon(glifo("guardar", TEXTO, 22) or icono("documento", TEXTO, 20))
-        b.setIconSize(QSize(20, 20))
+        b.setIcon(glifo("guardar", A_SINOP["base"], 26)
+                  or icono("documento", A_SINOP["base"], 24))
+        b.setIconSize(QSize(26, 26))
         b.setStyleSheet(
-            f"QPushButton {{ background: {SUPERFICIE};"
-            f" border: 1px solid #ababab; }}"
-            "QPushButton:hover { background: #f0f6fc; border-color: #1974d5; }"
+            "QPushButton { background: #ffffff; border: none; }"
+            "QPushButton:hover { background: #f0f6fc; }"
         )
         b.clicked.connect(self.guardar)
         fila.addStretch(1)
         fila.addWidget(b)
+        fila.addStretch(1)
         self.boton_guardar = b
         return fila
 
@@ -437,31 +513,35 @@ class SinopticoWin10(QWidget):
 
     # ---------------------------------------------------------- tarjetas --
     def _tarjeta_formulario(self) -> QFrame:
-        obs = tarjeta(margenes=(16, 14, 16, 16))
+        # Tarjeta BLANCA con hairline, como la card del Sinóptico real: el fondo
+        # de los encabezados NO lleva color; lo único que los resalta es la
+        # franja corta del acento debajo de cada rótulo.
+        obs = tarjeta(margenes=(16, 14, 16, 16), fondo=SUPERFICIE)
+        obs.setStyleSheet(
+            f"QFrame#card {{ background: {SUPERFICIE};"
+            f" border: 1px solid {BORDE}; }}"
+        )
         caja = obs.layout()
 
-        # chip del observador: rótulo + campo, como el original
+        # Observador: rótulo en versalitas y campo blanco con presencia propia.
         meta = QHBoxLayout()
-        meta.setSpacing(10)
-        rotulo = QLabel("Observador")
-        rotulo.setFixedWidth(96)
-        rotulo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        meta.setSpacing(12)
+        rotulo = QLabel("OBSERVADOR")
         rotulo.setStyleSheet(
-            f"font-size: 15px; font-weight: {NORMAL}; color: {TEXTO};"
-            " background: transparent; border: none;"
+            "font-size: 11px; font-weight: 600; color: #605e5c;"
+            " background: transparent; border: none; letter-spacing: 0.5px;"
         )
         self.observador = QLineEdit()
-        self.observador.setPlaceholderText("Nombre del Observador…")
-        self.observador.setFixedHeight(32)
-        self.observador.setStyleSheet(
-            f"QLineEdit {{ background: {SUPERFICIE}; border: 1px solid #ababab;"
-            " padding: 0 8px; font-size: 15px; }"
-            f"QLineEdit:focus {{ border: 1px solid #ababab; border-bottom: 2px solid #0078d7; }}"
-        )
+        self.observador.setPlaceholderText("Nombre del observador…")
+        self.observador.setFixedHeight(win10.MEDIDAS["campo_alto"])
+        self.observador.setFixedWidth(260)
+        self.observador.setStyleSheet("QLineEdit { font-size: 15px; }")
         self.observador.textEdited.connect(self._al_editar)
-        meta.addWidget(rotulo)
-        meta.addWidget(self.observador, 1)
+        meta.addWidget(rotulo, 0, Qt.AlignmentFlag.AlignVCenter)
+        meta.addWidget(self.observador, 0, Qt.AlignmentFlag.AlignVCenter)
+        meta.addStretch(1)
         caja.addLayout(meta)
+        caja.addSpacing(10)
 
         g = QGridLayout()
         g.setHorizontalSpacing(8)
@@ -471,16 +551,36 @@ class SinopticoWin10(QWidget):
         caja.addLayout(g)
 
         for fila, celdas in self.ENCABEZADOS:
-            columna = 0
+            # Una sola banda que cruza las 7 columnas: es lo que separa el
+            # rótulo del campo. En celdas sueltas la grilla se lee como una
+            # sábana de rectángulos.
+            banda = QWidget()
+            banda.setObjectName("bandaEncabezado")
+            banda.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            banda.setFixedHeight(win10.MEDIDAS["banda_encabezado_alto"])
+            banda.setStyleSheet(
+                "QWidget#bandaEncabezado { background: transparent; }"
+            )
+            hb = QHBoxLayout(banda)
+            hb.setContentsMargins(0, 0, 0, 0)
+            hb.setSpacing(8)
             for rotulo_, span in celdas:
+                # Rótulo + regla corta propia: cada encabezado se agrupa con su
+                # campo y no con el del costado.
+                celda = QWidget()
+                v = QVBoxLayout(celda)
+                v.setContentsMargins(0, 0, 0, 0)
+                v.setSpacing(3)
                 lbl = QLabel(rotulo_)
                 lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 lbl.setStyleSheet(
-                    f"font-size: 12px; font-weight: 600; color: {MEDIO};"
-                    " background: transparent; border: none; padding-bottom: 1px;"
+                    "font-size: 13px; font-weight: 600; color: #3a3a3a;"
+                    " background: transparent; border: none;"
                 )
-                g.addWidget(lbl, fila, columna, 1, span)
-                columna += span
+                v.addWidget(lbl)
+                v.addWidget(Franja(A_SINOP["base"]))
+                hb.addWidget(celda, span)
+            g.addWidget(banda, fila, 0, 1, 7)
 
         for fila in range(1, 16, 2):
             for c in range(7):
@@ -493,7 +593,7 @@ class SinopticoWin10(QWidget):
                     celda.setFixedHeight(32)
                     celda.setStyleSheet(
                         f"font-size: 13px; font-weight: 600; color: {MEDIO};"
-                        f" background: {FONDO}; border: 1px solid #ababab;"
+                        f" background: {ESC}; border: 1px solid #ababab;"
                     )
                 elif (fila, c) in ((1, 2), (1, 3)):
                     celda = QLabel("Central" if c == 2 else "27/03/2026")
@@ -506,45 +606,51 @@ class SinopticoWin10(QWidget):
                 else:
                     celda = QLineEdit()
                     celda.setFixedHeight(32)
-                    celda.setStyleSheet(
-                        f"QLineEdit {{ background: {SUPERFICIE};"
-                        f" border: 1px solid #ababab; padding: 4px 6px;"
-                        " font-size: 13px; }"
-                        f"QLineEdit:focus {{ border: 1px solid #ababab; border-bottom: 2px solid #0078d7; }}"
-                    )
+                    celda.setStyleSheet("QLineEdit { font-size: 13px; }")
                     celda.textEdited.connect(self._al_editar)
                     self._campos[(fila, c)] = celda
                 g.addWidget(celda, fila, c, 1, 4 if (fila, c) == (1, 3) else 1)
         return obs
 
     def _tarjeta_calculos(self) -> QFrame:
-        """Sin abismos: las columnas de rótulo y valor van pegadas y con ancho
-        fijo; el resto del ancho se reparte entre presión, P3, P24 y máximos."""
-        calc = tarjeta(margenes=(16, 14, 16, 16))
+        """Cálculos de Estación con la disposición exacta del Sinóptico real.
+
+        Encabezado de grupos en la fila 0 (sin fondo: sólo la franja corta del
+        acento), y debajo pares rótulo/campo en 11 filas como el original:
+        columna izquierda Ts/Pr/Th/Tv/Dif/Hr, Presión de la Estación con sus
+        cinco pares, P3/P24 con Let./Dif. derivados, y Máx/Mín/LL con su gemela
+        de 24 h. Las celdas derivadas llevan la unidad como placeholder.
+        """
+        calc = tarjeta(margenes=(16, 14, 16, 16), fondo=SUPERFICIE)
+        calc.setStyleSheet(
+            f"QFrame#card {{ background: {SUPERFICIE};"
+            f" border: 1px solid {BORDE}; }}"
+        )
         cg = QGridLayout()
-        cg.setHorizontalSpacing(6)
+        cg.setHorizontalSpacing(8)
         cg.setVerticalSpacing(6)
-        cg.setColumnStretch(0, 0)
-        cg.setColumnStretch(1, 0)
-        cg.setColumnMinimumWidth(0, 92)
-        cg.setColumnMinimumWidth(1, 104)
-        cg.setColumnMinimumWidth(2, 136)
-        for c in range(2, 7):
-            cg.setColumnStretch(c, 1)
+        cg.setColumnMinimumWidth(0, 52)
+        cg.setColumnMinimumWidth(1, 98)
+        cg.setColumnMinimumWidth(2, 112)
+        for c in range(3, 7):
+            cg.setColumnMinimumWidth(c, 88)
         calc.layout().addLayout(cg)
 
-        for fila, columna, span, titulo in self.CALC_CABECERAS:
+        def encabezado(columna: int, span: int, titulo: str) -> None:
+            caja = QWidget()
+            _fondo_nombrado(caja, "encCalc", "transparent")
+            v = QVBoxLayout(caja)
+            v.setContentsMargins(0, 0, 0, 0)
+            v.setSpacing(3)
             lbl = QLabel(titulo)
-            lbl.setAlignment(Qt.AlignmentFlag.AlignLeft
-                             | Qt.AlignmentFlag.AlignVCenter
-                             if titulo == "Cálculos de Estación"
-                             else Qt.AlignmentFlag.AlignCenter)
-            lbl.setWordWrap(True)
+            lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             lbl.setStyleSheet(
-                f"font-size: 12px; font-weight: 600; color: {MEDIO};"
+                "font-size: 12px; font-weight: 600; color: #3a3a3a;"
                 " background: transparent; border: none;"
             )
-            cg.addWidget(lbl, fila, columna, 1, span)
+            v.addWidget(lbl)
+            v.addWidget(Franja(A_SINOP["base"]))
+            cg.addWidget(caja, 0, columna, 1, span)
 
         def rotulo(fila: int, columna: int, texto_: str) -> None:
             lbl = QLabel(texto_)
@@ -554,43 +660,70 @@ class SinopticoWin10(QWidget):
             )
             cg.addWidget(lbl, fila, columna)
 
-        def campo(fila: int, columna: int, editable: bool = False) -> None:
+        def campo(fila: int, columna: int, editable: bool = False,
+                  unidad: str = "") -> None:
             celda = QLineEdit()
             celda.setFixedHeight(28)
             celda.setReadOnly(not editable)
-            celda.setStyleSheet(
-                f"QLineEdit {{ background: {SUPERFICIE if editable else FONDO};"
-                f" border: 1px solid #ababab; font-size: 13px;"
-                " padding: 2px 6px; }"
-                f"QLineEdit:focus {{ border: 1px solid #ababab; border-bottom: 2px solid #0078d7; }}"
-            )
+            if unidad:
+                celda.setPlaceholderText(unidad)
+                celda.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            if editable:
+                celda.setStyleSheet("QLineEdit { font-size: 13px; }")
+            else:
+                celda.setStyleSheet(
+                    f"QLineEdit {{ background: {ESC}; color: {MEDIO};"
+                    " font-size: 12px; }"
+                )
             cg.addWidget(celda, fila, columna)
 
-        for fila, texto_ in self.CALC_IZQ:
+        encabezado(0, 2, "Cálculos de Estación")
+        encabezado(2, 1, "Presión de la Estación")
+        encabezado(3, 1, "P 3 Horas")
+        encabezado(4, 1, "P 24 Horas")
+        encabezado(5, 1, "Máx. / Mín.")
+        encabezado(6, 1, "Máx. / Mín. 24 H")
+
+        # Columna izquierda: rótulo a la izquierda, campo a la derecha.
+        for fila, texto_, editable, unidad in (
+                (1, "Ts.", True, ""), (2, "Pr.", False, "°C"),
+                (3, "Th.", True, ""), (4, "Tv.", False, "hPa"),
+                (5, "Dif.", False, "°C"), (6, "Hr.", False, "%")):
             rotulo(fila, 0, texto_)
-            campo(fila, 1, editable=texto_ in ("Ts.", "Th."))
-        for fila, texto_ in self.CALC_COL2:
-            rotulo(fila, 2, texto_)
-            campo(fila + 1, 2, editable=texto_ != "Pres. NMM")
+            campo(fila, 1, editable, unidad)
+
+        # Presión de la Estación: rótulo arriba, campo debajo (misma columna).
+        for fr, fc, texto_, editable, unidad in (
+                (1, 2, "Let. Barom.", True, ""), (3, 2, "Correc. Temp.", True, ""),
+                (5, 2, "Pres. Est.", True, ""), (7, 2, "Correc. Alt.", True, ""),
+                (9, 2, "Pres. NMM", False, "hPa")):
+            rotulo(fr, fc, texto_)
+            campo(fr + 1, fc, editable, unidad)
+
+        # P 3 Horas y P 24 Horas: el campo va; Let./Dif. se derivan.
         for columna, etiqueta in ((3, "P 3"), (4, "P 24")):
-            for fila, texto_ in self.CALC_COL34:
-                if "%s" in texto_:
-                    rotulo(fila, columna, etiqueta)
-                    campo(fila + 1, columna, editable=True)
-                else:
-                    rotulo(fila, columna, texto_)
-                    campo(fila + 1, columna)
+            rotulo(1, columna, etiqueta)
+            campo(2, columna, True)
+            rotulo(3, columna, "Let.")
+            campo(4, columna, False, "hPa")
+            rotulo(5, columna, "Dif.")
+            campo(6, columna, False, "hPa")
+
+        # Máx./Mín. y su gemela de 24 h.
         for columna, sufijo in ((5, ""), (6, " 24 H")):
-            for fila, texto_ in self.CALC_COL56:
-                rotulo(fila, columna, texto_ % sufijo)
-                campo(fila + 1, columna, editable=True)
+            rotulo(1, columna, f"T Máx.{sufijo}")
+            campo(2, columna, True)
+            rotulo(3, columna, f"T Mín.{sufijo}")
+            campo(4, columna, True)
+            rotulo(5, columna, f"LL{sufijo}")
+            campo(6, columna, True)
         return calc
 
     def _tarjeta_horas(self) -> QFrame:
-        card = tarjeta(margenes=(8, 0, 8, 8))
+        card = tarjeta(margenes=(10, 10, 10, 12), fondo=TILE)
         c = card.layout()
-        c.setSpacing(6)
-        c.addLayout(self._cabecera_tarjeta("HORAS DE OBSERVACIÓN"))
+        c.setSpacing(8)
+        c.addWidget(self._cabecera_tarjeta("HORAS DE OBSERVACIÓN"))
 
         g = QGridLayout()
         g.setHorizontalSpacing(8)
@@ -598,7 +731,7 @@ class SinopticoWin10(QWidget):
         for indice, hora in enumerate(self.HORAS):
             fila, columna = divmod(indice, 2)
             b = QPushButton(hora)
-            b.setFixedHeight(30)
+            b.setFixedHeight(win10.MEDIDAS["segmento_alto"])
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda _=False, h=hora: self.select_hour(h))
             self._botones_hora[hora] = b
@@ -610,27 +743,29 @@ class SinopticoWin10(QWidget):
     def _tarjeta_cli(self) -> QFrame:
         from sandbox_ui.iconos_win10 import glifo, icono
 
-        card = tarjeta(margenes=(8, 0, 8, 8))
+        card = tarjeta(margenes=(10, 10, 10, 12), fondo=TILE)
         c = card.layout()
-        c.setSpacing(6)
-        c.addLayout(self._cabecera_tarjeta("MÓDULOS CLI"))
+        c.setSpacing(8)
+        c.addWidget(self._cabecera_tarjeta("MÓDULOS CLI"))
 
+        # Mosaicos del kit: 68x68, icono en el acento del módulo y número
+        # debajo. Blancos porque el panel que los aloja es gris.
         fila = QHBoxLayout()
         fila.setSpacing(8)
         for numero in ("3074", "4074", "5074"):
             b = QToolButton()
             b.setText(numero)
-            b.setIcon(glifo("pagina", MEDIO, 24)
-                      or icono("documento", MEDIO, 20))
-            b.setIconSize(QSize(20, 20))
+            b.setIcon(glifo("pagina", A_SINOP["base"], 24)
+                      or icono("documento", A_SINOP["base"], 20))
+            b.setIconSize(QSize(24, 24))
             b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-            b.setFixedHeight(58)
+            b.setFixedSize(win10.MEDIDAS["tile_cli"],
+                           win10.MEDIDAS["tile_cli"])
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setStyleSheet(
-                f"QToolButton {{ background: {SUPERFICIE};"
-                f" border: 1px solid #ababab; font-size: 11px;"
-                " color: #1f1f1f; padding: 4px 2px; }"
-                "QToolButton:hover { background: #f0f6fc; border-color: #1974d5; }"
+                "QToolButton { background: #ffffff; border: none;"
+                " font-size: 11px; color: #000000; padding: 6px 2px; }"
+                "QToolButton:hover { background: #e6e6e6; }"
             )
             b.clicked.connect(lambda _=False, n=numero: self._abrir_cli(n))
             fila.addWidget(b, 1)
@@ -639,10 +774,10 @@ class SinopticoWin10(QWidget):
 
     def _tarjeta_extra(self) -> QFrame:
         """NUBOSIDAD EXTRA: los dos grupos 8Ns sueltos del original."""
-        card = tarjeta(margenes=(8, 0, 8, 8))
+        card = tarjeta(margenes=(10, 10, 10, 12), fondo=TILE)
         c = card.layout()
-        c.setSpacing(4)
-        c.addLayout(self._cabecera_tarjeta("NUBOSIDAD EXTRA"))
+        c.setSpacing(6)
+        c.addWidget(self._cabecera_tarjeta("NUBOSIDAD EXTRA"))
 
         self.campos_extra: dict[str, QLineEdit] = {}
         for clave, etiqueta in (("extra_8ns_1", "8NsChshs"),
@@ -656,12 +791,7 @@ class SinopticoWin10(QWidget):
             entrada = QLineEdit()
             entrada.setFixedHeight(28)
             entrada.setPlaceholderText("8NsChshs")
-            entrada.setStyleSheet(
-                f"QLineEdit {{ background: {SUPERFICIE};"
-                f" border: 1px solid #ababab; font-size: 13px;"
-                " padding: 2px 6px; }"
-                f"QLineEdit:focus {{ border: 1px solid #ababab; border-bottom: 2px solid #0078d7; }}"
-            )
+            entrada.setStyleSheet("QLineEdit { font-size: 13px; }")
             entrada.textEdited.connect(self._al_editar)
             self.campos_extra[clave] = entrada
             c.addWidget(entrada)
@@ -669,39 +799,47 @@ class SinopticoWin10(QWidget):
         # Los dos grupos van siempre activos: no dependen de la fila 10.
         return card
 
-    def _cabecera_tarjeta(self, titulo: str) -> QHBoxLayout:
-        """Banda de sección de Windows: fondo gris, mayúsculas espaciadas.
+    def _cabecera_tarjeta(self, titulo: str) -> QLabel:
+        """Rótulo de sección con la franja de 2 px del acento del módulo.
 
-        Antes era un punto de color + texto: eso es lenguaje web. Windows usa
-        una banda con hairline arriba y abajo.
+        Sin fondo propio: el panel ya es gris. La franja es lo que agrupa y lo
+        que hace que el rótulo se lea como encabezado y no como un texto suelto.
         """
         banda = QLabel(titulo)
         banda.setStyleSheet(
-            "font-size: 11px; font-weight: 600; color: #605e5c;"
-            " background: #f2f2f2; border-top: 1px solid #e6e6e6;"
-            " border-bottom: 1px solid #e6e6e6; padding: 4px 6px;"
+            "font-size: 11px; font-weight: 600; color: #3a3a3a;"
+            " background: transparent; letter-spacing: 0.6px;"
+            f" border-bottom: 2px solid {A_SINOP['base']};"
+            " padding: 0 0 5px 0;"
         )
-        fila = QHBoxLayout()
-        fila.setContentsMargins(-10, -8, -10, 0)
-        fila.addWidget(banda)
-        return fila
+        return banda
 
     # ------------------------------------------------------------ acciones --
     def _pintar_horas(self) -> None:
+        """Botón de segmento: borde de 1 px y texto de 13 px.
+
+        El borde de 2 px del botón estándar en una caja de 30 px se ve grueso y
+        pesado; acá el activo se lee por color, no por grosor de borde.
+        """
         for hora, b in getattr(self, "_botones_hora", {}).items():
             activa = hora == self.hora_activa
             lleno = bool(self.valores.get(hora))
             b.setText(hora + (" ·" if lleno else ""))
-            b.setStyleSheet(
-                f"QPushButton {{ font-size: 15px; font-weight: {NORMAL};"
-                + (f" background: {ACENTO}; color: #ffffff; border: none;"
-                   if activa else
-                   f" background: {BOTON}; color: #020202;"
-                   f" border: 2px solid {BORDE_BOTON};")
-                + " }"
-                f"QPushButton:hover {{ background: {BOTON_HOVER};"
-                " border-color: #666666; }}"
-            )
+            if activa:
+                b.setStyleSheet(
+                    "QPushButton { font-size: 13px; font-weight: 600;"
+                    f" background: {A_SINOP['base']}; color: #ffffff;"
+                    " border: none; }"
+                    f"QPushButton:hover {{ background: {A_SINOP['hover']}; }}"
+                )
+            else:
+                b.setStyleSheet(
+                    "QPushButton { font-size: 13px; font-weight: 300;"
+                    f" background: {SUPERFICIE}; color: {TEXTO};"
+                    f" border: 1px solid {BORDE_CAMPO}; }}"
+                    f"QPushButton:hover {{ background: {SELECCION};"
+                    " border-color: #999999; }"
+                )
 
     def _al_editar(self, _texto: str = "") -> None:
         datos = self.valores.setdefault(self.hora_activa, {})
@@ -741,105 +879,204 @@ class SinopticoWin10(QWidget):
         subtitulo.setText(f"78486 · Central — 27 de marzo de 2026 — {hora}")
 
     def _abrir_cli(self, numero: str) -> None:
-        from PySide6.QtWidgets import QMessageBox
-
-        caja = QMessageBox(self)
-        caja.setWindowTitle(f"CLI {numero}")
-        caja.setText(f"Módulo CLI {numero}\n24 horas · viento, visibilidad y nubosidad")
-        caja.exec()
+        """Abre la vista CLI del módulo (3074 / 4074 / 5074)."""
+        self.abrir_cli.emit(numero)
 
 
 # ----------------------------------------------------------- 03 Auditoría --
 class AuditoriaWin10(QWidget):
-    """Calendario y hallazgos reactivos: se cambia de día con las flechas o
-    haciendo clic en una celda, y el panel de hallazgos responde."""
+    """Calendario del mes como elemento principal y estaciones a la derecha.
+
+    Sigue el `CalendarView` de Windows 10: grilla **sin bordes**, números
+    centrados, anillo del acento en hoy y relleno del acento en el día elegido.
+    El punto debajo del número es el estado del día, y su leyenda va al pie.
+    """
+
+    DIAS = ("L", "M", "X", "J", "V", "S", "D")
+    HOY = 27
+    abrir_correccion = Signal()
+    ESTACIONES = (
+        ("Central", "78486", "ok"),
+        ("Higüero", "78482", "ok"),
+        ("Punta Cana", "78478", "marca"),
+        ("Santiago", "78460", "ok"),
+        ("Barahona", "78474", "sin"),
+    )
 
     def __init__(self, conn: sqlite3.Connection | None = None, parent=None,
                  **_) -> None:
         super().__init__(parent)
-        self.dia = 27
+        self.dia = self.HOY
         self.celdas: dict[int, QLabel] = {}
-        self.titulos_hallazgo: QLabel | None = None
+        self.puntos: dict[int, QLabel] = {}
+
         pagina, col = _base("Auditoría")
-        col.addWidget(cabecera("Auditoría", "Central — Septiembre 2026",
-                               [("Exportar", False), ("Auditar día", True)],
-                               "#d83b01"))
+        cab = cabecera(
+            "Auditoría", "Central — Septiembre 2026",
+            [("Exportar", False), ("Corregir observaciones", True)], A_AUDIT)
+        # La acción primaria abre la hoja de corrección.
+        cab.findChildren(QPushButton)[-1].clicked.connect(
+            self.abrir_correccion.emit)
+        col.addWidget(cab)
 
         cuerpo = QWidget()
-        cuerpo.setStyleSheet(f"background: {FONDO};")
-        cv = QHBoxLayout(cuerpo)
-        cv.setContentsMargins(24, 16, 24, 16)
+        _fondo_nombrado(cuerpo, "cuerpoModulo")
+        cv = QVBoxLayout(cuerpo)
+        cv.setContentsMargins(32, 4, 32, 24)
         cv.setSpacing(20)
 
-        izq = QVBoxLayout()
-        izq.setSpacing(10)
-        titulo = QHBoxLayout()
-        titulo.addWidget(texto("Septiembre 2026", 16, 600))
-        titulo.addStretch(1)
-        for texto_flecha, delta in (("<", -1), (">", 1)):
-            b = QPushButton(texto_flecha)
-            b.setFixedSize(28, 28)
-            b.setCursor(Qt.CursorShape.PointingHandCursor)
-            b.setStyleSheet(
-                f"QPushButton {{ background: #e1e1e1; border: 1px solid #ababab;"
-                " padding: 0; font-size: 14px; color: #1f1f1f; }"
-                "QPushButton:hover { background: #e5f1fb; border-color: #0078d7; }"
-            )
-            b.clicked.connect(lambda _=False, d=delta: self._cambiar_dia(d))
-            titulo.addWidget(b)
-        izq.addLayout(titulo)
+        fila = QHBoxLayout()
+        fila.setSpacing(20)
+        fila.addWidget(self._calendario(), 1)
+        fila.addWidget(self._estaciones())
+        cv.addLayout(fila)
+        cv.addWidget(self._panel_hallazgos())
+        cv.addStretch(1)
 
-        cal = tarjeta(margenes=(12, 12, 12, 12))
-        g = QGridLayout()
-        cal.layout().addLayout(g)
-        g.setSpacing(4)
-        for d, dia in enumerate(("L", "M", "M", "J", "V", "S", "D")):
-            rotulo = texto(dia, 12, 600, TENUE)
-            rotulo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            g.addWidget(rotulo, 0, d)
-        for n in range(30):
-            fila, columna = 1 + n // 7, n % 7
-            celda = QLabel(str(n + 1))
-            celda.setFixedSize(36, 36)
-            celda.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            celda.setCursor(Qt.CursorShape.PointingHandCursor)
-            celda.mousePressEvent = lambda _e, d=n + 1: self._elegir_dia(d)
-            self.celdas[n + 1] = celda
-            g.addWidget(celda, fila, columna)
-        izq.addWidget(cal)
-
-        leyenda = QHBoxLayout()
-        leyenda.setSpacing(12)
-        for nombre, color in (("con observación", OK), ("con marcas", MAL),
-                              ("sin datos", TENUE)):
-            punto = QLabel()
-            punto.setFixedSize(8, 8)
-            punto.setStyleSheet(f"background: {color}; border-radius: 4px;")
-            leyenda.addWidget(punto)
-            leyenda.addWidget(texto(nombre, 12, 400, MEDIO))
-        leyenda.addStretch(1)
-        izq.addLayout(leyenda)
-        izq.addStretch(1)
-        cv.addLayout(izq)
-
-        der = QVBoxLayout()
-        der.setSpacing(10)
-        self.titulo_dia = texto("", 16, 600)
-        der.addWidget(self.titulo_dia)
-        self.hallazgos = QWidget()
-        self.hallazgos.setStyleSheet("background: transparent;")
-        self._cuerpo_hallazgos = QVBoxLayout(self.hallazgos)
-        self._cuerpo_hallazgos.setContentsMargins(0, 0, 0, 0)
-        self._cuerpo_hallazgos.setSpacing(4)
-        der.addWidget(self.hallazgos)
-        der.addStretch(1)
-        cv.addLayout(der, 1)
         col.addWidget(con_scroll(cuerpo), 1)
         raiz = QVBoxLayout(self)
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.addWidget(pagina)
         self._elegir_dia(self.dia)
 
+    # ------------------------------------------------------- estructura --
+    def _cabecera_seccion(self, titulo: str) -> QLabel:
+        lbl = QLabel(titulo)
+        lbl.setStyleSheet(
+            "font-size: 11px; font-weight: 600; color: #3a3a3a;"
+            " background: transparent; letter-spacing: 0.6px;"
+            f" border-bottom: 2px solid {A_AUDIT['base']};"
+            " padding: 0 0 5px 0;"
+        )
+        return lbl
+
+    def _calendario(self) -> QFrame:
+        card = tarjeta(margenes=(20, 16, 20, 16), fondo=TILE)
+        c = card.layout()
+        c.setSpacing(12)
+
+        fila_titulo = QHBoxLayout()
+        fila_titulo.setSpacing(8)
+        fila_titulo.addWidget(
+            texto("Septiembre 2026", *win10.TIPOS["subheader"], TEXTO))
+        fila_titulo.addStretch(1)
+        for flecha, delta in (("\u2039", -1), ("\u203a", 1)):
+            b = QPushButton(flecha)
+            b.setFixedSize(32, 32)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setStyleSheet(
+                "QPushButton { background: transparent; border: none;"
+                " font-size: 18px; color: #3a3a3a; padding: 0; }"
+                "QPushButton:hover { background: #e6e6e6; }"
+            )
+            b.clicked.connect(lambda _=False, d=delta: self._cambiar_dia(d))
+            fila_titulo.addWidget(b)
+        c.addLayout(fila_titulo)
+
+        letras = QGridLayout()
+        letras.setSpacing(0)
+        for i, dia in enumerate(self.DIAS):
+            lbl = QLabel(dia)
+            lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            lbl.setStyleSheet(
+                "font-size: 12px; font-weight: 400; color: #767676;"
+                " background: transparent; border: none;"
+            )
+            letras.addWidget(lbl, 0, i)
+        c.addLayout(letras)
+
+        grilla = QGridLayout()
+        grilla.setSpacing(0)
+        for n in range(30):
+            fila, columna = divmod(n, 7)
+            grilla.addWidget(self._celda(n + 1), fila, columna)
+        c.addLayout(grilla)
+
+        leyenda = QHBoxLayout()
+        leyenda.setSpacing(16)
+        leyenda.addStretch(1)
+        for nombre, color in (("con observación", OK), ("con marcas", MAL),
+                              ("sin datos", TENUE)):
+            punto = QLabel()
+            punto.setFixedSize(6, 6)
+            punto.setStyleSheet(f"background: {color}; border-radius: 3px;")
+            leyenda.addWidget(punto)
+            leyenda.addWidget(
+                texto(nombre, *win10.TIPOS["caption"], MEDIO))
+        leyenda.addStretch(1)
+        c.addSpacing(4)
+        c.addLayout(leyenda)
+        return card
+
+    def _celda(self, dia: int) -> QWidget:
+        # Sin cajas: el círculo es del número, no de la celda (Windows 10).
+        caja = QWidget()
+        _fondo_nombrado(caja, "celdaDia", "transparent")
+        v = QVBoxLayout(caja)
+        v.setContentsMargins(0, 8, 0, 8)
+        v.setSpacing(3)
+        numero = QLabel(str(dia))
+        numero.setFixedSize(34, 34)
+        numero.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        numero.setCursor(Qt.CursorShape.PointingHandCursor)
+        numero.mousePressEvent = lambda _e, d=dia: self._elegir_dia(d)
+        v.addWidget(numero, 0, Qt.AlignmentFlag.AlignHCenter)
+        punto = QLabel()
+        punto.setFixedSize(5, 5)
+        v.addWidget(punto, 0, Qt.AlignmentFlag.AlignHCenter)
+        self.celdas[dia] = numero
+        self.puntos[dia] = punto
+        return caja
+
+    def _estaciones(self) -> QFrame:
+        card = tarjeta(margenes=(14, 12, 14, 14), fondo=TILE)
+        card.setFixedWidth(272)
+        c = card.layout()
+        c.setSpacing(8)
+        c.addWidget(self._cabecera_seccion("ESTACIONES"))
+        colores = {"ok": OK, "marca": MAL, "sin": TENUE}
+        for nombre, codigo, estado in self.ESTACIONES:
+            f = QFrame()
+            f.setObjectName("filaEstacion")
+            f.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            f.setFixedHeight(win10.MEDIDAS["lista_dos_lineas"])
+            f.setStyleSheet(
+                "QFrame#filaEstacion { background: #ffffff; border: none; }"
+                "QFrame#filaEstacion:hover { background: #f0f6fc; }"
+            )
+            h = QHBoxLayout(f)
+            h.setContentsMargins(12, 0, 12, 0)
+            h.setSpacing(10)
+            punto = QLabel()
+            punto.setFixedSize(8, 8)
+            punto.setStyleSheet(
+                f"background: {colores[estado]}; border-radius: 4px;")
+            h.addWidget(punto, 0, Qt.AlignmentFlag.AlignVCenter)
+            col = QVBoxLayout()
+            col.setSpacing(1)
+            col.addWidget(texto(nombre, *win10.TIPOS["lista_titulo"], TEXTO))
+            col.addWidget(texto(codigo, *win10.TIPOS["lista_detalle"], MEDIO))
+            h.addLayout(col)
+            h.addStretch(1)
+            c.addWidget(f)
+        c.addStretch(1)
+        return card
+
+    def _panel_hallazgos(self) -> QFrame:
+        card = tarjeta(margenes=(14, 12, 14, 14), fondo=TILE)
+        c = card.layout()
+        c.setSpacing(8)
+        self.titulo_hallazgos = self._cabecera_seccion("HALLAZGOS DEL DÍA")
+        c.addWidget(self.titulo_hallazgos)
+        self.hallazgos = QWidget()
+        _fondo_nombrado(self.hallazgos, "hallazgosTransparente", "transparent")
+        self._cuerpo_hallazgos = QVBoxLayout(self.hallazgos)
+        self._cuerpo_hallazgos.setContentsMargins(0, 0, 0, 0)
+        self._cuerpo_hallazgos.setSpacing(4)
+        c.addWidget(self.hallazgos)
+        return card
+
+    # ------------------------------------------------------------ datos --
     def _estado_del_dia(self, dia: int) -> tuple[str, str]:
         """Estado de muestra por día: observado, con marcas o sin datos."""
         if dia > 26:
@@ -849,48 +1086,63 @@ class AuditoriaWin10(QWidget):
         return "con observación", OK
 
     def _hallazgos_del_dia(self, dia: int) -> list[tuple[str, str, str, str]]:
-        ok = self._estado_del_dia(dia)[0] != "con marcas"
-        base_ok = (OK, "coherente", True)
+        conforme = self._estado_del_dia(dia)[0] != "con marcas"
         lista = [
-            ("Presión estación", "1017,5 hPa", "coherente con el grupo 4PPPP", ok),
-            ("Temperatura seca", "31,8 °C", "duplicada en 1snTTT", ok),
-            ("Visibilidad", "9999", "sin tiempo presente asociado", not ok),
-            ("Nubosidad media", "7/8", "menor a la del grupo N", not ok),
+            ("Presión estación", "1017,5 hPa", "coherente con el grupo 4PPPP", conforme),
+            ("Temperatura seca", "31,8 °C", "duplicada en 1snTTT", conforme),
+            ("Visibilidad", "9999", "sin tiempo presente asociado", not conforme),
+            ("Nubosidad media", "7/8", "menor a la del grupo N", not conforme),
         ]
-        salida = []
-        for campo, valor, nota, bien in lista:
-            color = OK if bien else MAL
-            salida.append((campo, valor, nota, color))
-        return salida
+        return [(campo, valor, nota, OK if bien else MAL)
+                for campo, valor, nota, bien in lista]
 
+    # ---------------------------------------------------------- acciones --
     def _elegir_dia(self, dia: int) -> None:
-        self.dia = dia
-        for d, celda in self.celdas.items():
-            marcado = d in (7, 11, 19)
-            if d == self.dia:
-                estilo = f"background: {ACENTO}; color: #ffffff;"
-            elif marcado:
-                estilo = f"background: {MAL_SUAVE}; color: {MAL};"
-            elif d > 26:
-                estilo = f"background: {FONDO}; color: {TENUE};"
+        self.dia = min(30, max(1, dia))
+        for d, numero in self.celdas.items():
+            _, color_estado = self._estado_del_dia(d)
+            self.puntos[d].setStyleSheet(
+                f"background: {color_estado}; border-radius: 2px;")
+            elegido = d == self.dia
+            fuera = d > 26
+            if elegido and d == self.HOY:
+                # Hoy y elegido a la vez: relleno del acento con anillo blanco
+                # adentro, para que se lean las dos cosas.
+                numero.setStyleSheet(
+                    f"QLabel {{ background: {A_AUDIT['base']}; color: #ffffff;"
+                    " border: 2px solid #ffffff; border-radius: 17px;"
+                    " font-size: 15px; font-weight: 600; }"
+                )
+            elif elegido:
+                numero.setStyleSheet(
+                    f"QLabel {{ background: {A_AUDIT['base']}; color: #ffffff;"
+                    " border: none; border-radius: 17px;"
+                    " font-size: 15px; font-weight: 600; }"
+                )
+            elif d == self.HOY:
+                numero.setStyleSheet(
+                    "QLabel { background: transparent; color: #000000;"
+                    f" border: 2px solid {A_AUDIT['base']}; border-radius: 17px;"
+                    " font-size: 15px; font-weight: 600; }"
+                )
             else:
-                estilo = f"background: {SUPERFICIE}; color: {TEXTO};"
-            celda.setStyleSheet(
-                f"QLabel {{ {estilo} font-size: 13px;"
-                f" border: 1px solid #ababab; }}"
-            )
-        self.titulo_dia.setText(f"{self.dia} de septiembre — 12Z")
+                color = "#767676" if fuera else "#000000"
+                numero.setStyleSheet(
+                    f"QLabel {{ background: transparent; color: {color};"
+                    " border: none; border-radius: 17px; font-size: 15px;"
+                    " font-weight: 300; }"
+                    "QLabel:hover { background: #e6e6e6; }"
+                )
+        self.titulo_hallazgos.setText(f"HALLAZGOS DEL DÍA {self.dia}")
         while self._cuerpo_hallazgos.count():
             item = self._cuerpo_hallazgos.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
         for campo, valor, nota, color in self._hallazgos_del_dia(self.dia):
-            self._cuerpo_hallazgos.addWidget(
-                fila_item(campo, nota, valor, color))
+            self._cuerpo_hallazgos.addWidget(fila_item(campo, nota, valor, color))
 
     def _cambiar_dia(self, delta: int) -> None:
-        nuevo = min(30, max(1, self.dia + delta))
-        self._elegir_dia(nuevo)
+        self._elegir_dia(self.dia + delta)
 
 
 # --------------------------------------------------------- 05 Transformar --
@@ -900,18 +1152,19 @@ class TransformarWin10(QWidget):
         super().__init__(parent)
         pagina, col = _base("Transformar")
         col.addWidget(cabecera("Transformar", "De planillas Excel a SYNOP",
-                               [("Analizar", True)], "#ca5010"))
+                               [("Analizar", True)], A_TRANSFORM))
         cuerpo = QWidget()
-        cuerpo.setStyleSheet(f"background: {FONDO};")
+        _fondo_nombrado(cuerpo, "cuerpoModulo")
         cv = QVBoxLayout(cuerpo)
         cv.setContentsMargins(24, 20, 24, 20)
         cv.setSpacing(20)
 
         zona = QFrame()
         zona.setFixedHeight(140)
+        zona.setObjectName("zonaArrastre")
         zona.setStyleSheet(
-            f"QFrame {{ background: {SUPERFICIE};"
-            f" border: 1px dashed {BORDE}; border-radius: 0; }}"
+            "QFrame#zonaArrastre {"
+            f" background: {TILE}; border: 1px dashed {BORDE_CAMPO}; }}"
         )
         z = QVBoxLayout(zona)
         z.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -920,27 +1173,28 @@ class TransformarWin10(QWidget):
                     alignment=Qt.AlignmentFlag.AlignCenter)
         z.addWidget(texto("Se detecta estación y período desde los archivos",
                           12, 400, TENUE), alignment=Qt.AlignmentFlag.AlignCenter)
-        elegir = boton("Elegir carpeta", True, "#ca5010")
+        elegir = boton("Elegir carpeta", True, A_TRANSFORM)
         z.addWidget(elegir, alignment=Qt.AlignmentFlag.AlignCenter)
         cv.addWidget(zona)
 
         cv.addWidget(etiqueta_seccion("Resultado del análisis", "3 libros"))
-        lista = tarjeta()
+        lista, lista_c = lista_suelta()
         for archivo, detalle, resumen, color in (
                 ("INDOMET_Estacion_Central_Jun-2025.xlsx", "Central · Junio 2025",
                  "30 días · 17 series", OK),
                 ("ONOM_Estacion_Central_ago-2025.xlsx", "Central · Agosto 2025",
                  "31 días · 17 series", OK),
                 ("INDOMET_sep-2026_3_estaciones.xlsx",
-                 "3 estaciones · Septiembre 2026", "87 días · 17 series", "#ca5010")):
-            lista.layout().addWidget(fila_item(archivo, detalle, resumen, color))
+                 "3 estaciones · Septiembre 2026", "87 días · 17 series", AVISO)):
+            lista_c.addWidget(fila_item(archivo, detalle, resumen, color))
         cv.addWidget(lista)
 
         cv.addWidget(etiqueta_seccion("Registro"))
         consola = QFrame()
+        consola.setObjectName("consola")
         consola.setStyleSheet(
-            f"QFrame {{ background: #fafafa; border: 1px solid #ababab;"
-            " border-radius: 0; }"
+            "QFrame#consola {"
+            f" background: {TILE}; border: 1px solid {BORDE}; }}"
         )
         c = QVBoxLayout(consola)
         c.setContentsMargins(12, 10, 12, 10)
@@ -950,7 +1204,7 @@ class TransformarWin10(QWidget):
                 ("› decodificar grupos: 1.884 filas", TENUE),
                 ("› validar períodos: la carpeta manda", OK),
                 ("› escribir JSON: 3.215 documentos", TENUE),
-                ("› listo: 12 s", "#ca5010")):
+                ("› listo: 12 s", OK)):
             lbl = QLabel(linea)
             lbl.setStyleSheet(
                 f"font-family: 'Cascadia Mono', 'DejaVu Sans Mono', monospace;"
@@ -973,9 +1227,9 @@ class ConfiguracionWin10(QWidget):
         super().__init__(parent)
         pagina, col = _base("Configuración")
         col.addWidget(cabecera("Configuración", "Preferencias y rutas de datos",
-                               [("Guardar", True)], "#038387"))
+                               [("Guardar", True)], A_SINOP))  # Guardar: azul (pedido del dueño)
         cuerpo = QWidget()
-        cuerpo.setStyleSheet(f"background: {FONDO};")
+        _fondo_nombrado(cuerpo, "cuerpoModulo")
         cv = QHBoxLayout(cuerpo)
         cv.setContentsMargins(24, 20, 24, 20)
         cv.setSpacing(24)
@@ -994,7 +1248,7 @@ class ConfiguracionWin10(QWidget):
                 f" font-weight: {'600' if activo else '400'};"
                 f" color: {TEXTO if activo else MEDIO};"
                 f" background: {'#ededed' if activo else 'transparent'}; }}"
-                "QPushButton:hover {{ background: #f3f3f3; }}"
+                "QPushButton:hover { background: #f3f3f3; }"
             )
             sub.addWidget(b)
         sub.addStretch(1)
@@ -1010,28 +1264,33 @@ class ConfiguracionWin10(QWidget):
                            ("Sobrescribir al reconvertir", "Reemplaza los JSON", True),
                            ("Mantener respaldo", "Copia antes de escribir", True)]),
                 ("Usuarios", [("Sesión activa", "admin@arca.rd — auditor", None)])):
-            der.addWidget(texto(seccion, 16, 600))
-            caja = tarjeta()
+            der.addWidget(texto(seccion, *win10.TIPOS["subtitulo"], TEXTO))
+            caja, caja_l = lista_suelta()
             for rotulo, detalle, estado in filas:
                 f = QFrame()
-                f.setFixedHeight(60)
+                f.setObjectName("filaAjuste")
+                f.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+                f.setFixedHeight(win10.MEDIDAS["lista_dos_lineas"])
                 f.setStyleSheet(
-                    f"QFrame {{ background: {SUPERFICIE};"
-                    f" border-bottom: 1px solid {BORDE}; }}"
+                    f"QFrame#filaAjuste {{ background: {SUPERFICIE};"
+                    " border: none; }"
+                    f"QFrame#filaAjuste:hover {{ background: {SELECCION}; }}"
                 )
                 h = QHBoxLayout(f)
-                h.setContentsMargins(16, 0, 16, 0)
+                h.setContentsMargins(15, 0, 15, 0)
                 c = QVBoxLayout()
                 c.setSpacing(1)
-                c.addWidget(texto(rotulo, 15, 600))
-                c.addWidget(texto(detalle, 12, 400, TENUE))
+                c.addWidget(texto(rotulo, *win10.TIPOS["lista_titulo"], TEXTO))
+                c.addWidget(texto(detalle, *win10.TIPOS["lista_detalle"], TENUE))
                 h.addLayout(c)
                 h.addStretch(1)
                 if estado is True:
                     h.addWidget(Toggle(True))
                 elif estado == "campo":
-                    h.addWidget(texto("Editar", 13, 600, ACENTO))
-                caja.layout().addWidget(f)
+                    enlace = texto("Editar", *win10.TIPOS["base"], ACENTO)
+                    enlace.setObjectName("hipervinculo")
+                    h.addWidget(enlace)
+                caja_l.addWidget(f)
             der.addWidget(caja)
         der.addStretch(1)
         cv.addLayout(der, 1)
@@ -1042,18 +1301,22 @@ class ConfiguracionWin10(QWidget):
 
 
 class Toggle(QWidget):
-    """Interruptor de Windows 10 dibujado con QPainter.
+    """Interruptor del kit: 42×21, pastilla completa, bola blanca.
 
-    QCheckBox::indicator no pinta la bola: era una pastilla pelada. La pista
-    azul/gris y la bola blanca salen del kit.
+    QCheckBox::indicator no pinta la bola, así que se dibuja con QPainter.
+    Encendido: pista en el acento. Apagado: fondo blanco y borde negro de 2 px
+    (medido del kit), con la bola a la izquierda.
     """
+
+    ANCHO = win10.MEDIDAS["toggle_ancho"]
+    ALTO = win10.MEDIDAS["toggle_alto"]
 
     def __init__(self, on: bool = False, color: str = ACENTO,
                  parent=None) -> None:
         super().__init__(parent)
         self.on = on
         self.color = color
-        self.setFixedSize(40, 20)
+        self.setFixedSize(self.ANCHO, self.ALTO)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def mousePressEvent(self, _e) -> None:  # noqa: N802 - API de Qt
@@ -1063,11 +1326,26 @@ class Toggle(QWidget):
     def paintEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
         pintor = QPainter(self)
         pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
-        pintor.setPen(Qt.PenStyle.NoPen)
-        pintor.setBrush(QColor(self.color if self.on else "#8a8886"))
-        pintor.drawRoundedRect(0, 0, 40, 20, 10, 10)
-        pintor.setBrush(QColor("#ffffff"))
-        pintor.drawEllipse(22 if self.on else 2, 2, 16, 16)
+        ancho, alto = self.ANCHO, self.ALTO
+        radio = alto / 2
+        bola = alto - 7
+        if self.on:
+            pintor.setPen(Qt.PenStyle.NoPen)
+            pintor.setBrush(QColor(self.color))
+            pintor.drawRoundedRect(0, 0, ancho, alto, radio, radio)
+            pintor.setBrush(QColor("#ffffff"))
+            pintor.drawEllipse(ancho - bola - 4, 3.5, bola, bola)
+        else:
+            pintor.setBrush(QColor("#ffffff"))
+            pintor.setPen(QColor("#000000"))
+            pintor.setRenderHint(QPainter.RenderHint.Antialiasing)
+            pluma = pintor.pen()
+            pluma.setWidthF(2.0)
+            pintor.setPen(pluma)
+            pintor.drawRoundedRect(1, 1, ancho - 2, alto - 2, radio - 1, radio - 1)
+            pintor.setPen(Qt.PenStyle.NoPen)
+            pintor.setBrush(QColor("#000000"))
+            pintor.drawEllipse(4, 4, bola, bola)
         pintor.end()
 
 

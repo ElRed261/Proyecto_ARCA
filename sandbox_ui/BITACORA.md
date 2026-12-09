@@ -5,19 +5,21 @@ intentos fallidos y para saber qué se aprobó y qué se descartó.
 
 ## Regla de trabajo
 
-**Construir → capturar → mirar la imagen → corregir → recién entonces mostrar.**
-Declarar «listo» sin haber visto la captura produjo dos entregas malas (PDF con
-letras cortadas y un Resumen que seguía siendo una caja dentro de otra).
+La regla vive en la skill: `.agents/skills/oms-linea-grafica/SKILL.md`
+(«Procedimiento obligatorio»). Acá sólo queda el registro.
 
-## Línea visual
+## Línea visual (historial, no contrato)
+
+El contrato vigente es **sólo** `.agents/skills/oms-linea-grafica/SKILL.md`.
+Esta tabla es memoria de lo que se probó y se descartó.
 
 | Intento | Enfoque | Veredicto del dueño |
 |---|---|---|
 | v2 | Tarjetas sin borde, aire grande | ✗ «se sigue viendo web» |
 | v3 | Densidad técnica, radios chicos, barra de menú | ✗ «tosco» |
-| **v4** | **Adwaita: radios 12, filas altas, hairlines, header bar** | **✓ aprobado** |
-
-Contrato con los números y las seis reglas duras: `sandbox_ui/ADWAITA.md`.
+| v4 | Adwaita: radios 12, filas altas, hairlines, header bar | ✓ aprobado en su momento |
+| **v5** | **Kit Windows 10 medido: radio 0, Light 300, Nav Pane 330** | **vigente** |
+| v6 | Acento por módulo de la paleta real de Windows 10, banda de encabezado en la grilla, botón de segmento | vigente |
 
 ## El espejo
 
@@ -29,7 +31,10 @@ la base en `/tmp`. No son maquetas: el diseño no puede mentir.
 - Header bar con el título centrado; **sin botones de adorno** (se quitaron
   `Nuevo`, `Abrir`, `Buscar`, `Menú`).
 - Barra de estado al pie.
-- Selector de capa: `OMS_SANDBOX_VERSION=4|3|2|0`.
+- Selector de capa: `OMS_SANDBOX_VERSION=5|4|3|2|0`.
+  - **5 (por defecto)** — kit Windows 10 medido: `theme_v5.py` sobre los tokens
+    de `sandbox_ui/win10.py`. Es la dirección vigente desde `odd/tasks/sandbox-win10.md`.
+  - 4 — Adwaita. Se conserva sólo para comparar; ya no representa la línea visual.
 
 ## Historial de decisiones
 
