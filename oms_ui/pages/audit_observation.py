@@ -199,49 +199,49 @@ def _qss(plantilla: str) -> str:
 _PAGE_QSS = """
 QWidget#auditPage { background-color: $panel_alt; }
 QFrame#auditCard { background: $superficie; border: 1px solid $borde;
-    border-radius: 14px; }
-QLabel#sectionTitle { color: $texto; font-size: 16px; font-weight: 800; }
-QLabel#sectionHint { color: $tenue; font-size: 10px; font-weight: 700;
+    border-radius: 0; }
+QLabel#sectionTitle { color: $texto; font-size: 16px; font-weight: 600; }
+QLabel#sectionHint { color: $tenue; font-size: 10px; font-weight: 600;
     }
-QLabel#fieldLabel { color: $suave; font-size: 11px; font-weight: 700;
+QLabel#fieldLabel { color: $suave; font-size: 11px; font-weight: 600;
     background: transparent; }
-QLabel#title { color: $texto_alt; font-size: 21px; font-weight: 900; }
-QLabel#pillOrange { background: $naranja; color: $superficie; font-weight: 800;
-    font-size: 11px; border-radius: 6px; padding: 4px 9px; }
-QLabel#pillSlate { background: $borde; color: $texto; font-weight: 700;
-    font-size: 11px; border-radius: 6px; padding: 4px 9px; }
+QLabel#title { color: $texto_alt; font-size: 21px; font-weight: 600; }
+QLabel#pillOrange { background: $naranja; color: $superficie; font-weight: 600;
+    font-size: 11px; border-radius: 0; padding: 4px 9px; }
+QLabel#pillSlate { background: $borde; color: $texto; font-weight: 600;
+    font-size: 11px; border-radius: 0; padding: 4px 9px; }
 QLineEdit[state="plain"] { background: $superficie; border: 1px solid $borde;
-    border-radius: 8px; padding: 6px 8px; color: $texto; }
+    border-radius: 0; padding: 6px 8px; color: $texto; }
 QLineEdit[state="mark"] { background: $error_suave; border: 2px solid $error;
-    border-radius: 8px; padding: 5px 7px; color: $error_fuerte; font-weight: 800; }
+    border-radius: 0; padding: 5px 7px; color: $error_fuerte; font-weight: 600; }
 QLineEdit[state="fixed"] { background: $ok_fondo; border: 2px solid $ok;
-    border-radius: 8px; padding: 5px 7px; color: $ok_texto; font-weight: 700; }
+    border-radius: 0; padding: 5px 7px; color: $ok_texto; font-weight: 600; }
 QPushButton#hourActive { background: $acento_suave; color: $acento_texto; border: 1px solid $acento;
-    border-radius: 8px; padding: 7px 10px; font-weight: 800; }
+    border-radius: 0; padding: 7px 10px; font-weight: 600; }
 QPushButton#hourIdle { background: $superficie; color: $texto; border: 1px solid $borde;
-    border-radius: 8px; padding: 7px 10px; font-weight: 600; }
+    border-radius: 0; padding: 7px 10px; font-weight: 600; }
 QPushButton#hourIdle:hover { background: $naranja_fondo; color: $naranja_fuerte; }
 QPushButton#hourEmpty { background: $panel_alt; color: $borde_input; border: none;
-    border-radius: 10px; padding: 9px 14px; font-weight: 700; }
+    border-radius: 0; padding: 9px 14px; font-weight: 600; }
 QPushButton#cliButton { background: $panel; color: $suave;
-    border: 1px solid $borde; border-radius: 8px; padding: 5px 10px;
-    font-weight: 700; font-size: 11px; }
+    border: 1px solid $borde; border-radius: 0; padding: 5px 10px;
+    font-weight: 600; font-size: 11px; }
 QPushButton#cliButton:hover { background: $acento_fondo; color: $acento_hover;
     border-color: $acento; }
 QPushButton#pendingButton { background: $naranja_fuerte; color: $sobre_acento; border: none;
-    border-radius: 8px; padding: 9px 16px; font-weight: 800; }
+    border-radius: 0; padding: 9px 16px; font-weight: 600; }
 QPushButton#pendingButton:hover { background: $naranja; }
 QPushButton#saveButton { background: $superficie; color: $texto; border: 1px solid $borde_input;
-    border-radius: 10px; padding: 9px 16px; font-weight: 700; }
+    border-radius: 0; padding: 9px 16px; font-weight: 600; }
 QPushButton#saveButton:hover { border-color: $acento; color: $acento_texto; }
 QPushButton#ghost { background: $superficie; color: $texto;
-    border: 1px solid $borde_input; border-radius: 9px; padding: 6px 12px; }
+    border: 1px solid $borde_input; border-radius: 0; padding: 6px 12px; }
 /* El viewport del scroll hereda el negro de la paleta por defecto: sin esto
    la tarjeta de marcas aparece como un rectángulo negro en tema oscuro. */
 QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }
 QPushButton#backButton { background: $superficie; color: $naranja;
-    border: 1px solid $naranja_debil; border-radius: 20px; padding: 6px 14px;
-    font-weight: 700; }
+    border: 1px solid $naranja_debil; border-radius: 0; padding: 6px 14px;
+    font-weight: 600; }
 """
 
 
@@ -324,7 +324,7 @@ class MarkDialog(QDialog):
         header_box.setContentsMargins(14, 10, 14, 10)
         self.title_label = QLabel("")
         self.title_label.setStyleSheet(_qss(
-            "color: $superficie; font-size: 16px; font-weight: 800;"
+            "color: $superficie; font-size: 16px; font-weight: 600;"
         ))
         header_box.addWidget(self.title_label)
         outer.addWidget(header)
@@ -334,7 +334,7 @@ class MarkDialog(QDialog):
         form.setContentsMargins(14, 12, 14, 12)
         self.current_label = QLabel("")
         self.current_label.setStyleSheet(_qss(
-            "background: $panel_alt; border: 1px solid $borde; border-radius: 8px;"
+            "background: $panel_alt; border: 1px solid $borde; border-radius: 0;"
             "padding: 6px 8px; color: $texto;"
         ))
         form.addRow("Valor actual", self.current_label)
@@ -351,19 +351,19 @@ class MarkDialog(QDialog):
         self.save_button = QPushButton("Marcar")
         self.toggle_activo = False
         self.save_button.setStyleSheet(_qss(
-            "background: $naranja_fuerte; color: $sobre_acento; border-radius: 8px;"
-            "padding: 8px 14px; font-weight: 800;"
+            "background: $naranja_fuerte; color: $sobre_acento; border-radius: 0;"
+            "padding: 8px 14px; font-weight: 600;"
         ))
         self.correction_button = QPushButton("Aplicar Corrección")
         self.correction_button.setStyleSheet(_qss(
             f"background: $ok_fondo; color: {EMERALD}; border: 1px solid $ok_borde;"
-            "border-radius: 8px; padding: 8px 14px; font-weight: 700;"
+            "border-radius: 0; padding: 8px 14px; font-weight: 600;"
         ))
         self.remove_button = QPushButton("Quitar Marca")
         self.remove_button.hide()  # el ON/OFF lo reemplaza
         self.remove_button.setStyleSheet(_qss(
             "background: $error_suave; color: $error_fuerte; border: 1px solid $error_suave;"
-            "border-radius: 8px; padding: 8px 14px; font-weight: 700;"
+            "border-radius: 0; padding: 8px 14px; font-weight: 600;"
         ))
         buttons.addWidget(self.save_button)
         buttons.addWidget(self.correction_button)
@@ -386,13 +386,13 @@ class CorrectionDialog(QDialog):
         header_box.setContentsMargins(14, 10, 14, 10)
         pill = QLabel("CORRECCIÓN OVERLAY")
         pill.setStyleSheet(_qss(
-            "background: $superficie; color: $ok_texto; border-radius: 4px;"
-            "padding: 1px 6px; font-size: 9px; font-weight: 800;"
+            "background: $superficie; color: $ok_texto; border-radius: 0;"
+            "padding: 1px 6px; font-size: 9px; font-weight: 600;"
         ))
         header_box.addWidget(pill, 0, Qt.AlignmentFlag.AlignLeft)
         self.title_label = QLabel("")
         self.title_label.setStyleSheet(_qss(
-            "color: $superficie; font-size: 16px; font-weight: 800;"
+            "color: $superficie; font-size: 16px; font-weight: 600;"
         ))
         header_box.addWidget(self.title_label)
         outer.addWidget(header)
@@ -402,7 +402,7 @@ class CorrectionDialog(QDialog):
         form.setContentsMargins(14, 12, 14, 12)
         self.original_label = QLabel("")
         self.original_label.setStyleSheet(_qss(
-            "background: $panel_alt; border: 1px solid $borde; border-radius: 8px;"
+            "background: $panel_alt; border: 1px solid $borde; border-radius: 0;"
             "padding: 6px 8px; color: $texto;"
         ))
         form.addRow("Valor original", self.original_label)
@@ -604,7 +604,7 @@ class AuditObservationPage(QWidget):
         self.observer_banner.setWordWrap(True)
         self.observer_banner.setStyleSheet(_qss(
             "background: $error_suave; color: $error_fuerte; border: 1px solid $error_suave;"
-            "border-radius: 12px; padding: 10px 14px; font-size: 12px;"
+            "border-radius: 0; padding: 10px 14px; font-size: 12px;"
         ))
         self.observer_banner.setVisible(False)
         layout.addWidget(self.observer_banner)
@@ -625,7 +625,7 @@ class AuditObservationPage(QWidget):
             dot = QLabel()
             dot.setFixedSize(7, 7)
             dot.setStyleSheet(_qss(
-                "background: transparent; border: 1px solid $borde; border-radius: 3px;"
+                "background: transparent; border: 1px solid $borde; border-radius: 0;"
             ))
             button = QPushButton(hora)
             button.setObjectName("hourIdle")
@@ -647,10 +647,10 @@ class AuditObservationPage(QWidget):
             mini.setSpacing(4)
             punto = QLabel()
             punto.setFixedSize(7, 7)
-            punto.setStyleSheet(_qss(f"background: {estado}; border-radius: 3px;"))
+            punto.setStyleSheet(_qss(f"background: {estado}; border-radius: 0;"))
             texto = QLabel(etiqueta)
             texto.setStyleSheet(_qss(
-                "color: $suave_alt; font-size: 10px; font-weight: 700;"
+                "color: $suave_alt; font-size: 10px; font-weight: 600;"
                 "background: transparent;"
             ))
             mini.addWidget(punto)
@@ -776,14 +776,14 @@ class AuditObservationPage(QWidget):
         observador.setObjectName("observerName")
         observador.setStyleSheet(_qss(
             "QLineEdit#observerName { background: $panel; border: none;"
-            " border-radius: 3px; padding: 4px 6px; color: $texto;"
-            " font-size: 12px; font-weight: 800; }"
+            " border-radius: 0; padding: 4px 6px; color: $texto;"
+            " font-size: 12px; font-weight: 600; }"
         ))
         column.addWidget(observador_holder)
         for section_title, rows in SYNOP_SECTIONS:
             caption = QLabel(section_title)
             caption.setStyleSheet(_qss(
-                "color: $naranja_fuerte; font-size: 10px; font-weight: 800;"
+                "color: $naranja_fuerte; font-size: 10px; font-weight: 600;"
                 "padding-top: 4px; background: transparent;"
             ))
             column.addWidget(caption)
@@ -814,12 +814,12 @@ class AuditObservationPage(QWidget):
             renglon.setSpacing(6)
             etiqueta = QLabel(texto)
             etiqueta.setStyleSheet(_qss(
-                "color: $texto; font-size: 11px; font-weight: 700;"
+                "color: $texto; font-size: 11px; font-weight: 600;"
                 "background: transparent;"
             ))
             valor.setStyleSheet(_qss(
-                f"background: {fondo}; color: {tinta}; border-radius: 8px;"
-                "padding: 1px 9px; font-size: 11px; font-weight: 800;"
+                f"background: {fondo}; color: {tinta}; border-radius: 0;"
+                "padding: 1px 9px; font-size: 11px; font-weight: 600;"
             ))
             renglon.addWidget(etiqueta, 1)
             renglon.addWidget(valor)
@@ -976,7 +976,7 @@ class AuditObservationPage(QWidget):
                 color = "$ok"
             else:
                 color = "transparent"
-            dot.setStyleSheet(_qss(f"background: {color}; border-radius: 3px;"))
+            dot.setStyleSheet(_qss(f"background: {color}; border-radius: 0;"))
 
     def _refresh_observer_alert(self) -> None:
         view = self._hour_view()
@@ -994,7 +994,7 @@ class AuditObservationPage(QWidget):
         if celda is not None:
             celda.setText(observer or "")
         self.observer_label.setStyleSheet(_qss(
-            "color: $error_fuerte; font-size: 11px; font-weight: 800;"
+            "color: $error_fuerte; font-size: 11px; font-weight: 600;"
             if missing
             else "color: $suave_alt; font-size: 11px; font-weight: 600;"
         ))
@@ -1062,7 +1062,7 @@ class AuditObservationPage(QWidget):
     def _mark_block(self, mark: dict) -> QFrame:
         block = QFrame()
         block.setStyleSheet(_qss(
-            "background: $panel_alt; border: 1px solid $borde; border-radius: 10px;"
+            "background: $panel_alt; border: 1px solid $borde; border-radius: 0;"
         ))
         column = QVBoxLayout(block)
         column.setContentsMargins(10, 8, 10, 8)
@@ -1072,12 +1072,12 @@ class AuditObservationPage(QWidget):
             f"{mark['hora']} - {FIELD_LABELS.get(mark['campo'], mark['campo'])}"
         )
         title.setStyleSheet(_qss(
-            f"color: {ORANGE_DARK}; font-size: 11px; font-weight: 800;"
+            f"color: {ORANGE_DARK}; font-size: 11px; font-weight: 600;"
         ))
         pill = QLabel(mark["tipo_error"])
         pill.setStyleSheet(_qss(
-            "background: $error_suave; color: $error_fuerte; border-radius: 4px;"
-            "padding: 1px 5px; font-size: 9px; font-weight: 700;"
+            "background: $error_suave; color: $error_fuerte; border-radius: 0;"
+            "padding: 1px 5px; font-size: 9px; font-weight: 600;"
         ))
         head.addWidget(title, 1)
         head.addWidget(pill)
@@ -1105,7 +1105,7 @@ class AuditObservationPage(QWidget):
         if corr is not None:
             corrected = QLabel(f"Corregido: {corr['valor_corregido']}")
             corrected.setStyleSheet(_qss(
-                f"color: {EMERALD}; font-size: 10px; font-weight: 700;"
+                f"color: {EMERALD}; font-size: 10px; font-weight: 600;"
             ))
             column.addWidget(corrected)
         self.mark_blocks.append(block)

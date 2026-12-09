@@ -67,7 +67,7 @@ class LoginScreen(QWidget):
         card.setObjectName("loginCard")
         card.setFixedWidth(400)
         card.setStyleSheet(_qss(
-            "#loginCard { background-color: $superficie; border-radius: 12px; }"
+            "#loginCard { background-color: $superficie; border-radius: 0; }"
         ))
         layout = QVBoxLayout(card)
         layout.setContentsMargins(32, 28, 32, 28)
@@ -76,7 +76,7 @@ class LoginScreen(QWidget):
         lockup = QLabel("Neo Arca")
         lockup.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lockup.setStyleSheet(_qss(
-            "font-size: 24px; font-weight: 800; color: $texto_alt; background: transparent;"
+            "font-size: 24px; font-weight: 600; color: $texto_alt; background: transparent;"
         ))
         layout.addWidget(lockup)
 

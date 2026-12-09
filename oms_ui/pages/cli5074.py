@@ -93,11 +93,11 @@ _FENO_GROUPS: tuple[tuple[str, str, str, tuple[tuple[str, str], ...]], ...] = (
 #: owner round 12: unit sub-headers (mm)/(°C) speak the module's red.
 _UNIT_RED_QSS = (
     "background-color: $error_fuerte; color: $sobre_acento; font-weight: 600;"
-    "font-size: 10px; padding: 4px 2px; border-radius: 3px;"
+    "font-size: 10px; padding: 4px 2px; border-radius: 0;"
 )
 _SECTION_QSS = (
     "QFrame { background-color: $superficie; border: 1px solid $borde;"
-    "border-radius: 10px; }"
+    "border-radius: 0; }"
 )
 #: owner round 10: the station/fecha card carries NO module color — the
 #: 4074's clean line (only the group headers speak the identity).
@@ -107,23 +107,23 @@ _LABEL_QSS = (
 #: Encabezado de grupo: fondo tintado de la identidad del módulo y letra
 #: oscura, para que se lea en los dos temas (forma del mockup).
 _HEADER_QSS = (
-    "background-color: {color}; color: {text}; font-weight: 800;"
-    "font-size: 11px; padding: 6px 4px; border-radius: 3px;"
+    "background-color: {color}; color: {text}; font-weight: 600;"
+    "font-size: 11px; padding: 6px 4px; border-radius: 0;"
 )
 _DEFAULT = {"color": "$error_suave", "text": "$error_fuerte"}
 #: Sub-encabezado: texto gris, sin relleno.
 _SUB_HEADER_QSS = (
-    "background-color: transparent; border: none; border-radius: 0px;"
-    "color: $texto; font-weight: 700; font-size: 10px; padding: 2px;"
+    "background-color: transparent; border: none; border-radius: 0;"
+    "color: $texto; font-weight: 600; font-size: 10px; padding: 2px;"
 )
 _INPUT_QSS = (
     "QLineEdit { background-color: $superficie; border: 1px solid $borde;"
-    "border-radius: 3px; color: $texto; font-size: 12px; padding: 3px 6px; }"
+    "border-radius: 0; color: $texto; font-size: 12px; padding: 3px 6px; }"
     "QLineEdit:focus { border-color: $error_fuerte; background-color: $error_suave; }"
 )
 _TEXT_QSS = (
     "QPlainTextEdit { background-color: $superficie; border: 1px solid $borde;"
-    "color: $suave; font-size: 12px; border-radius: 6px; }"
+    "color: $suave; font-size: 12px; border-radius: 0; }"
 )
 
 
@@ -206,7 +206,7 @@ class Cli5074View(QWidget):
         back_btn.setToolTip("Volver a la última hora de observación")
         back_btn.setStyleSheet(_qss(
             "QPushButton { background-color: $superficie; border: 1px solid $borde;"
-            "border-radius: 20px; }"
+            "border-radius: 0; }"
             "QPushButton:hover { background-color: $error_suave; }"
         ))
         back_btn.clicked.connect(self.back_requested.emit)
@@ -215,7 +215,7 @@ class Cli5074View(QWidget):
         title = QLabel(self.TITLE)
         title.setObjectName("cliTitle")
         title.setStyleSheet(_qss(
-            "QLabel#cliTitle { font-size: 18px; font-weight: 800;"
+            "QLabel#cliTitle { font-size: 18px; font-weight: 600;"
             "color: $texto_alt; background: transparent; }"
         ))
         title.setWordWrap(False)
@@ -264,7 +264,7 @@ class Cli5074View(QWidget):
         if title_text:
             title = QLabel(title_text)
             title.setStyleSheet(_qss(
-                "font-weight: 800; font-size: 12px; color: $texto_alt;"
+                "font-weight: 600; font-size: 12px; color: $texto_alt;"
                 "background: transparent;"
             ))
             card_layout.addWidget(title)
@@ -280,7 +280,7 @@ class Cli5074View(QWidget):
         def meta_label(text: str) -> QLabel:
             label = QLabel(text)
             label.setStyleSheet(_qss(
-                "color: $suave; font-weight: 700; font-size: 11px;"
+                "color: $suave; font-weight: 600; font-size: 11px;"
                 "background: transparent;"
             ))
             return label
@@ -294,7 +294,7 @@ class Cli5074View(QWidget):
         self.station_combo.setEnabled(False)  # locked like the oracle route
         self.station_combo.setStyleSheet(_qss(
             "QComboBox { background-color: $panel_alt; border: 1px solid $borde_input;"
-            "border-radius: 3px; padding: 4px 8px; color: $suave; height: 26px; }"
+            "border-radius: 0; padding: 4px 8px; color: $suave; height: 26px; }"
         ))
 
         self.latitud_edit = self._ro_meta_field()
@@ -334,7 +334,7 @@ class Cli5074View(QWidget):
         campo.setReadOnly(True)
         campo.setStyleSheet(_qss(
             "QLineEdit { background: transparent; border: none;"
-            " border-bottom: 1px solid $borde; border-radius: 0px;"
+            " border-bottom: 1px solid $borde; border-radius: 0;"
             " padding: 2px 4px; color: $texto; font-size: 12px; }"
         ))
         campo.setMinimumHeight(26)
@@ -418,7 +418,7 @@ class Cli5074View(QWidget):
         _card, layout = self._section_card(bottom_right, None)
         label = QLabel("INICIALES OBS.")
         label.setStyleSheet(_qss(
-            "font-weight: 800; font-size: 12px; color: $texto_alt;"
+            "font-weight: 600; font-size: 12px; color: $texto_alt;"
             "background: transparent;"
         ))
         layout.addWidget(label)
@@ -442,7 +442,7 @@ class Cli5074View(QWidget):
         left = QVBoxLayout()
         left_title = QLabel("OBSERVACIONES Y DETALLES DEL FENÓMENO")
         left_title.setStyleSheet(_qss(
-            "font-weight: 800; font-size: 12px; color: $texto_alt;"
+            "font-weight: 600; font-size: 12px; color: $texto_alt;"
             "background: transparent;"
         ))
         left.addWidget(left_title)
@@ -489,7 +489,7 @@ class Cli5074View(QWidget):
 
     def _build_tabs(self, top: QHBoxLayout) -> None:
         tabs_box = QWidget()
-        tabs_box.setStyleSheet(_qss("background-color: $panel; border-radius: 8px;"))
+        tabs_box.setStyleSheet(_qss("background-color: $panel; border-radius: 0;"))
         tabs_row = QHBoxLayout(tabs_box)
         tabs_row.setContentsMargins(4, 4, 4, 4)
         tabs_row.setSpacing(4)
@@ -501,8 +501,8 @@ class Cli5074View(QWidget):
             tab.setProperty("mod", module_key)
             tab.setStyleSheet(_qss(
                 "QPushButton { border: 1px solid transparent;"
-                " border-radius: 6px; padding: 6px 14px; font-size: 12px;"
-                " font-weight: 800; min-height: 24px; }"
+                " border-radius: 0; padding: 6px 14px; font-size: 12px;"
+                " font-weight: 600; min-height: 24px; }"
                 "QPushButton[mod='cli5074'] { background-color: $error_suave;"
                 " border-color: $error_fuerte; color: $error_fuerte; }"
                 "QPushButton:hover { border-color: $error_fuerte; }"
@@ -517,13 +517,13 @@ class Cli5074View(QWidget):
 
     def _build_ver_hora(self, top: QHBoxLayout) -> None:
         hour_box = QWidget()
-        hour_box.setStyleSheet(_qss("background-color: $panel; border-radius: 8px;"))
+        hour_box.setStyleSheet(_qss("background-color: $panel; border-radius: 0;"))
         hour_row = QHBoxLayout(hour_box)
         hour_row.setContentsMargins(8, 4, 8, 4)
         hour_row.setSpacing(4)
         hint = QLabel("VER HORA SYNOP:")
         hint.setStyleSheet(_qss(
-            "color: $suave_alt; font-size: 10px; font-weight: 700;"
+            "color: $suave_alt; font-size: 10px; font-weight: 600;"
             "background: transparent;"
         ))
         hour_row.addWidget(hint)
@@ -532,8 +532,8 @@ class Cli5074View(QWidget):
             button = QPushButton(hour)
             button.setStyleSheet(_qss(
                 "QPushButton { background-color: $superficie; color: $suave;"
-                "border: none; border-radius: 6px; padding: 6px 12px;"
-                "font-size: 12px; font-weight: bold; min-height: 24px; }"
+                "border: none; border-radius: 0; padding: 6px 12px;"
+                "font-size: 12px; font-weight: 600; min-height: 24px; }"
                 "QPushButton:hover { color: $error_fuerte; background-color: $error_suave; }"
             ))
             button.setCursor(Qt.CursorShape.PointingHandCursor)

@@ -60,11 +60,12 @@ def test_el_claro_usa_la_paleta_del_documento():
     """Los valores del documento son los que la hoja resuelve.
 
     Antes esta prueba fijaba los colores heredados de la apariencia vieja; con
-    la línea gráfica de la app (`oms_ui/theme.py`) el acento es #034885.
+    la línea gráfica actual (`oms_ui/theme.py`, Windows 10) el acento es
+    #1974d5 y los neutros son los del kit.
     """
     css = theme.load_stylesheet("claro")
 
-    for valor in ("#f3f4f6", "#ffffff", "#e2e8f0", "#034885", "#1e293b"):
+    for valor in ("#f3f3f3", "#ffffff", "#cccccc", "#1974d5", "#000000"):
         assert valor in css, valor
 
 
@@ -72,8 +73,8 @@ def test_el_oscuro_usa_su_propia_paleta():
     claro = theme.load_stylesheet("claro")
     oscuro = theme.load_stylesheet("oscuro")
 
-    assert "#0b1220" in oscuro
-    assert "#0b1220" not in claro
+    assert "#202020" in oscuro
+    assert "#202020" not in claro
     assert claro != oscuro
 
 

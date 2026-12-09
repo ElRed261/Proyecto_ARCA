@@ -168,7 +168,7 @@ class ObservationPickerDialog(QDialog):
         words.setSpacing(2)
         title = QLabel("Cargar observación")
         title.setStyleSheet(_qss(
-            f"color: {_INK}; font-size: 18px; font-weight: 700;"
+            f"color: {_INK}; font-size: 18px; font-weight: 600;"
         ))
         hint = QLabel(
             "Elegí la estación y después el año, el mes y el día."
@@ -188,7 +188,7 @@ class ObservationPickerDialog(QDialog):
         column.setSpacing(6)
         caption = QLabel("ESTACIONES")
         caption.setStyleSheet(_qss(
-            f"color: {_FAINT}; font-size: 11px; font-weight: 700;"
+            f"color: {_FAINT}; font-size: 11px; font-weight: 600;"
             ""
         ))
         column.addWidget(caption)
@@ -196,8 +196,8 @@ class ObservationPickerDialog(QDialog):
         self.station_list.setIconSize(QSize(18, 18))
         self.station_list.setStyleSheet(_qss(
             f"QListWidget {{ background: $superficie; border: 1px solid {_LINE};"
-            "border-radius: 8px; padding: 4px; }"
-            "QListWidget::item { padding: 8px 6px; border-radius: 6px; }"
+            "border-radius: 0; padding: 4px; }"
+            "QListWidget::item { padding: 8px 6px; border-radius: 0; }"
             "QListWidget::item:selected { background: $acento_fondo; color: $acento_hover; }"
         ))
         for station_row in self._stations:
@@ -227,7 +227,7 @@ class ObservationPickerDialog(QDialog):
         column.setSpacing(6)
         caption = QLabel("DÍAS DE OBSERVACIÓN")
         caption.setStyleSheet(_qss(
-            f"color: {_FAINT}; font-size: 11px; font-weight: 700;"
+            f"color: {_FAINT}; font-size: 11px; font-weight: 600;"
             ""
         ))
         column.addWidget(caption)
@@ -239,7 +239,7 @@ class ObservationPickerDialog(QDialog):
         )
         self.tree.setStyleSheet(_qss(
             f"QTreeWidget {{ background: $superficie; border: 1px solid {_LINE};"
-            "border-radius: 8px; padding: 6px; }"
+            "border-radius: 0; padding: 6px; }"
             f"QTreeWidget::item {{ color: {_INK}; padding: 4px 2px; }}"
             "QTreeWidget::item:selected { background: $acento_fondo; color: $acento_hover; }"
         ))
@@ -266,7 +266,7 @@ class ObservationPickerDialog(QDialog):
         )
         self.import_btn.setStyleSheet(_qss(
             f"QPushButton {{ background: $superficie; color: {_INK};"
-            f"border: 1px solid {_LINE}; border-radius: 8px;"
+            f"border: 1px solid {_LINE}; border-radius: 0;"
             "padding: 6px 14px; font-weight: 600; }"
         ))
         self.import_btn.clicked.connect(self._on_import_clicked)
@@ -282,7 +282,7 @@ class ObservationPickerDialog(QDialog):
         self.load_btn.setIconSize(QSize(15, 15))
         self.load_btn.setStyleSheet(_qss(
             "QPushButton { background-color: $acento; color: $superficie;"
-            "border: none; border-radius: 8px; padding: 6px 16px;"
+            "border: none; border-radius: 0; padding: 6px 16px;"
             "font-weight: 600; }"
             "QPushButton:disabled { background-color: $borde_input; }"
         ))

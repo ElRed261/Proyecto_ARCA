@@ -152,6 +152,33 @@ a todos los campos. El TextBox lleva 1 px. Corregido y verificado midiendo:
 También: `aplanar()` borraba el fondo blanco de filas y tarjetas (hoja vacía);
 ahora respeta todo widget con `objectName`.
 
+## Migracion de la app real a la linea Win10 (desde el sandbox)
+
+La UI del sandbox se llevo al programa real por roles, sin tocar la forma de
+ninguna pantalla:
+
+- **Paleta** (`oms_ui/theme.py`): neutros del kit (#f3f3f3 / #ffffff / #000000 /
+  #666666 / #848484), borde de campo #ababab, borde de boton #7a7a7a (rol
+  nuevo `borde_boton`), acento #1974d5, acentos de modulo de la paleta
+  estandar (violeta #8764b8, naranja #d83b01, teal #038387, ambar #ca5010) y
+  rol nuevo `encabezado` #004578. Oscuro segun DARK.jpl (#202020 / #ffffff).
+- **Hoja global** (`theme.qss`): esquina recta en todo, boton estandar del kit
+  (fondo $borde, borde 2px $borde_boton), primario sin borde, campos 1px con
+  foco en el acento, base 15px Light.
+- **Sinóptico**: campos 1px #ababab con foco de 2px, celdas derivadas en
+  #f3f3f3, botones de hora de segmento (reposo blanco 13px Light, activo
+  relleno del acento sin borde), Guardar primario sin borde, y los
+  encabezados de grupo como franja azul oscuro #004578 del ancho exacto del
+  texto, centrada (holder + QFontMetrics). El test de la grilla ahora
+  desciende al rótulo dentro del contenedor.
+- **Barrido general**: 130 radios a 0 y 104 pesos a 600 en `oms_ui/`.
+- Verificado con las capturas reales (tools/capturar_pantallas.py): Sinóptico,
+  Auditoría y Resumen se ven Win10. Suite: 881 passed, EXIT=0.
+
+Queda pendiente la migracion *estructural* del Resumen (pivot + lista
+agrupada del sandbox): la pagina real genera, exporta Excel/PDF y grafica;
+hay que portar la estructura sin perder eso.
+
 ## Inventario de skills (recortado)
 
 De 104 skills cargadas quedan **6 activas** para diseño: `oms-linea-grafica`

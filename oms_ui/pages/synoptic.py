@@ -209,63 +209,67 @@ def _qss(plantilla: str) -> str:
 
 
 FIELD_QSS = (
-    "QLineEdit { background-color: $superficie; border: 1px solid $borde;"
-    "border-radius: 3px; padding: 6px 8px; color: $texto;"
-    "selection-background-color: $acento; }"
-    "QLineEdit:disabled { background-color: $borde; color: $tenue; }"
+    "QLineEdit { background-color: $superficie; border: 1px solid $borde_input;"
+    "border-radius: 0; padding: 4px 8px; color: $texto; font-size: 13px;"
+    "selection-background-color: $acento_suave; }"
+    "QLineEdit:focus { border: 2px solid $acento; }"
+    "QLineEdit:disabled { background-color: $fondo; color: $tenue; }"
 )
 FIELD_ERROR_QSS = (
     "QLineEdit { background-color: $superficie; border: 2px solid $error;"
-    "border-radius: 4px; padding: 5px 8px; color: $texto; }"
+    "border-radius: 0; padding: 4px 8px; color: $texto; font-size: 13px; }"
 )
 RO_QSS = (
-    "QLineEdit { background-color: $superficie; border: 1px solid $borde_input;"
-    "border-radius: 3px; padding: 6px 8px; color: $acento; font-weight: 800; }"
-    "QLineEdit:disabled { background-color: $borde; color: $tenue; }"
+    "QLineEdit { background-color: $fondo; border: 1px solid $borde_input;"
+    "border-radius: 0; padding: 4px 8px; color: $suave; font-weight: 400;"
+    "font-size: 13px; }"
+    "QLineEdit:disabled { background-color: $fondo; color: $tenue; }"
 )
 CONST_QSS = (
-    "QLineEdit { background-color: $superficie; border: 1px solid $borde;"
-    "border-radius: 3px; padding: 6px 8px; color: $texto; font-weight: 600; }"
+    "QLineEdit { background-color: $fondo; border: 1px solid $borde_input;"
+    "border-radius: 0; padding: 4px 8px; color: $suave; font-weight: 600;"
+    "font-size: 13px; }"
 )
 CARD_QSS = (
     "QFrame { background-color: $superficie; border: 1px solid $borde;"
-    "border-radius: 16px; }"
+    "border-radius: 0; }"
 )
 CARDHEAD_QSS = (
-    "color: $texto; font-size: 12px; font-weight: 800; background: transparent;"
+    "color: $suave; font-size: 12px; font-weight: 600; background: transparent;"
     "border: none;"
 )
 MINILABEL_QSS = (
-    "color: $tenue; font-size: 11px; font-weight: 700; background: transparent;"
+    "color: $tenue; font-size: 11px; font-weight: 600; background: transparent;"
     "border: none;"
 )
 HOURBTN_QSS = (
-    "QPushButton { background-color: $panel_alt; color: $suave;"
-    "border: 1px solid $panel; border-radius: 8px;"
-    "padding: 8px 6px; font-weight: 700; font-size: 12px; }"
-    "QPushButton:hover { background-color: $panel; color: $texto_alt; }"
+    "QPushButton { background-color: $superficie; color: $texto;"
+    "border: 1px solid $borde_input; border-radius: 0;"
+    "padding: 6px 6px; font-weight: 300; font-size: 13px; }"
+    "QPushButton:hover { background-color: $acento_fondo; border-color: $suave;"
+    " color: $texto; }"
 )
 DAYNAV_BACK_QSS = (
-    "QPushButton { background-color: $acento_fondo; border: 1px solid $acento_suave;"
-    "border-radius: 8px; padding: 8px 0; }"
-    "QPushButton:hover { background-color: $acento_suave; }"
+    "QPushButton { background-color: $superficie; border: 1px solid $borde_input;"
+    "border-radius: 0; padding: 6px 0; }"
+    "QPushButton:hover { background-color: $acento_fondo; border-color: $suave; }"
 )
 DAYNAV_FORWARD_QSS = (
-    "QPushButton { background-color: $ok_fondo; border: 1px solid $ok_fondo;"
-    "border-radius: 8px; padding: 8px 0; }"
-    "QPushButton:hover { background-color: $ok_fondo; }"
+    "QPushButton { background-color: $superficie; border: 1px solid $borde_input;"
+    "border-radius: 0; padding: 6px 0; }"
+    "QPushButton:hover { background-color: $ok_fondo; border-color: $suave; }"
 )
 CLI_BTN_QSS = (
-    "QToolButton { background-color: $panel_alt; color: $texto;"
-    "border: 1px solid $borde; border-radius: 6px;"
-    "padding: 9px 4px; font-size: 12px; font-weight: 800; }"
-    "QToolButton:hover { background-color: $ambar_fondo; border-color: $ambar_fondo; }"
+    "QToolButton { background-color: $superficie; color: $texto;"
+    "border: 1px solid $borde_input; border-radius: 0;"
+    "padding: 8px 4px; font-size: 12px; font-weight: 600; }"
+    "QToolButton:hover { background-color: $acento_fondo; border-color: $acento; }"
 )
 SECONDARY_BTN_QSS = (
-    "QPushButton { background-color: $panel_alt; color: $texto;"
-    "border: 1px solid $borde; border-radius: 12px;"
-    "padding: 7px 10px; font-size: 12px; font-weight: 700; }"
-    "QPushButton:hover { background-color: $panel; }"
+    "QPushButton { background-color: $borde; color: $texto;"
+    "border: 2px solid $borde_boton; border-radius: 0;"
+    "padding: 5px 14px; font-size: 13px; font-weight: 400; }"
+    "QPushButton:hover { background-color: $tenue; border-color: $suave; }"
 )
 
 
@@ -273,8 +277,8 @@ def _hour_button_qss(bg: str) -> str:
     """Tinte de cumplimiento sobre la base; los colores salen de la paleta."""
     return (
         f"QPushButton {{ background-color: {bg}; color: $suave;"
-        "border: 1px solid $borde; border-radius: 8px;"
-        "padding: 8px 6px; font-weight: 700; font-size: 12px; }"
+        "border: 1px solid $borde; border-radius: 0;"
+        "padding: 8px 6px; font-weight: 600; font-size: 12px; }"
         "QPushButton:hover { color: $texto_alt; }"
     )
 
@@ -282,8 +286,8 @@ def _hour_button_qss(bg: str) -> str:
 def _progress_qss(chunk: str) -> str:
     return (
         "QProgressBar { background-color: $panel; border: none;"
-        "border-radius: 3px; }"
-        f"QProgressBar::chunk {{ background-color: {chunk}; border-radius: 3px; }}"
+        "border-radius: 0; max-height: 4px; }"
+        f"QProgressBar::chunk {{ background-color: {chunk}; border-radius: 0; }}"
     )
 
 
@@ -305,13 +309,13 @@ HOUR_ICONS: dict[str, str] = {
 #: slate-600 header chips (oracle tableHeader slate bg; square corners).
 #: Encabezado de grupo: tinte de acento con texto fuerte. Es el segundo nivel.
 _HEADER_QSS = (
-    "background-color: $acento_suave; color: $acento_texto; font-weight: 700;"
-    "font-size: 11px; padding: 6px; border-radius: 3px;"
+    "background-color: $encabezado; color: $banda_texto; font-weight: 600;"
+    "font-size: 12px; padding: 4px 10px; border: none;"
 )
 #: Encabezado primario (Observador, Fecha): sólido, es el que manda.
 _PRIMARY_HEADER_QSS = (
-    "background-color: $acento; color: $sobre_acento; font-weight: 800;"
-    "font-size: 12px; padding: 7px 6px; border-radius: 3px;"
+    "background-color: $acento; color: $sobre_acento; font-weight: 600;"
+    "font-size: 13px; padding: 6px 10px; border: none;"
 )
 
 
@@ -608,18 +612,19 @@ class SynopticPage(QWidget):
         active = hora == self.active_hour
         if active:
             button.setStyleSheet(_qss(
-                "QPushButton { background-color: $acento_suave;"
-                " border: 1px solid $acento; border-radius: 8px;"
-                " color: $acento_texto; font-weight: 700; font-size: 12px;"
+                "QPushButton { background-color: $acento;"
+                " border: none; border-radius: 0;"
+                " color: $sobre_acento; font-weight: 600; font-size: 13px;"
                 " padding: 6px 8px; }"
             ))
         else:
             button.setStyleSheet(_qss(
                 "QPushButton { background-color: $superficie;"
-                " border: 1px solid $borde; border-radius: 8px;"
-                " color: $texto; font-weight: 600; font-size: 12px;"
+                " border: 1px solid $borde_input; border-radius: 0;"
+                " color: $texto; font-weight: 300; font-size: 13px;"
                 " padding: 6px 8px; }"
-                "QPushButton:hover { border-color: $acento; }"
+                "QPushButton:hover { background-color: $acento_fondo;"
+                " border-color: $suave; }"
             ))
         button.setIcon(QIcon())
 
@@ -635,7 +640,7 @@ class SynopticPage(QWidget):
         self.title_label.setText(f"Observación Sinóptica {self.active_hour}")
         self.title_label.setStyleSheet(_qss(
             f"background: transparent; color: {paleta['texto']};"
-            "font-size: 22px; font-weight: 700;"
+            "font-size: 22px; font-weight: 600;"
         ))
         self.observer_label.setStyleSheet(_qss(_PRIMARY_HEADER_QSS))
         for chip in self._primary_headers:
@@ -645,8 +650,8 @@ class SynopticPage(QWidget):
         self.save_btn.setStyleSheet(_qss(
             f"QPushButton {{ background-color: {paleta['acento']};"
             f" color: {paleta['sobre_acento']};"
-            "border: none; border-radius: 6px; padding: 10px 12px;"
-            "font-weight: 700; font-size: 13px; }"
+            "border: none; border-radius: 0; padding: 8px 12px;"
+            "font-weight: 400; font-size: 15px; }"
             f"QPushButton:hover {{ background-color: {paleta['acento_hover']}; }}"
         ))
         self.save_btn.setIcon(lucide_icon("save", paleta["superficie"], 16))
@@ -668,10 +673,23 @@ class SynopticPage(QWidget):
             label.setWordWrap(True)
             if accent is None:
                 label.setStyleSheet(_qss(_HEADER_QSS))
+                # La franja mide el ancho del texto y va centrada con él.
+                from PySide6.QtGui import QFontMetrics as _FM
+
+                ancho = _FM(label.font()).horizontalAdvance(text) + 20
+                label.setFixedWidth(ancho)
+                holder = QWidget()
+                holder.setStyleSheet("background: transparent; border: none;")
+                hl = QHBoxLayout(holder)
+                hl.setContentsMargins(0, 0, 0, 0)
+                hl.addStretch(1)
+                hl.addWidget(label)
+                hl.addStretch(1)
+                grid.addWidget(holder, row, col, 1, span)
             else:
                 label.setStyleSheet(_qss(_PRIMARY_HEADER_QSS))
                 self._primary_headers.append(label)
-            grid.addWidget(label, row, col, 1, span)
+                grid.addWidget(label, row, col, 1, span)
             col += span
 
     def _grid_header_text(self, grid: QGridLayout, row: int, texts: list) -> None:
@@ -786,7 +804,7 @@ class SynopticPage(QWidget):
         self.station_combo.setStyleSheet(
             _qss(
                 "QComboBox { background-color: $superficie; border: 1px solid $borde_input;"
-                "border-radius: 4px; padding: 4px 8px; color: $texto; }"
+                "border-radius: 0; padding: 4px 8px; color: $texto; }"
                 "QComboBox:item { color: $texto; }"
                 "QComboBox::drop-down { border: none; width: 22px; }"
             )
@@ -799,7 +817,7 @@ class SynopticPage(QWidget):
         self.fecha_edit.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.fecha_edit.setStyleSheet(_qss(
             "QDateEdit { background-color: $superficie; border: 1px solid $borde_input;"
-            "border-radius: 4px; padding: 4px 8px; color: $texto; }"
+            "border-radius: 0; padding: 4px 8px; color: $texto; }"
         ))
         self.fecha_edit.setMinimumHeight(34)
 
@@ -1169,17 +1187,17 @@ class SynopticPage(QWidget):
         self._toast.setStyleSheet(
             _qss(
             "QWidget#syntoast { background-color: rgba(15, 23, 42, 0.94);"
-            "border: 1px solid $texto; border-radius: 10px; }"
+            "border: 1px solid $texto; border-radius: 0; }"
             "QWidget#syntoast QLabel { background: transparent; border: none; }"
             )
         )
         self.error_label = _MessageLabel(on_change=self._refresh_toast)
         self.error_label.setStyleSheet(_qss(
-            "color: $error; font-weight: bold; background: transparent;"
+            "color: $error; font-weight: 600; background: transparent;"
         ))
         self.status_label = _MessageLabel(on_change=self._refresh_toast)
         self.status_label.setStyleSheet(_qss(
-            "color: $ok; font-weight: bold; background: transparent;"
+            "color: $ok; font-weight: 600; background: transparent;"
         ))
         toast_l.addWidget(self.error_label)
         toast_l.addWidget(self.status_label)
@@ -1730,14 +1748,14 @@ class SynopticPage(QWidget):
             # ocho botones iguales.
             button.setStyleSheet(_qss(
                 "QPushButton {"
-                "  background: %s; color: %s; border: 1px solid %s;"
-                "  border-radius: 8px; padding: 6px 4px;"
-                "  font-size: 12px; font-weight: %s; }"
+                "  background: %s; color: %s; border: %s;"
+                "  border-radius: 0; padding: 6px 4px;"
+                "  font-size: 13px; font-weight: %s; }"
                 % (
-                    "$acento_suave" if activa else "$superficie",
-                    "$acento_texto" if activa else "$texto",
-                    "$acento" if activa else "$borde_input",
-                    "800" if activa else "600",
+                    "$acento" if activa else "$superficie",
+                    "$sobre_acento" if activa else "$texto",
+                    "none" if activa else "1px solid $borde_input",
+                    "600" if activa else "300",
                 )
             ))
             _repolish(button)

@@ -20,7 +20,7 @@ POPUP_OBJECT_NAME = "omsComboPopup"
 #: the flat, light surface the popup shares with the rest of the app.
 POPUP_CONTAINER_QSS = (
     f"QFrame#{POPUP_OBJECT_NAME} {{ background-color: $superficie;"
-    " border: 1px solid $borde; border-radius: 10px; }"
+    " border: 1px solid $borde; border-radius: 0; }"
     # the paging scroller Qt adds for long lists is a child widget; without
     # this it keeps the style's grey band at the bottom of the popup.
     f"QFrame#{POPUP_OBJECT_NAME} QWidget {{ background-color: $superficie; }}"

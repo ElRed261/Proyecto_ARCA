@@ -371,7 +371,7 @@ class MainWindow(QMainWindow):
             "QTabBar::tab { background: $superficie; color: $suave;"
             " border: 1px solid $borde; border-bottom: none;"
             " border-top-left-radius: 10px; border-top-right-radius: 10px;"
-            " padding: 9px 22px; margin-right: 4px; font-weight: 700;"
+            " padding: 9px 22px; margin-right: 4px; font-weight: 600;"
             " font-size: 13px; }"
             "QTabBar::tab:hover { color: $naranja_fuerte; }"
             "QTabBar::tab:selected { background: $naranja_alt; color: $superficie;"

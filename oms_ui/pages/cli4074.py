@@ -68,10 +68,10 @@ _ROWSPAN_FIELDS: tuple[tuple[str, str, str], ...] = (
 #: ``ro`` so Qt parses the rules once instead of ~350 times.
 _SHEET_QSS = """
 QLineEdit[row="sub"] { background-color: $superficie; border: none; border-bottom: 1px solid $borde; border-right: 1px solid $borde;
-    color: $texto; font-size: 12px; padding: 3px 4px; border-radius: 0px; }
+    color: $texto; font-size: 12px; padding: 3px 4px; border-radius: 0; }
 QLineEdit[row="sub"]:focus { border-color: $acento; background-color: $acento_fondo; }
 QLineEdit[row="main"] { background-color: $ok_fondo; border: none; border-bottom: 1px solid $ok_borde; border-right: 1px solid $ok_borde;
-    color: $texto; font-size: 12px; padding: 3px 4px; border-radius: 0px; }
+    color: $texto; font-size: 12px; padding: 3px 4px; border-radius: 0; }
 QLineEdit[row="main"]:focus { border-color: $ok; background-color: $superficie; }
 QLineEdit[row="main"][ro="true"] { background-color: $ok_borde;
     border: none; border-bottom: 1px solid $ok; border-right: 1px solid $ok; color: $ok_texto; font-weight: 600; }
@@ -96,7 +96,7 @@ _MAIN_INPUT_QSS = (
 )
 _CHECKBOX_QSS = (
     "QCheckBox::indicator { width: 17px; height: 17px;"
-    "border: 2px solid $suave_alt; border-radius: 3px; background-color: $superficie; }"
+    "border: 2px solid $suave_alt; border-radius: 0; background-color: $superficie; }"
     "QCheckBox::indicator:hover { border-color: $ok; }"
     "QCheckBox::indicator:checked { background-color: $ok;"
     "border-color: $ok_texto; }"
@@ -110,19 +110,19 @@ INPUT_QSS = (
 #: Encabezado de grupo: fondo tintado de la identidad del módulo y letra
 #: oscura, para que se lea en los dos temas (forma del mockup).
 _HEADER_QSS = (
-    "background-color: {color}; color: {text}; font-weight: 800;"
-    "font-size: 11px; padding: 6px 4px; border-radius: 0px;"
+    "background-color: {color}; color: {text}; font-weight: 600;"
+    "font-size: 11px; padding: 6px 4px; border-radius: 0;"
 )
 _DEFAULT = {"color": "$ok_fondo", "text": "$ok_texto"}
 #: Sub-encabezado: texto gris, sin relleno.
 _SUB_HEADER_QSS = (
-    "background-color: transparent; border: none; border-radius: 0px;"
-    "color: $texto; font-weight: 700; font-size: 10px; padding: 2px;"
+    "background-color: transparent; border: none; border-radius: 0;"
+    "color: $texto; font-weight: 600; font-size: 10px; padding: 2px;"
 )
 _SAVE_QSS = (
     "QPushButton { background-color: $acento; color: $sobre_acento;"
-    "border: none; border-radius: 8px; padding: 7px 14px;"
-    "font-weight: 700; font-size: 12px; }"
+    "border: none; border-radius: 0; padding: 7px 14px;"
+    "font-weight: 600; font-size: 12px; }"
     "QPushButton:hover { background-color: $acento_hover; }"
 )
 
@@ -192,7 +192,7 @@ class Cli4074View(QWidget):
         back_btn.setToolTip("Volver a la última hora de observación")
         back_btn.setStyleSheet(_qss(
             "QPushButton { background-color: $superficie; border: 1px solid $borde;"
-            "border-radius: 20px; }"
+            "border-radius: 0; }"
             "QPushButton:hover { background-color: $acento_suave; }"
         ))
         back_btn.clicked.connect(self.back_requested.emit)
@@ -201,7 +201,7 @@ class Cli4074View(QWidget):
         title = QLabel(self.TITLE)
         title.setObjectName("cliTitle")
         title.setStyleSheet(_qss(
-            "QLabel#cliTitle { font-size: 18px; font-weight: 800;"
+            "QLabel#cliTitle { font-size: 18px; font-weight: 600;"
             "color: $texto_alt; background: transparent; }"
         ))
         title.setWordWrap(False)
@@ -218,7 +218,7 @@ class Cli4074View(QWidget):
         sheet_card = QFrame()
         sheet_card.setStyleSheet(_qss(
             "QFrame { background-color: $superficie; border: 1px solid $borde;"
-            "border-radius: 10px; }"
+            "border-radius: 0; }"
         ))
         sheet_layout = QVBoxLayout(sheet_card)
         sheet_layout.setContentsMargins(0, 0, 0, 0)
@@ -274,8 +274,8 @@ class Cli4074View(QWidget):
             number.setAlignment(Qt.AlignmentFlag.AlignCenter)
             main = (row - 2) % 3 == 0
             number.setStyleSheet(_qss(
-                "background-color: transparent; border: none; border-radius: 0px;"
-                f"color: {_qss(_MAIN_NUMBER) if main else _qss('$suave')}; font-weight: bold;"
+                "background-color: transparent; border: none; border-radius: 0;"
+                f"color: {_qss(_MAIN_NUMBER) if main else _qss('$suave')}; font-weight: 600;"
                 "font-size: 12px; padding: 4px 5px;"
             ))
             grid.addWidget(number, row + 1, 0)
@@ -323,7 +323,7 @@ class Cli4074View(QWidget):
 
     def _build_tabs(self, top: QHBoxLayout) -> None:
         tabs_box = QWidget()
-        tabs_box.setStyleSheet(_qss("background-color: $panel; border-radius: 8px;"))
+        tabs_box.setStyleSheet(_qss("background-color: $panel; border-radius: 0;"))
         tabs_row = QHBoxLayout(tabs_box)
         tabs_row.setContentsMargins(4, 4, 4, 4)
         tabs_row.setSpacing(4)
@@ -335,8 +335,8 @@ class Cli4074View(QWidget):
             tab.setProperty("mod", module_key)
             tab.setStyleSheet(_qss(
                 "QPushButton { border: 1px solid transparent;"
-                " border-radius: 6px; padding: 6px 14px; font-size: 12px;"
-                " font-weight: 800; min-height: 24px; }"
+                " border-radius: 0; padding: 6px 14px; font-size: 12px;"
+                " font-weight: 600; min-height: 24px; }"
                 "QPushButton[mod='cli4074'] { background-color: $ok_fondo;"
                 " border-color: $ok; color: $ok_texto; }"
                 "QPushButton:hover { border-color: $ok; }"
@@ -351,13 +351,13 @@ class Cli4074View(QWidget):
 
     def _build_ver_hora(self, top: QHBoxLayout) -> None:
         hour_box = QWidget()
-        hour_box.setStyleSheet(_qss("background-color: $panel; border-radius: 8px;"))
+        hour_box.setStyleSheet(_qss("background-color: $panel; border-radius: 0;"))
         hour_row = QHBoxLayout(hour_box)
         hour_row.setContentsMargins(8, 4, 8, 4)
         hour_row.setSpacing(4)
         hint = QLabel("VER HORA SYNOP:")
         hint.setStyleSheet(_qss(
-            "color: $suave_alt; font-size: 10px; font-weight: 700;"
+            "color: $suave_alt; font-size: 10px; font-weight: 600;"
             "background: transparent;"
         ))
         hour_row.addWidget(hint)
@@ -366,8 +366,8 @@ class Cli4074View(QWidget):
             button = QPushButton(hour)
             button.setStyleSheet(_qss(
                 "QPushButton { background-color: $superficie; color: $suave;"
-                "border: none; border-radius: 6px; padding: 6px 12px;"
-                "font-size: 12px; font-weight: bold; min-height: 24px; }"
+                "border: none; border-radius: 0; padding: 6px 12px;"
+                "font-size: 12px; font-weight: 600; min-height: 24px; }"
                 "QPushButton:hover { color: $acento_texto; background-color: $acento_fondo; }"
             ))
             button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -381,7 +381,7 @@ class Cli4074View(QWidget):
         card = QFrame()
         card.setStyleSheet(_qss(
             "QFrame { background-color: $superficie; border: 1px solid $borde;"
-            "border-radius: 10px; }"
+            "border-radius: 0; }"
         ))
         grid = QGridLayout(card)
         grid.setContentsMargins(14, 10, 14, 10)
@@ -389,7 +389,7 @@ class Cli4074View(QWidget):
         def meta_label(text: str) -> QLabel:
             label = QLabel(text)
             label.setStyleSheet(_qss(
-                "color: $suave; font-weight: 700; font-size: 11px;"
+                "color: $suave; font-weight: 600; font-size: 11px;"
                 "background: transparent;"
             ))
             return label
@@ -403,7 +403,7 @@ class Cli4074View(QWidget):
         self.station_combo.setEnabled(False)  # locked like the oracle route
         self.station_combo.setStyleSheet(_qss(
             "QComboBox { background-color: $panel_alt; border: 1px solid $borde_input;"
-            "border-radius: 3px; padding: 4px 8px; color: $suave; height: 26px; }"
+            "border-radius: 0; padding: 4px 8px; color: $suave; height: 26px; }"
         ))
         self.fecha_edit = _ro_field(f"{self.fecha[8:]}/{self.fecha[5:7]}/{self.fecha[:4]}")
 
@@ -506,6 +506,6 @@ def _ro_field(text: str) -> QLineEdit:
     edit.setReadOnly(True)
     edit.setAlignment(Qt.AlignmentFlag.AlignCenter)
     # ultra mínimo: sin caja, sólo la línea inferior (igual en los tres CLI)
-    edit.setStyleSheet(_qss("background: transparent; border: none; border-bottom: 1px solid $borde; border-radius: 0px; padding: 2px 4px; color: $texto; font-size: 12px;"))
+    edit.setStyleSheet(_qss("background: transparent; border: none; border-bottom: 1px solid $borde; border-radius: 0; padding: 2px 4px; color: $texto; font-size: 12px;"))
     return edit
 

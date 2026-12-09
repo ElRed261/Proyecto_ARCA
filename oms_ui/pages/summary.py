@@ -111,12 +111,12 @@ def _pill_qss(active: bool) -> str:
     if active:
         return (
             f"QPushButton {{ background-color: {_VIOLET_LIGHT}; color: {_VIOLET};"
-            f" border: 1px solid {_VIOLET_LINE}; border-radius: 8px;"
+            f" border: 1px solid {_VIOLET_LINE}; border-radius: 0;"
             " padding: 8px 14px; font-size: 13px; font-weight: 600; }"
         )
     return (
         "QPushButton { background-color: $superficie; color: $suave;"
-        f" border: 1px solid {_BORDER}; border-radius: 8px;"
+        f" border: 1px solid {_BORDER}; border-radius: 0;"
         " padding: 8px 14px; font-size: 13px; font-weight: 600; }"
         "QPushButton:hover { background-color: $panel_alt; }"
     )
@@ -125,8 +125,8 @@ def _pill_qss(active: bool) -> str:
 def _filled_qss(color: str = _VIOLET, hover: str = _VIOLET_DEEP) -> str:
     return _qss(
         f"QPushButton {{ background-color: {color}; color: $superficie;"
-        " border: none; border-radius: 10px; padding: 10px 18px;"
-        " font-size: 13px; font-weight: 700; }"
+        " border: none; border-radius: 0; padding: 10px 18px;"
+        " font-size: 13px; font-weight: 600; }"
         f"QPushButton:hover {{ background-color: {hover}; }}"
         "QPushButton:disabled { background-color: $borde; color: $tenue; }"
     )
@@ -348,8 +348,8 @@ class SummaryPage(QWidget):
         self.pdf_button.setIcon(lucide_icon("download", _qss("$violeta_fuerte"), 16))
         self.pdf_button.setStyleSheet(_qss(
             "QPushButton { background: $violeta_suave; color: $violeta_fuerte;"
-            " border: 1px solid $violeta_borde; border-radius: 8px;"
-            " padding: 8px 14px; font-size: 12px; font-weight: 700; }"
+            " border: 1px solid $violeta_borde; border-radius: 0;"
+            " padding: 8px 14px; font-size: 12px; font-weight: 600; }"
         ))
         self.pdf_button.clicked.connect(self.on_export_pdf)
 
@@ -364,9 +364,9 @@ class SummaryPage(QWidget):
         self.progress.setFixedHeight(6)
         self.progress.setStyleSheet(_qss(
             "QProgressBar { background-color: $superficie; border: none;"
-            " border-radius: 3px; }"
+            " border-radius: 0; }"
             f"QProgressBar::chunk {{ background-color: {_VIOLET};"
-            " border-radius: 3px; }"
+            " border-radius: 0; }"
         ))
 
         self.status_label = QLabel("")
@@ -444,7 +444,7 @@ class SummaryPage(QWidget):
         card.setObjectName("card")
         card.setStyleSheet(_qss(
             "QFrame#card { background-color: $superficie;"
-            f" border: 1px solid {_BORDER}; border-radius: 16px; }}"
+            f" border: 1px solid {_BORDER}; border-radius: 0; }}"
         ))
         layout = QVBoxLayout(card)
         layout.setContentsMargins(24, 24, 24, 24)
@@ -470,7 +470,7 @@ class SummaryPage(QWidget):
         panel.setObjectName("panel")
         panel.setStyleSheet(_qss(
             "QFrame#panel { background-color: $violeta_suave;"
-            f" border: 1px solid {_VIOLET_LINE}; border-radius: 16px; }}"
+            f" border: 1px solid {_VIOLET_LINE}; border-radius: 0; }}"
         ))
         layout = QVBoxLayout(panel)
         layout.setContentsMargins(24, 20, 24, 20)
@@ -495,10 +495,10 @@ class SummaryPage(QWidget):
         fields.addLayout(self._field("Mes", self.month_combo))
         fields.addLayout(self._field("Año", self.year_combo))
         self.include_corrections.setStyleSheet(_qss(
-            f"QCheckBox {{ font-size: 13px; font-weight: 700; color: $texto;"
+            f"QCheckBox {{ font-size: 13px; font-weight: 600; color: $texto;"
             " background: transparent; spacing: 8px; }"
             f"QCheckBox::indicator {{ width: 17px; height: 17px;"
-            f" border: 1px solid $borde_input; border-radius: 4px;"
+            f" border: 1px solid $borde_input; border-radius: 0;"
             " background-color: $superficie; }"
             f"QCheckBox::indicator:checked {{ background-color: {_VIOLET};"
             " border-color: $violeta_fuerte; }"
@@ -521,7 +521,7 @@ class SummaryPage(QWidget):
         if isinstance(widget, StyledComboBox):
             widget.setStyleSheet(_qss(
                 f"QComboBox {{ background-color: $superficie; border: 1px solid"
-                f" {_BORDER}; border-radius: 10px; padding: 8px 12px;"
+                f" {_BORDER}; border-radius: 0; padding: 8px 12px;"
                 f" font-size: 13px; font-weight: 500; color: {_INK}; }}"
                 "QComboBox::drop-down { border: none; width: 22px; }"
             ))
@@ -549,7 +549,7 @@ class SummaryPage(QWidget):
         self.empty_state.setObjectName("empty")
         self.empty_state.setStyleSheet(_qss(
             "QFrame#empty { background-color: $panel_alt;"
-            " border: 1px dashed $borde_input; border-radius: 16px; }"
+            " border: 1px dashed $borde_input; border-radius: 0; }"
         ))
         empty = QVBoxLayout(self.empty_state)
         empty.setContentsMargins(32, 48, 32, 48)
@@ -618,7 +618,7 @@ class SummaryPage(QWidget):
             card.setObjectName("card")
             card.setStyleSheet(_qss(
                 "QFrame#card { background-color: $superficie;"
-                " border: 1px solid $borde; border-radius: 12px; }"
+                " border: 1px solid $borde; border-radius: 0; }"
             ))
             col = QVBoxLayout(card)
             col.setContentsMargins(14, 10, 14, 10)
@@ -642,7 +642,7 @@ class SummaryPage(QWidget):
         self._chart_empty.setObjectName("chartEmpty")
         self._chart_empty.setStyleSheet(_qss(
             "QFrame#chartEmpty { background-color: $fondo;"
-            " border: 1px dashed $borde_input; border-radius: 12px; }"
+            " border: 1px dashed $borde_input; border-radius: 0; }"
         ))
         vacio = QVBoxLayout(self._chart_empty)
         vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -699,7 +699,7 @@ class SummaryPage(QWidget):
                 "QPushButton {"
                 "  background-color: %s; color: %s;"
                 "  border: none; border-left: 3px solid %s;"
-                "  border-radius: 8px; padding: 9px 14px;"
+                "  border-radius: 0; padding: 9px 14px;"
                 "  font-size: 12px; font-weight: %s; text-align: left; }"
                 % (
                     "$violeta_suave" if activo else "transparent",
@@ -811,15 +811,15 @@ class SummaryPage(QWidget):
             boton.setStyleSheet(
                 "QPushButton#serieToggle {"
                 f"  background-color: {paleta['superficie']}; color: {paleta['texto']};"
-                f"  border: 1px solid {paleta['borde']}; border-radius: 14px;"
-                "  padding: 4px 12px; font-size: 11px; font-weight: 700; }"
+                f"  border: 1px solid {paleta['borde']}; border-radius: 0;"
+                "  padding: 4px 12px; font-size: 11px; font-weight: 600; }"
             )
             boton.setProperty("punto", color)
         else:
             boton.setStyleSheet(
                 "QPushButton#serieToggle {"
                 "  background-color: transparent; color: %s;"
-                f"  border: 1px dashed {paleta['borde']}; border-radius: 14px;"
+                f"  border: 1px dashed {paleta['borde']}; border-radius: 0;"
                 "  padding: 4px 12px; font-size: 11px; font-weight: 600; }"
                 % paleta["tenue"]
             )
@@ -860,11 +860,11 @@ class SummaryPage(QWidget):
         self.table.verticalHeader().setDefaultSectionSize(30)
         self.table.setStyleSheet(_qss(
             f"QTableView {{ background-color: $superficie; border: 1px solid {_BORDER};"
-            " border-radius: 12px; gridline-color: $borde;"
+            " border-radius: 0; gridline-color: $borde;"
             f" font-size: 12px; color: {_INK}; selection-background-color: $violeta_borde;"
             " selection-color: $texto_alt; }"
             "QHeaderView::section { background-color: $banda; color: $superficie;"
-            " font-size: 11px; font-weight: 800; padding: 8px 6px; border: none;"
+            " font-size: 11px; font-weight: 600; padding: 8px 6px; border: none;"
             " border-right: 1px solid $texto; }"
             "QTableView QTableCornerButton::section { background-color: $banda; }"
         ))
@@ -1119,7 +1119,7 @@ class SummaryPage(QWidget):
         card.setCursor(Qt.CursorShape.PointingHandCursor)
         card.setStyleSheet(_qss(
             "QFrame#historyCard { background-color: $superficie;"
-            f" border: 1px solid {_BORDER}; border-radius: 12px; }}"
+            f" border: 1px solid {_BORDER}; border-radius: 0; }}"
             "QFrame#historyCard:hover { border-color: $violeta; }"
         ))
         card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -1131,7 +1131,7 @@ class SummaryPage(QWidget):
         badge = _label(entry["period"], size=11, weight=800, color=_VIOLET,
                        extra=f"background-color: {_VIOLET_LIGHT};"
                              f" border: 1px solid {_VIOLET_LINE};"
-                             " border-radius: 8px; padding: 4px 10px;")
+                             " border-radius: 0; padding: 4px 10px;")
         row.addWidget(badge)
 
         text_box = QVBoxLayout()
@@ -1156,7 +1156,7 @@ class SummaryPage(QWidget):
         delete.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         delete.setStyleSheet(_qss(
             "QPushButton { background: transparent; border: none;"
-            " border-radius: 8px; }"
+            " border-radius: 0; }"
             "QPushButton:hover { background-color: $error_suave; }"
         ))
         delete.clicked.connect(lambda _=False, e=entry: self.on_delete(e))

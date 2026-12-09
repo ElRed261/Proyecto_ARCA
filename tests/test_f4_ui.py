@@ -690,7 +690,16 @@ def test_autos_populate_from_realizar(page):
 
 def test_est_row_headers_glued_without_parentheses(page):
     """IMG contract glued: 8NsChshs 1/2 and 9SpSpSpSp est. 1..24, no parens."""
-    grid_label = lambda r, c: page.grid.itemAtPosition(r, c).widget().text()
+    def grid_label(r, c):
+        # El encabezado de grupo va dentro de un contenedor centrado (la
+        # franja mide el ancho del texto); el rótulo es su hijo QLabel.
+        from PySide6.QtWidgets import QLabel
+
+        w = page.grid.itemAtPosition(r, c).widget()
+        if isinstance(w, QLabel):
+            return w.text()
+        hijo = w.findChild(QLabel)
+        return hijo.text() if hijo is not None else ""
     assert grid_label(0, 0) == "MiMiMjMj"
     assert grid_label(0, 1) == "YYGGIw"
     assert grid_label(2, 0) == "IrIXHVV"

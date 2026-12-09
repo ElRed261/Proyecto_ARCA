@@ -50,27 +50,27 @@ def _qss(plantilla: str) -> str:
     return Template(plantilla).substitute(_theme.palette_actual())
 
 PAGE_QSS = """
-QFrame#tCard { background: $superficie; border: 1px solid $borde; border-radius: 10px; }
-QLabel#tTitle { font-size: 20px; font-weight: 800; color: $texto_alt; }
+QFrame#tCard { background: $superficie; border: 1px solid $borde; border-radius: 0; }
+QLabel#tTitle { font-size: 20px; font-weight: 600; color: $texto_alt; }
 QLabel#tSub { color: $suave_alt; }
-QLabel#tChip { background: $panel; border-radius: 8px; padding: 4px 10px;
-               color: $texto; font-weight: 700; }
+QLabel#tChip { background: $panel; border-radius: 0; padding: 4px 10px;
+               color: $texto; font-weight: 600; }
 QLineEdit { background: $superficie; border: 1px solid $borde;
-            border-radius: 6px; padding: 4px 8px; color: $texto_alt; }
+            border-radius: 0; padding: 4px 8px; color: $texto_alt; }
 QTreeWidget { background: $superficie; color: $texto; font-size: 12px;
-              border: 1px solid $borde; border-radius: 6px;
+              border: 1px solid $borde; border-radius: 0;
               alternate-background-color: $panel_alt;
               selection-background-color: $texto_alt; selection-color: $superficie; }
 QTreeWidget::item { padding: 3px; }
 QPushButton#tPrimary { background: $acento; color: $banda_texto; border: none;
-                       border-radius: 7px; padding: 9px 20px; font-weight: 700; }
+                       border-radius: 0; padding: 9px 20px; font-weight: 600; }
 QPushButton#tPrimary:hover { background: $acento_hover; }
 QPushButton#tSecondary { background: $superficie; color: $texto_alt;
-                         border: 1px solid $borde_input; border-radius: 7px;
+                         border: 1px solid $borde_input; border-radius: 0;
                          padding: 8px 16px; font-weight: 600; }
 QHeaderView::section { background: $panel_alt; color: $suave; border: none;
                        border-bottom: 1px solid $borde; padding: 6px;
-                       font-weight: 700; }
+                       font-weight: 600; }
 """
 
 CHIPS = (("procesados", "Procesados"), ("ya_existia", "Ya existía"),

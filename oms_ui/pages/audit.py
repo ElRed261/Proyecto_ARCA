@@ -50,34 +50,34 @@ def _qss(plantilla: str) -> str:
 _PAGE_QSS = """
 QWidget#auditPage { background-color: $panel_alt; }
 QFrame#auditCard { background: $superficie; border: 1px solid $borde;
-    border-radius: 12px; }
+    border-radius: 0; }
 QFrame#auditCard:hover { border-color: $naranja_debil; }
 QFrame#auditPanel { background: $panel_alt; border: 1px solid $borde;
-    border-radius: 16px; }
+    border-radius: 0; }
 QFrame#crumbBar { background: $superficie; border: 1px solid $panel;
-    border-radius: 12px; }
+    border-radius: 0; }
 QLabel#crumb { color: $suave; font-weight: 600; font-size: 13px; }
-QLabel#crumbActive { color: $naranja_alt; font-weight: 800; font-size: 13px; }
-QLabel#stepTitle { color: $texto; font-size: 18px; font-weight: 800; }
-QLabel#cardHint { color: $suave_alt; font-size: 10px; font-weight: 800;
+QLabel#crumbActive { color: $naranja_alt; font-weight: 600; font-size: 13px; }
+QLabel#stepTitle { color: $texto; font-size: 18px; font-weight: 600; }
+QLabel#cardHint { color: $suave_alt; font-size: 10px; font-weight: 600;
     }
-QLabel#cardTitle { color: $texto; font-size: 16px; font-weight: 800; }
-QLabel#cardFooter { color: $naranja_fuerte; font-size: 12px; font-weight: 700; }
-QLabel#dayTitle { color: $texto; font-size: 15px; font-weight: 800; }
+QLabel#cardTitle { color: $texto; font-size: 16px; font-weight: 600; }
+QLabel#cardFooter { color: $naranja_fuerte; font-size: 12px; font-weight: 600; }
+QLabel#dayTitle { color: $texto; font-size: 15px; font-weight: 600; }
 QLabel#dayMeta { color: $suave_alt; font-size: 12px; }
-QPushButton#moduleTitle { color: $texto_alt; font-size: 26px; font-weight: 900;
+QPushButton#moduleTitle { color: $texto_alt; font-size: 26px; font-weight: 600;
     text-align: left; border: none; background: transparent; }
 QPushButton#monthPicker { background: $superficie; color: $texto;
-    border: 1px solid $borde_input; border-radius: 8px; padding: 4px 12px;
-    font-size: 13px; font-weight: 800; }
+    border: 1px solid $borde_input; border-radius: 0; padding: 4px 12px;
+    font-size: 13px; font-weight: 600; }
 QPushButton#monthPicker:hover { border-color: $naranja_fuerte; color: $naranja_fuerte; }
 QPushButton#reportButton { background: $naranja_fuerte; color: $sobre_acento; border: none;
-    border-radius: 10px; padding: 9px 16px; font-weight: 700; }
+    border-radius: 0; padding: 9px 16px; font-weight: 600; }
 QPushButton#backButton { background: $superficie; color: $naranja_alt;
-    border: 1px solid $naranja_debil; border-radius: 20px; padding: 6px 14px;
-    font-weight: 700; }
+    border: 1px solid $naranja_debil; border-radius: 0; padding: 6px 14px;
+    font-weight: 600; }
 QPushButton#auditButton { background: $superficie; color: $texto; border: 1px solid $borde;one;
-    border-radius: 8px; padding: 7px 14px; font-weight: 700; }
+    border-radius: 0; padding: 7px 14px; font-weight: 600; }
 QPushButton#auditButton:hover { border-color: $naranja_fuerte; color: $naranja_fuerte; }
 """
 
@@ -132,8 +132,8 @@ class _Badge(QLabel):
         super().__init__(text, parent)
         self.setStyleSheet(
             _BADGE_STYLES.get(kind, _BADGE_STYLES["muted"])
-            + "border-radius: 10px; padding: 3px 9px; font-size: 11px;"
-            "font-weight: 700;"
+            + "border-radius: 0; padding: 3px 9px; font-size: 11px;"
+            "font-weight: 600;"
         )
 
 
@@ -154,7 +154,7 @@ def _combo_compacto(width: int) -> QComboBox:
     combo.setFixedHeight(28)
     combo.setStyleSheet(_qss(
         "QComboBox { background: $superficie; border: 1px solid $borde_input;"
-        " border-radius: 6px; padding: 2px 8px; color: $texto; font-size: 12px; }"
+        " border-radius: 0; padding: 2px 8px; color: $texto; font-size: 12px; }"
     ))
     return combo
 
@@ -162,7 +162,7 @@ def _combo_compacto(width: int) -> QComboBox:
 def _label_cabecera(texto: str) -> QLabel:
     lab = QLabel(texto)
     lab.setStyleSheet(_qss(
-        "color: $suave_alt; font-size: 10px; font-weight: 800;"
+        "color: $suave_alt; font-size: 10px; font-weight: 600;"
         "background: transparent;"
     ))
     return lab
@@ -171,7 +171,7 @@ def _label_cabecera(texto: str) -> QLabel:
 def _label_titulo(texto: str, px: int = 17) -> QLabel:
     lab = QLabel(texto)
     lab.setStyleSheet(_qss(
-        f"color: $texto_alt; font-size: {px}px; font-weight: 800;"
+        f"color: $texto_alt; font-size: {px}px; font-weight: 600;"
         "background: transparent;"
     ))
     return lab
@@ -189,7 +189,7 @@ def _punto(color: str) -> QLabel:
     """Punto de la leyenda: recibe el rol ya resuelto por la plantilla."""
     lab = QLabel()
     lab.setFixedSize(7, 7)
-    lab.setStyleSheet(_qss(f"background: ${color}; border-radius: 3px;"))
+    lab.setStyleSheet(_qss(f"background: ${color}; border-radius: 0;"))
     return lab
 
 
@@ -199,8 +199,8 @@ def _monograma(nombre: str) -> QLabel:
     lab.setFixedSize(38, 38)
     lab.setAlignment(Qt.AlignmentFlag.AlignCenter)
     lab.setStyleSheet(_qss(
-        "background: $naranja_fondo; color: $naranja_fuerte; border-radius: 19px;"
-        "font-weight: 800; font-size: 13px;"
+        "background: $naranja_fondo; color: $naranja_fuerte; border-radius: 0;"
+        "font-weight: 600; font-size: 13px;"
     ))
     return lab
 
@@ -229,12 +229,12 @@ def _tarjeta_texto(texto: str, alfa: str, *, chico: bool = False) -> QLabel:
         lab.setParent(None)  # se re-parenta en el layout de la tarjeta
         lab.setStyleSheet(_qss(
             f"background: {fondo}; color: {tinta}; font-size: 9px;"
-            "font-weight: 800; border-radius: 4px;"
+            "font-weight: 600; border-radius: 0;"
         ))
     else:
         lab.setStyleSheet(_qss(
             f"background: {fondo}; color: {tinta}; font-size: 20px;"
-            "font-weight: 800; border-radius: 4px;"
+            "font-weight: 600; border-radius: 0;"
         ))
     return lab
 
@@ -263,10 +263,10 @@ class _StationRow(QFrame):
         self.setObjectName("stationRowActive" if activa else "stationRow")
         self.setStyleSheet(_qss(
             ("QFrame#stationRowActive { background: $naranja_debil;"
-             " border: 1px solid $naranja_debil; border-radius: 8px; }")
+             " border: 1px solid $naranja_debil; border-radius: 0; }")
             if activa else
             ("QFrame#stationRow { background: transparent;"
-             " border: 1px solid transparent; border-radius: 8px; }")
+             " border: 1px solid transparent; border-radius: 0; }")
         ))
         col = QHBoxLayout(self)
         col.setContentsMargins(8, 5, 8, 5)
@@ -281,7 +281,7 @@ class _StationRow(QFrame):
         if activa:
             flecha = QLabel("›")
             flecha.setStyleSheet(_qss(
-                "color: $naranja_fuerte; font-size: 13px; font-weight: 800;"
+                "color: $naranja_fuerte; font-size: 13px; font-weight: 600;"
                 "background: transparent;"
             ))
             col.addWidget(flecha)
@@ -308,7 +308,7 @@ class _DayCell(QFrame):
         }
         self.setStyleSheet(_qss(
             f"QFrame#dayCell {{ {estilos.get(estado, estilos['sin'])}"
-            " border-radius: 10px; }"
+            " border-radius: 0; }"
         ))
         col = QVBoxLayout(self)
         col.setContentsMargins(6, 4, 6, 4)
@@ -316,7 +316,7 @@ class _DayCell(QFrame):
         tinta = {"con": "$texto", "pendiente": "$error_texto", "sin": "$tenue"}[estado]
         numero = QLabel(str(dia))
         numero.setStyleSheet(_qss(
-            f"color: {tinta}; font-size: 11px; font-weight: 800;"
+            f"color: {tinta}; font-size: 11px; font-weight: 600;"
             "background: transparent;"
         ))
         col.addWidget(numero)
@@ -324,7 +324,7 @@ class _DayCell(QFrame):
         marca = QLabel(texto)
         marca.setStyleSheet(_qss(
             f"color: {tinta if estado != 'con' else '$ok_texto'};"
-            "font-size: 10px; font-weight: 800; background: transparent;"
+            "font-size: 10px; font-weight: 600; background: transparent;"
         ))
         col.addWidget(marca)
         self.setCursor(Qt.CursorShape.PointingHandCursor)

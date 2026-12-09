@@ -6,12 +6,15 @@
    compitan con esta hoja.
    Nota: un signo de peso literal en este archivo lo interpretaría la plantilla;
    por eso la documentación de arriba no lo usa.
-   Flat + 1px borders + radius: la transparencia del oráculo web no porta a Qt. */
+   Linea grafica: Windows 10 medido del kit de Justinmind
+   (.agents/skills/oms-linea-grafica/SKILL.md). Esquina recta, controles
+   con borde de 2 px, campos con 1 px, peso Light en el cuerpo. */
 
 QWidget {
     background-color: $fondo;
     color: $texto;
-    font-size: 13px;
+    font-size: 15px;
+    font-weight: 300;
 }
 
 QMainWindow, QDialog {
@@ -21,10 +24,10 @@ QMainWindow, QDialog {
 QGroupBox {
     background-color: $superficie;
     border: 1px solid $borde;
-    border-radius: 8px;
+    border-radius: 0;
     margin-top: 12px;
     padding-top: 8px;
-    font-weight: bold;
+    font-weight: 600;
 }
 QGroupBox::title {
     subcontrol-origin: margin;
@@ -40,8 +43,9 @@ QLabel {
 QLineEdit, QComboBox, QDateEdit, QSpinBox {
     background-color: $superficie;
     border: 1px solid $borde_input;
-    border-radius: 6px;
-    padding: 6px 8px;
+    border-radius: 0;
+    padding: 4px 8px;
+    font-weight: 400;
 }
 /* text selection only where there is text being selected: on a QComboBox
    the property cascades into the popup list and painted its selection. */
@@ -67,39 +71,50 @@ QComboBox QAbstractItemView::item {
 QLineEdit[readOnly="true"] {
     background-color: $panel;
     color: $acento_hover;
-    font-weight: bold;
+    font-weight: 600;
 }
 QLineEdit[error="true"] {
     border: 2px solid $error;
 }
 
 QPushButton {
-    background-color: $superficie;
-    border: 1px solid $borde_input;
-    border-radius: 6px;
-    padding: 7px 14px;
+    background-color: $borde;
+    border: 2px solid $borde_boton;
+    border-radius: 0;
+    padding: 4px 16px;
+    font-weight: 400;
+    color: $texto;
 }
 QPushButton:hover {
-    border-color: $tenue;
-    background-color: $panel_alt;
+    background-color: $tenue;
+    border-color: $suave;
+}
+QPushButton:pressed {
+    background-color: $borde;
+    border-color: $texto;
 }
 QPushButton:disabled {
     color: $tenue;
-    background-color: $panel;
+    background-color: $borde;
+    border: none;
+    font-weight: 300;
 }
 QPushButton[primary="true"] {
     background-color: $acento;
-    border: 1px solid $acento;
-    color: $superficie;
-    font-weight: bold;
+    border: none;
+    color: $sobre_acento;
+    font-weight: 400;
 }
 QPushButton[primary="true"]:hover {
     background-color: $acento_hover;
 }
+QPushButton[primary="true"]:pressed {
+    background-color: $acento_texto;
+}
 QPushButton[primary="true"]:disabled {
-    background-color: $acento_deshabilitado;
-    border-color: $acento_deshabilitado;
-    color: $superficie;
+    background-color: $borde;
+    border: none;
+    color: $tenue;
 }
 QPushButton[danger="true"] {
     background-color: $error_fuerte;
@@ -111,7 +126,7 @@ QTableView {
     background-color: $superficie;
     alternate-background-color: $panel_alt;
     border: 1px solid $borde;
-    border-radius: 8px;
+    border-radius: 0;
     gridline-color: $borde;
 }
 QHeaderView::section {
@@ -119,14 +134,14 @@ QHeaderView::section {
     border: none;
     border-bottom: 1px solid $borde;
     padding: 6px;
-    font-weight: bold;
+    font-weight: 600;
     color: $suave;
 }
 
 QTabWidget::pane {
     background-color: $superficie;
     border: 1px solid $borde;
-    border-radius: 8px;
+    border-radius: 0;
 }
 QTabBar::tab {
     background-color: $panel;
@@ -145,11 +160,11 @@ QTabBar::tab:selected {
 QListWidget {
     background-color: $superficie;
     border: 1px solid $borde;
-    border-radius: 8px;
+    border-radius: 0;
 }
 QListWidget::item {
     padding: 8px;
-    border-radius: 6px;
+    border-radius: 0;
 }
 QListWidget::item:selected {
     background-color: $acento_suave;
@@ -165,13 +180,13 @@ QStatusBar {
 QProgressBar {
     background-color: $borde;
     border: none;
-    border-radius: 4px;
+    border-radius: 0;
     text-align: center;
     color: $acento_texto;
 }
 QProgressBar::chunk {
     background-color: $acento_foco;
-    border-radius: 4px;
+    border-radius: 0;
 }
 
 QScrollBar:vertical {
@@ -180,7 +195,7 @@ QScrollBar:vertical {
 }
 QScrollBar::handle:vertical {
     background-color: $borde_input;
-    border-radius: 5px;
+    border-radius: 0;
     min-height: 30px;
 }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
@@ -191,10 +206,10 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
 QPushButton[primary="true"] {
     background-color: $acento;
     border: none;
-    border-radius: 8px;
-    color: $superficie;
-    font-weight: bold;
-    padding: 10px 14px;
+    border-radius: 0;
+    color: $sobre_acento;
+    font-weight: 400;
+    padding: 6px 16px;
 }
 QPushButton[primary="true"]:hover {
     background-color: $acento_hover;
@@ -205,34 +220,34 @@ QPushButton[primary="true"]:disabled {
 }
 QPushButton[accent="orange"] {
     background-color: $naranja;
-    border: 1px solid $naranja;
+    border: none;
     color: $superficie;
-    font-weight: bold;
-    border-radius: 8px;
+    font-weight: 600;
+    border-radius: 0;
     padding: 9px 16px;
 }
 QPushButton[accent="orange"]:hover { background-color: $naranja_fuerte; }
 QPushButton[accent="green"] {
     background-color: $ok;
-    border: 1px solid $ok;
+    border: none;
     color: $superficie;
-    font-weight: bold;
-    border-radius: 8px;
+    font-weight: 600;
+    border-radius: 0;
     padding: 9px 16px;
 }
 QPushButton[accent="green"]:hover { background-color: $ok_fuerte; }
 QPushButton[circle="true"] {
     border: 1px solid $borde;
-    border-radius: 22px;
+    border-radius: 0;
     background-color: $superficie;
     color: $acento_foco;
-    font-weight: bold;
+    font-weight: 600;
 }
 QPushButton[link="true"] {
     border: none;
     background-color: transparent;
     padding: 2px;
-    font-weight: bold;
+    font-weight: 600;
 }
 QPushButton[link="blue"] { color: $acento; }
 QPushButton[link="violet"] { color: $acento; }
@@ -240,54 +255,54 @@ QPushButton[link="orange"] { color: $naranja; }
 QLabel[pill="role"] {
     background-color: $acento_fondo;
     color: $acento;
-    border-radius: 10px;
+    border-radius: 0;
     padding: 2px 12px;
     font-weight: 600;
 }
 QLabel[pill="ok"] {
     background-color: $ok_fondo;
     color: $ok_fuerte;
-    border-radius: 10px;
+    border-radius: 0;
     padding: 2px 12px;
     font-weight: 600;
 }
 QLabel[pill="info"] {
     background-color: $acento_suave;
     color: $acento_hover;
-    border-radius: 10px;
+    border-radius: 0;
     padding: 2px 12px;
     font-weight: 600;
 }
 QLabel[pill="warn"] {
     background-color: $ambar_fondo;
     color: $ambar;
-    border-radius: 10px;
+    border-radius: 0;
     padding: 2px 12px;
     font-weight: 600;
 }
 QFrame[tint="violet"] {
     background-color: $acento_suave;
     border: 1px solid $acento;
-    border-radius: 12px;
+    border-radius: 0;
 }
 QFrame[tint="orange"] {
     background-color: $naranja_fondo;
     border: 1px solid $naranja_debil;
-    border-radius: 12px;
+    border-radius: 0;
 }
 QFrame[tint="blue"] {
     background-color: $acento_fondo;
     border: 1px solid $acento;
-    border-radius: 12px;
+    border-radius: 0;
 }
 QFrame[tint="teal"] {
     background-color: $teal_fondo;
     border: 1px solid $teal_borde;
-    border-radius: 12px;
+    border-radius: 0;
 }
 QLabel[cardTitle="true"] {
-    font-size: 18px;
-    font-weight: 800;
+    font-size: 20px;
+    font-weight: 600;
     color: $texto_alt;
     background-color: transparent;
 }
@@ -297,8 +312,8 @@ QLabel[cardSub="true"] {
     background-color: transparent;
 }
 QLabel[emptyTitle="true"] {
-    font-size: 16px;
-    font-weight: 800;
+    font-size: 20px;
+    font-weight: 600;
     color: $texto_alt;
     background-color: transparent;
 }
@@ -310,49 +325,49 @@ QLabel[emptyBody="true"] {
 QLabel[tile="blue"] {
     background-color: $acento_foco;
     color: $superficie;
-    border-radius: 10px;
+    border-radius: 0;
     font-size: 18px;
-    font-weight: 800;
+    font-weight: 600;
     padding: 10px;
 }
 QLabel[tile="violet"] {
     background-color: $acento;
     color: $superficie;
-    border-radius: 10px;
+    border-radius: 0;
     font-size: 18px;
-    font-weight: 800;
+    font-weight: 600;
     padding: 10px;
 }
 QLabel[tile="orange"] {
     background-color: $naranja_alt;
     color: $superficie;
-    border-radius: 10px;
+    border-radius: 0;
     font-size: 18px;
-    font-weight: 800;
+    font-weight: 600;
     padding: 10px;
 }
 QLabel[tile="teal"] {
     background-color: $teal;
     color: $superficie;
-    border-radius: 10px;
+    border-radius: 0;
     font-size: 18px;
-    font-weight: 800;
+    font-weight: 600;
     padding: 10px;
 }
 QLabel[tile="gray"] {
     background-color: $suave_alt;
     color: $superficie;
-    border-radius: 10px;
+    border-radius: 0;
     font-size: 18px;
-    font-weight: 800;
+    font-weight: 600;
     padding: 10px;
 }
 QPushButton[dark="true"] {
     background-color: $texto_alt;
-    border: 1px solid $texto_alt;
+    border: none;
     color: $superficie;
-    font-weight: bold;
-    border-radius: 8px;
+    font-weight: 600;
+    border-radius: 0;
     padding: 9px 16px;
 }
 QPushButton[dark="true"]:hover { background-color: $texto; }
@@ -367,7 +382,7 @@ QLineEdit:disabled, QComboBox:disabled, QDateEdit:disabled, QSpinBox:disabled,
 QDoubleSpinBox:disabled, QPlainTextEdit:disabled, QTextEdit:disabled {
     background-color: $panel;
     color: $tenue;
-    border: 1px dashed $borde_input;
+    border: 1px solid $borde_input;
 }
 
 QPushButton:focus, QToolButton:focus, QCheckBox:focus, QRadioButton:focus,
@@ -388,7 +403,7 @@ QCheckBox:disabled, QRadioButton:disabled, QLabel:disabled {
 #railLogo {
     color: $texto_alt;
     font-size: 15px;
-    font-weight: 800;
+    font-weight: 600;
     background: transparent;
 }
 
@@ -408,7 +423,7 @@ QCheckBox:disabled, QRadioButton:disabled, QLabel:disabled {
 QPushButton[rail="nav"] {
     border: none;
     border-left: 3px solid transparent;
-    border-radius: 8px;
+    border-radius: 0;
     text-align: left;
     padding: 10px 12px;
     font-weight: 600;
@@ -429,7 +444,7 @@ QPushButton[rail="nav"][active="true"] {
 QPushButton[rail="nav"][collapsed="true"] {
     text-align: center;
     padding: 10px 0;
-    font-weight: 800;
+    font-weight: 600;
     font-size: 15px;
     color: $acento;
 }
@@ -447,12 +462,12 @@ LoginWindow {
 #loginCard {
     background-color: $superficie;
     border: 1px solid $borde;
-    border-radius: 12px;
+    border-radius: 0;
 }
 
 #loginLockup {
     font-size: 24px;
-    font-weight: 800;
+    font-weight: 600;
     color: $texto_alt;
     background: transparent;
 }
