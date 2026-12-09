@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
     QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QPushButton, QScrollArea, QToolButton, QVBoxLayout, QWidget,
 )
 
 ACENTO = "#0078d4"
@@ -277,10 +277,14 @@ class PanelWin10(QWidget):
 
 # ----------------------------------------------------------- 02 Sinóptico --
 class SinopticoWin10(QWidget):
-    """La MISMA forma del original: 16 filas x 7 columnas, con el rótulo del
-    grupo encima de cada fila de campos (oms_ui/pages/synoptic.py:854-916)."""
+    """Misma forma y disposición que el original (oms_ui/pages/synoptic.py):
 
-    # (fila de encabezado, rótulos) — orden idéntico al formulario real
+    izquierda: formulario SYNOP 16x7 con el rótulo encima de cada fila de
+    campos, y debajo la tabla Cálculos de Estación con su orden exacto.
+    derecha: tarjeta HORAS DE OBSERVACIÓN (grilla de 2 columnas) y tarjeta
+    MÓDULOS CLI. Vestido con el lenguaje de Windows 10.
+    """
+
     ENCABEZADOS = [
         (0, [("MiMiMjMj", 1), ("YYGGIw", 1), ("IIiii", 1), ("Fecha", 4)]),
         (2, [("IrIXHVV", 1), ("Nddff", 1), ("1snTTT", 1), ("2snTdTdTd", 1),
@@ -296,42 +300,77 @@ class SinopticoWin10(QWidget):
         (14, [("9SpSpSpSp", 1)] * 5 + [("555", 1), ("29UUU", 1)]),
     ]
     FIJOS = {(1, 0): "AAXX", (5, 1): "333", (15, 5): "555"}
+    HORAS = ("00Z", "03Z", "06Z", "09Z", "12Z", "15Z", "18Z", "21Z")
+
+    # Cálculos de Estación: (fila, columna) -> rótulo, en el orden del original
+    CALC_CABECERAS = [(0, 0, 2, "Cálculos de Estación"),
+                      (0, 2, 1, "Presión de la Estación"),
+                      (0, 3, 1, "P 3 Horas"), (0, 4, 1, "P 24 Horas"),
+                      (0, 5, 1, "Máx. / Mín."), (0, 6, 1, "Máx. / Mín. 24 H")]
+    CALC_IZQ = [(1, "Ts."), (2, "Pr."), (3, "Th."), (4, "Tv."), (5, "Dif."),
+                (6, "Hr.")]
+    CALC_COL2 = [(1, "Let. Barom."), (3, "Correc. Temp."), (5, "Pres. Est."),
+                 (7, "Correc. Alt."), (9, "Pres. NMM")]
+    CALC_COL34 = [(1, "%s"), (3, "Let."), (5, "Dif.")]
+    CALC_COL56 = [(1, "T Máx.%s"), (3, "T Mín.%s"), (5, "LL%s")]
 
     def __init__(self, conn: sqlite3.Connection | None = None, station=None,
                  fecha=None, parent=None, **_) -> None:
         super().__init__(parent)
+        self.hora_activa = "12Z"
+        self.valores: dict[str, dict[tuple[int, int], str]] = {}
+        self._campos: dict[tuple[int, int], QLineEdit] = {}
+        self._botones_hora: dict[str, QPushButton] = {}
+
         pagina, col = _base("Sinóptico")
-        col.addWidget(cabecera("Sinóptico", "78486 · Central — 27 de marzo de 2026",
-                               [("Guardar", True)]))
+        self._cab = cabecera("Sinóptico",
+                             f"78486 · Central — 27 de marzo de 2026 — {self.hora_activa}",
+                             [("Guardar", True)])
+        col.addWidget(self._cab)
 
         cuerpo = QWidget()
         cuerpo.setStyleSheet(f"background: {FONDO};")
-        cv = QVBoxLayout(cuerpo)
-        cv.setContentsMargins(24, 16, 24, 16)
-        cv.setSpacing(16)
+        fila = QHBoxLayout(cuerpo)
+        fila.setContentsMargins(24, 16, 16, 16)
+        fila.setSpacing(16)
 
-        horas = QHBoxLayout()
-        horas.setSpacing(8)
-        for h in ("00Z", "03Z", "06Z", "09Z", "12Z", "15Z", "18Z", "21Z"):
-            activa = h == "12Z"
-            chip = QPushButton(h)
-            chip.setCheckable(True)
-            chip.setChecked(activa)
-            chip.setFixedSize(56, 32)
-            chip.setCursor(Qt.CursorShape.PointingHandCursor)
-            chip.setStyleSheet(
-                "QPushButton { font-size: 13px; border-radius: 4px;"
-                + (f" background: {ACENTO}; color: #ffffff; border: none;"
-                   if activa else
-                   f" background: {SUPERFICIE}; color: {MEDIO};"
-                   f" border: 1px solid {BORDE};")
-                + " }"
-            )
-            horas.addWidget(chip)
-        horas.addStretch(1)
-        cv.addLayout(horas)
+        # ---------------- columna izquierda: formulario + cálculos ----------
+        izq = QWidget()
+        izq.setStyleSheet("background: transparent;")
+        izq_l = QVBoxLayout(izq)
+        izq_l.setContentsMargins(0, 0, 0, 0)
+        izq_l.setSpacing(12)
+        izq_l.addWidget(self._tarjeta_formulario())
+        izq_l.addWidget(self._tarjeta_calculos())
+        izq_l.addStretch(1)
 
-        # --- grilla del formulario: 7 columnas equilibradas ---
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setFrameShape(QFrame.Shape.NoFrame)
+        area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        area.viewport().setStyleSheet("background: transparent;")
+        area.setWidget(izq)
+        fila.addWidget(area, 1)
+
+        # ---------------- columna derecha: horas + CLI ----------------------
+        der = QWidget()
+        der.setFixedWidth(212)
+        der.setStyleSheet("background: transparent;")
+        der_l = QVBoxLayout(der)
+        der_l.setContentsMargins(0, 0, 0, 0)
+        der_l.setSpacing(12)
+        der_l.addWidget(self._tarjeta_horas())
+        der_l.addWidget(self._tarjeta_cli())
+        der_l.addStretch(1)
+        fila.addWidget(der)
+
+        col.addWidget(cuerpo, 1)
+        raiz = QVBoxLayout(self)
+        raiz.setContentsMargins(0, 0, 0, 0)
+        raiz.addWidget(pagina)
+
+    # ---------------------------------------------------------- tarjetas --
+    def _tarjeta_formulario(self) -> QFrame:
         obs = tarjeta(margenes=(16, 14, 16, 16))
         g = QGridLayout()
         g.setHorizontalSpacing(8)
@@ -352,11 +391,10 @@ class SinopticoWin10(QWidget):
                 g.addWidget(lbl, fila, columna, 1, span)
                 columna += span
 
-        # campos: uno por columna en cada fila impar
         for fila in range(1, 16, 2):
             for c in range(7):
                 if (fila, c) in ((1, 4), (1, 5), (1, 6)):
-                    continue  # los cubre la celda Fecha, que abarca 4 columnas
+                    continue  # los cubre la celda Fecha, de 4 columnas
                 fijo = self.FIJOS.get((fila, c))
                 if fijo:
                     celda = QLabel(fijo)
@@ -385,72 +423,181 @@ class SinopticoWin10(QWidget):
                         " padding: 4px 6px; font-size: 13px; }"
                         f"QLineEdit:focus {{ border: 1px solid {ACENTO}; }}"
                     )
+                    celda.textEdited.connect(self._al_editar)
+                    self._campos[(fila, c)] = celda
                 g.addWidget(celda, fila, c, 1, 4 if (fila, c) == (1, 3) else 1)
-        cv.addWidget(obs)
+        return obs
 
-        # --- Cálculos de Estación (misma tarjeta del original) ---
+    def _tarjeta_calculos(self) -> QFrame:
+        """Orden exacto del original: izquierda Ts./Pr./Th./Tv./Dif./Hr.,
+        columna de presión, P 3, P 24 y los dos pares Máx./Mín."""
         calc = tarjeta(margenes=(16, 14, 16, 16))
         cg = QGridLayout()
         cg.setHorizontalSpacing(6)
-        cg.setVerticalSpacing(8)
+        cg.setVerticalSpacing(6)
         for c in range(7):
             cg.setColumnStretch(c, 1)
         calc.layout().addLayout(cg)
-        cabeceras = ["Cálculos de Estación", "Presión de la Estación",
-                     "P 3 Horas", "P 24 Horas", "Máx. / Mín."]
-        cg.addWidget(texto("Cálculos de Estación", 15, 600), 0, 0, 1, 2)
-        for i, titulo in enumerate(cabeceras[1:], start=2):
+
+        for fila, columna, span, titulo in self.CALC_CABECERAS:
             lbl = QLabel(titulo)
             lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            lbl.setWordWrap(True)
             lbl.setStyleSheet(
                 f"font-size: 11px; font-weight: 600; color: {TENUE};"
                 " background: transparent; border: none;"
             )
-            cg.addWidget(lbl, 0, i)
-        for r in range(1, 4):
-            for c in range(7):
-                celda = QLineEdit() if c != 0 else QLabel("—")
-                if isinstance(celda, QLineEdit):
-                    celda.setReadOnly(True)
-                    celda.setFixedHeight(30)
-                    celda.setStyleSheet(
-                        f"QLineEdit {{ background: {FONDO}; border: 1px solid {BORDE};"
-                        " border-radius: 4px; font-size: 13px; padding: 3px 6px; }"
-                    )
-                else:
-                    celda.setStyleSheet(
-                        f"font-size: 12px; color: {TENUE};"
-                        " background: transparent; border: none;"
-                    )
-                cg.addWidget(celda, r, c)
-        cv.addWidget(calc)
+            cg.addWidget(lbl, fila, columna, 1, span)
 
-        cv.addWidget(etiqueta_seccion("Instrumentales (CLI)"))
-        clis = QHBoxLayout()
-        clis.setSpacing(16)
-        for num, detalle in (("CLI 3074", "24 horas · viento y visibilidad"),
-                             ("CLI 4074", "24 horas · nubosidad"),
-                             ("CLI 5074", "8 horas · fenómenos")):
-            caja = tarjeta(margenes=(16, 12, 16, 12))
-            c = caja.layout()
-            c.addWidget(texto(num, 15, 600))
-            c.addWidget(texto(detalle, 12, 400, TENUE))
-            abrir = QPushButton("Abrir")
-            abrir.setCursor(Qt.CursorShape.PointingHandCursor)
-            abrir.setFixedHeight(28)
-            abrir.setStyleSheet(
-                "QPushButton { border: none; background: transparent;"
-                f" color: {ACENTO}; font-size: 13px; font-weight: 600;"
-                " text-align: left; padding: 0; }"
+        def rotulo(fila: int, columna: int, texto_: str) -> None:
+            lbl = QLabel(texto_)
+            lbl.setStyleSheet(
+                f"font-size: 12px; color: {MEDIO};"
+                " background: transparent; border: none;"
             )
-            c.addWidget(abrir)
-            clis.addWidget(caja, 1)
-        cv.addLayout(clis)
-        cv.addStretch(1)
-        col.addWidget(con_scroll(cuerpo), 1)
-        raiz = QVBoxLayout(self)
-        raiz.setContentsMargins(0, 0, 0, 0)
-        raiz.addWidget(pagina)
+            cg.addWidget(lbl, fila, columna)
+
+        def campo(fila: int, columna: int, editable: bool = False) -> None:
+            celda = QLineEdit()
+            celda.setFixedHeight(28)
+            celda.setReadOnly(not editable)
+            celda.setStyleSheet(
+                f"QLineEdit {{ background: {SUPERFICIE if editable else FONDO};"
+                f" border: 1px solid {BORDE}; border-radius: 4px;"
+                " font-size: 13px; padding: 2px 6px; }"
+                f"QLineEdit:focus {{ border: 1px solid {ACENTO}; }}"
+            )
+            cg.addWidget(celda, fila, columna)
+
+        for fila, texto_ in self.CALC_IZQ:
+            rotulo(fila, 0, texto_)
+            campo(fila, 1, editable=texto_ in ("Ts.", "Th."))
+        for fila, texto_ in self.CALC_COL2:
+            rotulo(fila, 2, texto_)
+            campo(fila + 1, 2, editable=texto_ != "Pres. NMM")
+        for columna, etiqueta in ((3, "P 3"), (4, "P 24")):
+            for fila, texto_ in self.CALC_COL34:
+                if "%s" in texto_:
+                    rotulo(fila, columna, etiqueta)
+                    campo(fila + 1, columna, editable=True)
+                else:
+                    rotulo(fila, columna, texto_)
+                    campo(fila + 1, columna)
+        for columna, sufijo in ((5, ""), (6, " 24 H")):
+            for fila, texto_ in self.CALC_COL56:
+                rotulo(fila, columna, texto_ % sufijo)
+                campo(fila + 1, columna, editable=True)
+        return calc
+
+    def _tarjeta_horas(self) -> QFrame:
+        card = tarjeta(margenes=(10, 8, 10, 10))
+        c = card.layout()
+        c.setSpacing(8)
+        cab = QHBoxLayout()
+        cab.setSpacing(6)
+        punto = QLabel()
+        punto.setFixedSize(8, 8)
+        punto.setStyleSheet(f"background: {TENUE}; border-radius: 4px;")
+        cab.addWidget(punto)
+        cab.addWidget(texto("HORAS DE OBSERVACIÓN", 11, 600, MEDIO))
+        cab.addStretch(1)
+        c.addLayout(cab)
+
+        g = QGridLayout()
+        g.setHorizontalSpacing(8)
+        g.setVerticalSpacing(8)
+        for indice, hora in enumerate(self.HORAS):
+            fila, columna = divmod(indice, 2)
+            b = QPushButton(hora)
+            b.setFixedHeight(30)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _=False, h=hora: self.select_hour(h))
+            self._botones_hora[hora] = b
+            g.addWidget(b, fila, columna)
+        c.addLayout(g)
+        self._pintar_horas()
+        return card
+
+    def _tarjeta_cli(self) -> QFrame:
+        card = tarjeta(margenes=(10, 8, 10, 10))
+        c = card.layout()
+        c.setSpacing(8)
+        cab = QHBoxLayout()
+        cab.setSpacing(6)
+        punto = QLabel()
+        punto.setFixedSize(8, 8)
+        punto.setStyleSheet(f"background: {TENUE}; border-radius: 4px;")
+        cab.addWidget(punto)
+        cab.addWidget(texto("MÓDULOS CLI", 11, 600, MEDIO))
+        cab.addStretch(1)
+        c.addLayout(cab)
+
+        fila = QHBoxLayout()
+        fila.setSpacing(8)
+        from sandbox_ui.iconos_win10 import icono
+
+        for numero in ("3074", "4074", "5074"):
+            b = QToolButton()
+            b.setText(numero)
+            b.setIcon(icono("documento", TENUE, 18))
+            b.setIconSize(QSize(18, 18))
+            b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+            b.setFixedHeight(58)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setStyleSheet(
+                f"QToolButton {{ background: {SUPERFICIE};"
+                f" border: 1px solid {BORDE}; border-radius: 4px;"
+                " font-size: 11px; color: #1f1f1f; padding: 4px 2px; }"
+                "QToolButton:hover { background: #f7f7f7; }"
+            )
+            b.clicked.connect(lambda _=False, n=numero: self._abrir_cli(n))
+            fila.addWidget(b, 1)
+        c.addLayout(fila)
+        return card
+
+    # ------------------------------------------------------------ acciones --
+    def _pintar_horas(self) -> None:
+        for hora, b in getattr(self, "_botones_hora", {}).items():
+            activa = hora == self.hora_activa
+            lleno = bool(self.valores.get(hora))
+            b.setText(hora + (" ·" if lleno else ""))
+            b.setStyleSheet(
+                "QPushButton { border-radius: 4px; font-size: 13px;"
+                + (f" background: {ACENTO}; color: #ffffff; border: none;"
+                   " font-weight: 600;"
+                   if activa else
+                   f" background: {SUPERFICIE}; color: {TEXTO};"
+                   f" border: 1px solid {BORDE};")
+                + " }"
+                "QPushButton:hover { background: #f0f6fc; }"
+            )
+
+    def _al_editar(self, texto_: str) -> None:
+        """Cada edición se guarda en la hora activa: cambiar de hora la conserva."""
+        datos = self.valores.setdefault(self.hora_activa, {})
+        for clave, campo in self._campos.items():
+            datos[clave] = campo.text()
+        self._pintar_horas()
+
+    def select_hour(self, hora: str) -> None:
+        """Cambia la hora de trabajo: guarda lo escrito y carga lo de la otra."""
+        for clave, campo in self._campos.items():
+            self.valores.setdefault(self.hora_activa, {})[clave] = campo.text()
+        self.hora_activa = hora
+        guardado = self.valores.get(hora, {})
+        for clave, campo in self._campos.items():
+            campo.setText(guardado.get(clave, ""))
+        self._pintar_horas()
+        subtitulo = self._cab.findChildren(QLabel)[1]
+        subtitulo.setText(f"78486 · Central — 27 de marzo de 2026 — {hora}")
+
+    def _abrir_cli(self, numero: str) -> None:
+        from PySide6.QtWidgets import QMessageBox
+
+        caja = QMessageBox(self)
+        caja.setWindowTitle(f"CLI {numero}")
+        caja.setText(f"Módulo CLI {numero}\n24 horas · viento, visibilidad y nubosidad")
+        caja.exec()
 
 
 # ----------------------------------------------------------- 03 Auditoría --
