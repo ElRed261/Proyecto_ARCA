@@ -35,12 +35,12 @@ TIPOS = {
 }
 
 # --- color ----------------------------------------------------------------
-# Acento base: **Default Blue** de la paleta de personalización de Windows 10.
-# Sustituye al `#1974d5` del kit de Justinmind, que era una aproximación: los
-# hexadecimales de acá son los 48 swatches reales de Windows 10.
-ACENTO = "#0078d7"
-ACENTO_HOVER = "#1f88dc"
-ACENTO_PRESIONADO = "#0062b0"
+# Acento base: azul oscuro derivado del Navy Blue de Windows 10. El Default
+# Blue (#0078d7) se veia chillon como superficie continua; el modulo entero
+# (ramera, primarios, segmentos, CLI 3074) habla en este azul oscuro.
+ACENTO = "#004578"
+ACENTO_HOVER = "#1f5a86"
+ACENTO_PRESIONADO = "#003a64"
 
 # Acento por módulo: cada área tiene su color para que el usuario sepa dónde
 # está. Todos salen de la paleta de Windows 10 y se usan **sólo** en la línea de
@@ -48,8 +48,8 @@ ACENTO_PRESIONADO = "#0062b0"
 MODULOS = {
     "Panel": {"swatch": "Navy Blue", "base": "#0063b1",
               "hover": "#1f76ba", "presionado": "#005191"},
-    "Sinóptico": {"swatch": "Default Blue", "base": "#0078d7",
-                  "hover": "#1f88dc", "presionado": "#0062b0"},
+    "Sinóptico": {"swatch": "Navy Blue oscuro", "base": "#004578",
+                  "hover": "#1f5a86", "presionado": "#003a64"},
     "Auditoría": {"swatch": "Rust", "base": "#da3b01",
                   "hover": "#de531f", "presionado": "#b33001"},
     "Resumen": {"swatch": "Iris Pastel", "base": "#8764b8",

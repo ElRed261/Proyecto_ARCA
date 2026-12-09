@@ -240,25 +240,23 @@ class AuditCorreccionWin10(QWidget):
         v.addLayout(g)
 
         for fila, celdas in SinopticoWin10.ENCABEZADOS:
+            # Encabezado relleno del rust de Auditoria con letra blanca, como
+            # el boton de hora activo: solido, sin franja.
             banda = QWidget()
             _fondo_nombrado(banda, "bandaAudit", "transparent")
             hb = QHBoxLayout(banda)
             hb.setContentsMargins(0, 0, 0, 0)
             hb.setSpacing(8)
             for etiqueta, span in celdas:
-                celda = QWidget()
-                vc = QVBoxLayout(celda)
-                vc.setContentsMargins(0, 0, 0, 0)
-                vc.setSpacing(3)
                 lbl = QLabel(etiqueta)
                 lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                lbl.setWordWrap(True)
                 lbl.setStyleSheet(
-                    "font-size: 13px; font-weight: 600; color: #3a3a3a;"
-                    " background: transparent; border: none;"
+                    f"background: {A_AUDIT['base']}; color: #ffffff;"
+                    " font-size: 13px; font-weight: 600; border: none;"
+                    " padding: 5px 0;"
                 )
-                vc.addWidget(lbl)
-                vc.addWidget(Franja(A_AUDIT["base"]))
-                hb.addWidget(celda, span)
+                hb.addWidget(lbl, span)
             g.addWidget(banda, fila, 0, 1, 7)
 
         for fila in range(1, 16, 2):

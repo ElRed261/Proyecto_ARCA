@@ -4,7 +4,7 @@ description: "Trigger: cambiar un color, espaciado, tipografía o borde en OMS, 
 license: MIT
 metadata:
   author: elred261
-  version: "2.0"
+  version: "2.1"
 ---
 
 # OMS · Línea gráfica
@@ -48,7 +48,7 @@ variante que se usa, no un color aproximado.
 | Módulo | Swatch de Windows 10 | Base | Hover | Presionado |
 |---|---|---|---|---|
 | Panel | Navy Blue | `#0063b1` | `#1f76ba` | `#005191` |
-| Sinóptico | Default Blue | `#0078d7` | `#1f88dc` | `#0062b0` |
+| Sinóptico | Navy Blue oscuro | `#004578` | `#1f5a86` | `#003a64` |
 | Auditoría | Rust | `#da3b01` | `#de531f` | `#b33001` |
 | Resumen | Iris Pastel | `#8764b8` | `#9577c1` | `#6f5297` |
 | Transformar | Sport Green | `#10893e` | `#2d9755` | `#0d7033` |
@@ -65,7 +65,7 @@ variante que se usa, no un color aproximado.
 botones secundarios son grises. Un acento en un control inactivo es un error.
 
 **Excepción pedida por el dueño:** el botón **Guardar** de Configuración va en
-azul (`#0078d7`), aunque el acento del módulo sea Seafoam Teal. El teal queda en
+azul oscuro (`#004578`, el del Sinóptico), aunque el acento del módulo sea Seafoam Teal. El teal queda en
 la franja del nav y en el glifo.
 
 ### Color característico de cada CLI
@@ -75,7 +75,7 @@ filas principales, su pestaña activa, su franja de encabezado y su Guardar:
 
 | CLI | Swatch | Base | Hover | Presionado |
 |---|---|---|---|---|
-| 3074 | Default Blue | `#0078d7` | `#1f88dc` | `#0062b0` |
+| 3074 | Navy Blue oscuro | `#004578` | `#1f5a86` | `#003a64` |
 | 4074 | Mint Light (verde claro) | `#00b294` | `#29bfa5` | `#00967c` |
 | 5074 | Red | `#e81123` | `#ec3346` | `#c20e1e` |
 
@@ -219,7 +219,7 @@ falta: medidores de completitud del día, carga de planillas, avance de auditor�
 |---|---|---|
 | Panel de navegación | ancho **200**, fondo `#f2f2f2` | cabecera con hamburguesa + usuario de la sesión |
 | Ítem | **200×48**, icono **16×16** | texto 15 Light `#000000`, icono `#333333`; el botón ocupa 48 px y la franja va en los 2 px siguientes |
-| Ítem activo | — | **franja corta de 2 px del acento**: arranca a 15 px del borde izquierdo y mide **56 px**; nunca de borde a borde. Texto 600, **sin** relleno de fondo |
+| Ítem activo | — | **franja corta de 2 px del acento, centrada sobre el texto del nombre del módulo** (no sobre el panel): el centro se mide con `QFontMetrics` desde donde arranca el texto (padding + icono + separación). Nunca de borde a borde. Contraído no hay texto: se centra sobre el icono (40 px). Texto 600, **sin** relleno de fondo |
 | Pie del panel | — | separado del resto; aloja Configuración |
 | Pivot | 92×32 | 24 Light; activo `#000000`, inactivo `#848484`; sin subrayado |
 | Tabs | 58×68 | fondo `#e6e6e6`, texto 12 `#5d5d5d` |
@@ -235,24 +235,23 @@ parecer una caja de texto**.
 
 ### Encabezado de grupo
 
-El grupo de rótulos cruza las 7 columnas en **una sola fila**, pero **sin banda
-de fondo y sin franja continua**: la tarjeta del formulario es **blanca** con
-hairline, y el fondo de los encabezados **no lleva color**. Lo único que los
-resalta es la franja azul corta. Cada rótulo lleva su propia regla centrada
-sobre su campo. Es lo que evita que dos encabezados vecinos se lean como una
-sola tira.
+El encabezado de cada grupo es un **rectángulo sólido del acento del módulo con
+la letra blanca** — el mismo patrón del botón de hora activo (`12Z`): azul
+`#004578` en el Sinóptico, rust `#da3b01` en la hoja de corrección. Sin franja
+debajo, sin fondo gris, sin borde: el relleno de borde a borde de su celda es
+lo que lo resalta. La separación de 8 px entre rectángulos vecinos es la que
+impide que se lean como una sola tira.
 
 | Pieza | Regla |
 |---|---|
-| Fila | alto 26, fondo transparente, **sin borde inferior de ancho completo** |
-| Rótulo | **13 px Semibold**, color `#3a3a3a`, centrado, sin caja |
-| Franja propia | centrada, **60 % del ancho de la celda** (40 % menos que la caja de texto de debajo), 2 px del acento del módulo |
+| Cuerpo | fondo azul **oscuro** del módulo (`#004578` en todo el Sinóptico: franja del nav, primarios, segmentos, Guardar, tabla de cálculos y CLI 3074 hablan en este tono; el Default Blue `#0078d7` resultaba chillón. Corrección sigue en rust `#da3b01`), **sin borde**, esquina recta |
+| Rótulo | **12 px Semibold blanco**, centrado, padding 5 px 2 px, con **wrap**: los rótulos largos (`MiMiMjMj`, `YYGGIw`) envuelven dentro de su celda en vez de desbordar |
 | Alineación | mismas 7 columnas de igual ancho y 8 px de separación que la grilla de campos |
-| Tramos | el rótulo `Fecha` ocupa las 4 columnas que ocupa su campo; su franja se centra sobre ese tramo completo |
+| Tramos | el rótulo `Fecha` ocupa las 4 columnas que ocupa su campo, relleno continuo sobre ese tramo |
 
 Una banda gris continua detrás de los rótulos hace que todos los grupos se lean
-como una sola franja: está prohibida. Una franja de borde a borde también: las
-franjas de rótulos vecinos se tocan y el ojo las une.
+como una sola franja: está prohibida. Una franja fina debajo del rótulo también
+quedó descartada: el relleno sólido es el patrón vigente.
 
 ### Celdas
 
@@ -262,8 +261,8 @@ franjas de rótulos vecinos se tocan y el ojo las une.
 | Celda fija (`AAXX`, `333`, `555`) | fondo `#f3f3f3`, texto 13 Semibold `#666666`, mismo borde |
 | Celda derivada | igual que la fija, en gris |
 
-La franja corta de cada rótulo es lo que hace que el ojo separe de un golpe el
-rótulo de su campo. Sin ella la grilla se lee como una sábana de rectángulos.
+El rectángulo sólido es lo que hace que el ojo separe de un golpe el rótulo de
+su campo. Sin él la grilla se lee como una sábana de rectángulos.
 
 ### Tabla de Cálculos de Estación
 
@@ -279,7 +278,20 @@ este sistema. Tarjeta blanca con hairline.
 | Máx/Mín | `T Máx.` / `T Mín.` / `LL` y su gemela `24 H`, editables |
 
 Celdas derivadas: fondo `#f3f3f3`, texto centrado en `#666666`, unidad como
-placeholder (`°C`, `hPa`, `%`). Rótulos de fila en 12 px `#666666`.
+placeholder (`°C`, `hPa`, `%`). Rótulos de fila en 12 px `#666666`, **centrados
+sobre su columna** (`AlignCenter` + wrap, como el `clabel` del main): `Dif`,
+`Let.`, `LL` y demás rótulos viven arriba de su campo, nunca pegados a la
+izquierda.
+
+**Encabezados centrados:** cada rótulo va centrado sobre su columna o su tramo
+(`Cálculos de Estación` sobre sus dos columnas), y su franja mide **exactamente
+el ancho del texto** (`QFontMetrics.horizontalAdvance`), centrada con él.
+Nada de franja al 60 % genérica en esta tabla: rótulo y franja comparten centro.
+
+**Rótulos de fila rellenos:** `Dif`, `Let.`, `LL`, `Ts.`, `P 3`… van en
+rectángulos del azul oscuro de encabezado (`#004578`) con letra blanca
+Semibold, centrados sobre su columna — mismo patrón que los encabezados de la
+grilla del Sinóptico.
 
 ## Calendario (Auditoría)
 
@@ -311,18 +323,46 @@ grupo, columna ni renglón.
 
 | Pieza | Regla |
 |---|---|
-| Cabecera | ‹ volver (32×32 transparente) + título literal en **18 px Light** (a 34 no entra en una fila con tabs, horas y Guardar; el main lo lleva chico) + `Guardar` primario al final, con el acento de la CLI |
+| Cabecera | ‹ volver (32×32 transparente) + título literal en **18 px Light** (a 34 no entra en una fila con tabs y horas; el main lo lleva chico). **Sin botón Guardar**: en el main las CLI guardan solas (autosave con debounce, «owner round 8» en `cli3074.py`); las guías no lo muestran |
 | Pestañas CLI | botones de segmento `3074 · 4074 · 5074`; el activo relleno del acento del Sinóptico |
 | Selector de hora | rótulo `VER HORA SYNOP:` + 8 botones de segmento `06Z…03Z`; sin estado guardado en el original |
-| Metadatos | panel gris con `ESTACIÓN / LATITUD / LONGITUD / ALTURA / FECHA`, campos blancos de sólo lectura de 28 px |
+| Metadatos | panel gris, **en una sola fila**: rótulo a la izquierda de su valor (`ESTACIÓN:` + combo bloqueado; `LATITUD:` / `LONGITUD:` / `ALTURA:` / `FECHA:` + campo blanco de sólo lectura). Valores con punto decimal (`18.4331`, `-69.6796`, `2.0`), como en las guías. Nada de rótulo arriba del campo |
 | Filas | **24 horas**, numeradas 1–24; las principales (2, 5, 8, … cada 3) con fondo `#f0f6fc` y número en `#3a3a3a`; el resto en `#848484` |
 | Celdas editables | blancas, borde 1 px `#ababab`, 28 px; foco = 1 px del acento |
 | Celdas derivadas / RO | fondo `#f3f3f3`, mismo borde; en 3074 son `Pto R`, `T Vap` y `HR %` |
 | Grupo | rótulo 10 px Semibold `#848484` centrado sobre sus columnas |
+| Rótulo Observador | rectángulo relleno del azul oscuro con letra blanca (mismo patrón de encabezado), pegado a su campo |
 | Columna | rótulo 11 px Semibold `#3a3a3a` + **franja corta** de 2 px centrada (60 % de la columna) |
+| Encabezados fusionados | las columnas de un solo rótulo (`N`, `TOTAL`, `LLUVIA 6H (mm)`, `EST. SUELO`, `OBS.` en 4074; `VISIBILIDAD (km)`, `T. PRES.`, `OBS.` en 3074) cruzan **las dos filas** de encabezado, con el rótulo contenido en su columna (`setFixedWidth` + wrap, 10 px): un `QLabel` sin contener ensancha la columna y deja un hueco vacío |
+| Fenómenos (3074) | **casillas** de 20×20 **pintadas con QPainter** (`CasillaFenomeno` en `cli_win10.py`), no campos de texto ni `QCheckBox` con PNG: la imagen del indicador marcado se veía más grande y se desplazaba. El widget mide siempre 20×20; al marcar sólo cambian relleno (acento) y tilde blanca, dentro del mismo rectángulo. Orden literal de la guía: `GR SQ FG TS LT RD DS HZ FG FC` (la FG se repite; no hay EC) |
+| Filas principales (4074) | muestran el relleno **`0`** centrado y gris en todas las celdas menos `OBS.`, como en el main |
 | Panel de la hoja | blanco con hairline `1px #cccccc`, como la tarjeta del main; las filas principales se tiñen con el tinte del acento de la CLI (base mezclada 88 % hacia blanco) |
 
-**CLI 5074 no es una grilla única.** Son cuatro tarjetas en este orden:
+**Ancho de columna = caracteres que la casilla contiene** (mecanismo del main,
+sin `setFixedWidth` en las celdas: mínimo de columna + stretch 1):
+
+| CLI | Mínimo por columna | Por qué |
+|---|---|---|
+| 3074 numéricas/visibilidad/T.PRES. | **62 px** | un valor como `1010.3` necesita ~50 px con padding; por debajo se recorta a `10.3` (`cli3074.py:486`) |
+| 3074 carriles de fenómeno | **32 px** | casilla de 20 px centrada |
+| 3074 OBS. | **62 px** | igual que las numéricas |
+| 4074 todas | **46 px** | valores cortos («una temperatura, un dígito») |
+| 5074 | sin mínimo: puro stretch | así lo hace el main |
+
+Si la hoja no entra, **scrollea de costado**, como en el main. Alto de celda:
+26 px en las tres CLI.
+
+**CLI 5074 no es una grilla única ni una pila de tarjetas.** Disposición exacta
+del main (`cli5074.py:230-245`):
+
+1. `HORARIO` a la izquierda (campos en filas, horas `2·8·14·20` en columnas).
+2. A la derecha, en columna: `TEMPERATURA SUBSUELO` arriba, y debajo
+   `EVAP. 0.00 A 0.00 HL` e `INICIALES OBS.` **lado a lado en tarjetas separadas**.
+3. `FENÓMENOS` a todo ancho, abajo: texto libre a la izquierda (1 parte) y la
+   tabla a la derecha (3 partes), 8 grupos × **12 filas**.
+
+Los chips de unidad van rojos y sólidos: `(°C)` en subsuelo y `(mm)` bajo cada
+columna de EVAP. (el `(mm)` no es una cuarta columna).
 `HORARIO` (campos en filas, horas `2 · 8 · 14 · 20` en columnas; el aire sobrante
 va a la derecha, nunca entre rótulo y campo), `TEMPERATURA SUBSUELO`
 (profundidades `5 · 10 · 15 · 20 · 25 · 50 · 100`), `EVAP. 0.00 A 0.00 HL` +
@@ -341,6 +381,7 @@ marcado Auditoría).
 | Cabecera | volver ‹ + pills `ESTACIÓN 78485` (rosada) y fecha·hora (gris) + título `Auditoría · Sinóptico` + conteo de pendientes; a la derecha `Siguiente pendiente · N` y `Guardar correcciones` primarios en rust, `Terminar auditoría` secundario |
 | Pills | `QLabel` con padding: **dar ancho mínimo explícito** (`fontMetrics().horizontalAdvance(texto) + 26`). El `sizeHint` no cuenta el padding del QSS y el texto se recorta |
 | Fila de horas | botones de segmento + **punto de 6 px** debajo de cada hora; leyenda `marcado / corregido / limpio` a la derecha |
+| Encabezados de grupo | rectángulo sólido **rust `#da3b01`** con letra blanca (mismo patrón que el Sinóptico, en azul) |
 | Campo limpio | fondo blanco, borde 1 px `#ababab` |
 | Campo marcado | fondo `#fde7e9`, **borde 2 px `#a4262c`**, texto rojo 700 |
 | Campo corregido | fondo `#dff6dd`, **borde 2 px `#107c10`**, texto verde 600 |
@@ -430,5 +471,15 @@ Si la fuente no está, `sandbox_ui/iconos_win10.py` cae a iconos dibujados con
 - **Buscar con f-string una cadena que contiene llaves dobles de QSS**: en el
   f-string del script de búsqueda, `{{` colapsa a `{` y el patrón no encuentra
   nada. Buscar con cadenas planas concatenadas.
+- **`QCheckBox` con PNG para casillas chicas** → el indicador marcado se ve
+  más grande y «salta» de posición. Casillas de 20 px se pintan con QPainter
+  en un widget de tamaño fijo.
+- **Franja del nav centrada en el panel y no sobre el texto** → se ve corrida
+  (en `Panel` el texto mide ~38 px y su centro no coincide con el del panel).
+  El centro se mide: inicio del texto (contenido + icono + separación) +
+  `horizontalAdvance(nombre)/2`.
+- **Rótulo de encabezado más ancho que su columna** (`LLUVIA 6H (mm)`, `EST.
+  SUELO`) → ensancha la columna y deja un hueco vacío junto a las celdas.
+  Contenerlo: `setFixedWidth(ancho)` + `setWordWrap(True)`.
 - **`QLabel` con `padding` en QSS sin ancho mínimo** → el texto se recorta
   (`ESTACIÓN 78485` quedaba `ESTACIÓN 7848`). Siempre `setMinimumWidth(métricas + padding)`.

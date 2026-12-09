@@ -20,10 +20,10 @@ import traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QColor, QPainter
+from PySide6.QtGui import QColor, QFontMetrics, QPainter
 from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QPushButton, QStackedWidget,
-    QVBoxLayout, QWidget,
+    QStyle, QStyleOptionButton, QVBoxLayout, QWidget,
 )
 
 from sandbox_ui import win10
@@ -155,25 +155,28 @@ def aplanar(pagina: QWidget) -> int:
 
 
 class _FranjaNav(QWidget):
-    """Franja del ítem activo: corta y **centrada**, no de borde a borde.
+    """Franja del ítem activo: corta y **centrada sobre el texto del módulo**.
 
-    La franja que cruzaba todo el ancho del panel chocaba con los bordes.
-    Esta mide 56 px y se centra en el ancho disponible, tanto expandida
-    (200 px) como contraída (56 px, donde se encoge a 40 px).
+    Centrarla en el ancho del panel la dejaba visiblemente corrida respecto
+    del nombre (el texto arranca después del icono, a x≈47). Acá el centro lo
+    fija `_pintar_boton` midiendo el texto real: `centro` es el centro del
+    nombre del módulo y `largo` la franja. Contraído no hay texto: se centra
+    sobre el icono.
     """
-
-    LARGO = 56
 
     def __init__(self, color: str | None = None, parent=None) -> None:
         super().__init__(parent)
         self.color = color
+        self.centro: int | None = None
+        self.largo = 56
         self.setFixedHeight(2)
 
     def paintEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
-        if not self.color:
+        if not self.color or self.centro is None:
             return
-        largo = min(self.LARGO, max(8, self.width() - 16))
-        x = (self.width() - largo) // 2
+        largo = min(self.largo, max(8, self.width() - 16))
+        x = self.centro - largo // 2
+        x = max(8, min(x, self.width() - 8 - largo))
         pintor = QPainter(self)
         pintor.fillRect(x, 0, largo, self.height(), QColor(self.color))
         pintor.end()
@@ -343,6 +346,23 @@ class Espejo(QWidget):
         franja = getattr(self, "_franjas", {}).get(modulo)
         if franja is not None:
             franja.color = color if activo else None
+            if self._colapsado:
+                # Sin texto: el centro es el del icono (centrado en 56 px).
+                franja.centro = 28
+                franja.largo = 40
+            else:
+                # El texto arranca tras padding + icono; se mide dónde.
+                opcion = QStyleOptionButton()
+                opcion.initFrom(boton)
+                opcion.text = modulo
+                opcion.iconSize = boton.iconSize()
+                contenidos = boton.style().subElementRect(
+                    QStyle.SubElement.SE_PushButtonContents, opcion, boton)
+                # 16 px = separación icono/texto medida sobre captura.
+                inicio_texto = contenidos.x() + boton.iconSize().width() + 16
+                ancho_texto = QFontMetrics(boton.font()).horizontalAdvance(modulo)
+                franja.centro = inicio_texto + ancho_texto // 2
+                franja.largo = 56
             franja.update()
 
     def alternar_riel(self) -> None:
@@ -359,6 +379,7 @@ class Espejo(QWidget):
                             or icono(clave, "#333333", 16))
             boton.setIconSize(QSize(16, 16))
             boton.setToolTip(nombre)
+            self._pintar_boton(boton, activo=boton.isChecked())
 
     def abrir_correccion(self) -> None:
         """Muestra la hoja de corrección con el riel marcando Auditoría."""

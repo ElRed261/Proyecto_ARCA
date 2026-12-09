@@ -16,7 +16,7 @@ from __future__ import annotations
 import sqlite3
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QColor, QPainter
+from PySide6.QtGui import QColor, QFontMetrics, QPainter
 from PySide6.QtWidgets import (
     QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
     QProgressBar, QPushButton, QRadioButton, QScrollArea, QToolButton,
@@ -52,6 +52,9 @@ AVISO = win10.AVISO
 
 # Acento por módulo: viene de la paleta de Windows 10 (ver `win10.MODULOS`).
 A_PANEL = win10.acento_de("Panel")
+#: Azul oscuro del modulo: todas las superficies azules del Sinóptico (nav,
+#: primarios, segmentos, encabezados, CLI 3074) usan este tono.
+AZUL_ENCABEZADO = "#004578"
 A_SINOP = win10.acento_de("Sinóptico")
 A_AUDIT = win10.acento_de("Auditoría")
 A_RESUMEN = win10.acento_de("Resumen")
@@ -96,14 +99,16 @@ class Franja(QWidget):
 
     PROPORCION = 0.6
 
-    def __init__(self, color: str, alto: int = 2, parent=None) -> None:
+    def __init__(self, color: str, alto: int = 2, proporcion: float = 0.6,
+                 parent=None) -> None:
         super().__init__(parent)
         self.color = color
+        self.proporcion = proporcion
         self.setFixedHeight(alto)
 
     def paintEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
         pintor = QPainter(self)
-        ancho = max(8, int(self.width() * self.PROPORCION))
+        ancho = max(8, int(self.width() * self.proporcion))
         x = (self.width() - ancho) // 2
         pintor.fillRect(x, 0, ancho, self.height(), QColor(self.color))
         pintor.end()
@@ -528,8 +533,9 @@ class SinopticoWin10(QWidget):
         meta.setSpacing(12)
         rotulo = QLabel("OBSERVADOR")
         rotulo.setStyleSheet(
-            "font-size: 11px; font-weight: 600; color: #605e5c;"
-            " background: transparent; border: none; letter-spacing: 0.5px;"
+            f"background: {AZUL_ENCABEZADO}; color: #ffffff;"
+            " font-size: 11px; font-weight: 600; border: none;"
+            " letter-spacing: 0.5px; padding: 5px 10px;"
         )
         self.observador = QLineEdit()
         self.observador.setPlaceholderText("Nombre del observador…")
@@ -551,13 +557,11 @@ class SinopticoWin10(QWidget):
         caja.addLayout(g)
 
         for fila, celdas in self.ENCABEZADOS:
-            # Una sola banda que cruza las 7 columnas: es lo que separa el
-            # rótulo del campo. En celdas sueltas la grilla se lee como una
-            # sábana de rectángulos.
+            # Encabezado relleno del acento con letra blanca, como el botón de
+            # hora activo: sólido de borde a borde de su celda, sin franja.
             banda = QWidget()
             banda.setObjectName("bandaEncabezado")
             banda.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-            banda.setFixedHeight(win10.MEDIDAS["banda_encabezado_alto"])
             banda.setStyleSheet(
                 "QWidget#bandaEncabezado { background: transparent; }"
             )
@@ -565,21 +569,15 @@ class SinopticoWin10(QWidget):
             hb.setContentsMargins(0, 0, 0, 0)
             hb.setSpacing(8)
             for rotulo_, span in celdas:
-                # Rótulo + regla corta propia: cada encabezado se agrupa con su
-                # campo y no con el del costado.
-                celda = QWidget()
-                v = QVBoxLayout(celda)
-                v.setContentsMargins(0, 0, 0, 0)
-                v.setSpacing(3)
                 lbl = QLabel(rotulo_)
                 lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                lbl.setWordWrap(True)
                 lbl.setStyleSheet(
-                    "font-size: 13px; font-weight: 600; color: #3a3a3a;"
-                    " background: transparent; border: none;"
+                    f"background: {AZUL_ENCABEZADO}; color: #ffffff;"
+                    " font-size: 12px; font-weight: 600; border: none;"
+                    " padding: 5px 2px;"
                 )
-                v.addWidget(lbl)
-                v.addWidget(Franja(A_SINOP["base"]))
-                hb.addWidget(celda, span)
+                hb.addWidget(lbl, span)
             g.addWidget(banda, fila, 0, 1, 7)
 
         for fila in range(1, 16, 2):
@@ -649,14 +647,24 @@ class SinopticoWin10(QWidget):
                 " background: transparent; border: none;"
             )
             v.addWidget(lbl)
-            v.addWidget(Franja(A_SINOP["base"]))
+            # La franja mide lo que el texto y comparte su centro exacto: el
+            # par rótulo/franja queda centrado sobre su columna (o su tramo).
+            ancho_texto = QFontMetrics(lbl.font()).horizontalAdvance(titulo)
+            regla = Franja(AZUL_ENCABEZADO, proporcion=1.0)
+            regla.setFixedWidth(max(8, ancho_texto))
+            v.addWidget(regla, 0, Qt.AlignmentFlag.AlignHCenter)
             cg.addWidget(caja, 0, columna, 1, span)
 
         def rotulo(fila: int, columna: int, texto_: str) -> None:
+            # Centrado sobre su columna, como el clabel del main: Dif, Let,
+            # LL y demas rotulos viven arriba de su campo, no a la izquierda.
             lbl = QLabel(texto_)
+            lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            lbl.setWordWrap(True)
             lbl.setStyleSheet(
-                f"font-size: 12px; color: {MEDIO};"
-                " background: transparent; border: none;"
+                f"background: {AZUL_ENCABEZADO}; color: #ffffff;"
+                " font-size: 12px; font-weight: 600; border: none;"
+                " padding: 6px 0;"
             )
             cg.addWidget(lbl, fila, columna)
 
