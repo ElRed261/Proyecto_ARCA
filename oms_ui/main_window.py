@@ -50,7 +50,7 @@ from oms_ui.pages.stations_admin import StationsAdminPage
 #: Items del riel en el orden del sandbox: Panel primero y Configuracion
 #: (con Seguridad) pegados al pie; el resto en el cuerpo.
 _RAIL_MODULE_IDS = ("dashboard", "synoptic", "audit", "summary",
-                    "transform", "maintenance", "admin")
+                    "maintenance", "transform", "admin")
 _RAIL_PIE_IDS = ("maintenance", "admin")
 
 NAV_ENTRIES = (

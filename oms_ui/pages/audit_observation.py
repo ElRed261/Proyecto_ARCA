@@ -787,7 +787,7 @@ class AuditObservationPage(QWidget):
         rotulo = QLabel("SECCIONES SYNOP OMM")
         rotulo.setStyleSheet(_qss(
             "background: transparent; color: $texto; font-size: 11px;"
-            "font-weight: 600; letter-spacing: 0.6px;"
+            "font-weight: 600;"
             "border-bottom: 2px solid $rust; padding-bottom: 5px;"
         ))
         column.addWidget(rotulo)

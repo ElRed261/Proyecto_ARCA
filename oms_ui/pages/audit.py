@@ -565,7 +565,7 @@ class AuditPage(QWidget):
         cabecera = _label_cabecera(f"ESTACIONES · {len(stations)}")
         cabecera.setStyleSheet(_qss(
             "background: transparent; color: $texto; font-size: 11px;"
-            "font-weight: 600; letter-spacing: 0.6px;"
+            "font-weight: 600;"
             "border-bottom: 2px solid $rust; padding-bottom: 5px;"
         ))
         col.addWidget(cabecera)
@@ -596,7 +596,7 @@ class AuditPage(QWidget):
         cabecera = _label_cabecera("HALLAZGOS DEL MES")
         cabecera.setStyleSheet(_qss(
             "background: transparent; color: $texto; font-size: 11px;"
-            "font-weight: 600; letter-spacing: 0.6px;"
+            "font-weight: 600;"
             "border-bottom: 2px solid $rust; padding-bottom: 5px;"
         ))
         col.addWidget(cabecera)

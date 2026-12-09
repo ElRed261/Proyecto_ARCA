@@ -145,6 +145,7 @@ def test_audit_sits_immediately_after_synoptic():
 
     entries = [entry[0] for entry in NAV_ENTRIES]
     assert entries[:3] == ["dashboard", "synoptic", "audit"]
-    assert list(_RAIL_MODULE_IDS)[:2] == ["synoptic", "audit"]
-    # the rail lists the same modules as the nav, in the same order
-    assert list(_RAIL_MODULE_IDS) == [e for e in entries if e != "dashboard"]
+    assert list(_RAIL_MODULE_IDS)[:3] == ["dashboard", "synoptic", "audit"]
+    # el riel lista los mismos modulos que la nav, en el mismo orden
+    # (Panel primero, como el Nav Pane del sandbox)
+    assert list(_RAIL_MODULE_IDS) == entries

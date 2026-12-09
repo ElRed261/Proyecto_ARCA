@@ -138,7 +138,7 @@ class _Mosaico(QFrame):
         fila.addLayout(textos)
         fila.addStretch(1)
         lay.addLayout(fila)
-        elevar(self, 4, oscuro=theme.palette_actual().get("fondo") == "#202020")
+        elevar(self, 4, oscuro=theme.applied_theme() == "oscuro")
 
     def mousePressEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
         if self._al_pulsar is not None:
