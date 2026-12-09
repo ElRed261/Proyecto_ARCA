@@ -179,6 +179,22 @@ Queda pendiente la migracion *estructural* del Resumen (pivot + lista
 agrupada del sandbox): la pagina real genera, exporta Excel/PDF y grafica;
 hay que portar la estructura sin perder eso.
 
+## Migracion estructural del Resumen + encabezados segun la skill
+
+Guiada siempre por `.agents/skills/oms-linea-grafica/SKILL.md`:
+
+- **Encabezados de la grilla del Sinóptico**: rectángulo sólido azul oscuro
+  (`$encabezado`), letra blanca Semibold, de borde a borde de su celda. La
+  franja del ancho del texto queda sólo en la tabla de Cálculos
+  (`_calc_group_header`, restaurado tras un reemplazo que lo borró).
+- **Resumen**: los botones Historial/Tabla/Gráficos pasan a **Pivot** (texto
+  sin caja ni iconos; activo en negro, inactivo en gris) y el historial a
+  **ListView triple línea de 81 px**: filas blancas sobre panel `#f2f2f2`
+  separadas por 4 px, sin badge, sin chevron, agrupado por **nombre** de
+  estación (periodo descendente). Generar, exportar y gráficas intactos.
+- **Riel**: fondo de panel `#f2f2f2`; la franja corta centrada bajo el nombre
+  ya existía (`_FranjaNav`). **Sin barra de estado**: oculta por la skill.
+
 ## Inventario de skills (recortado)
 
 De 104 skills cargadas quedan **6 activas** para diseño: `oms-linea-grafica`

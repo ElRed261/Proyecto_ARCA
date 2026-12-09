@@ -661,29 +661,43 @@ class SynopticPage(QWidget):
     # ------------------------------------------------------------ building
 
     def _grid_header(self, grid: QGridLayout, row: int, cells: list,
-                     accent: str | None = None) -> None:
-        """Slate header row (oracle tableHeader); cells are (text, span).
+                     accent: str | None = None, strip: bool = False) -> None:
+        """Encabezado de grupo de la grilla (skill § Grilla del Sinóptico).
 
-        ``accent`` renders the oracle primaryHeader chips (hour accent) and
-        registers them for the per-hour theme application.
+        Rectángulo sólido del azul oscuro del módulo (`$encabezado` claro,
+        `$acento` en los primarios) con la letra blanca, **de borde a borde de
+        su celda**: sin fondo gris detrás ni franja debajo. Con ``strip`` (la
+        tabla de Cálculos) la franja mide el ancho exacto del texto y va
+        centrada con él.
         """
+        from PySide6.QtGui import QFontMetrics as _FM
+
         col = 0
         for text, span in cells:
             label = QLabel(text)
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             label.setWordWrap(True)
             if accent is None:
-                # Relleno solido de celda completa, como el boton de hora
-                # activo y como el encabezado del sandbox: sin pastilla.
                 label.setStyleSheet(_qss(_HEADER_QSS))
-                label.setSizePolicy(
-                    QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
-                )
+                self._primary_headers.append(label)
                 grid.addWidget(label, row, col, 1, span)
             else:
                 label.setStyleSheet(_qss(_PRIMARY_HEADER_QSS))
                 self._primary_headers.append(label)
-                grid.addWidget(label, row, col, 1, span)
+                if strip:
+                    ancho = _FM(label.font()).horizontalAdvance(text) + 20
+                    label.setFixedWidth(ancho)
+                    holder = QWidget()
+                    holder.setStyleSheet("background: transparent; border: none;")
+                    self._page_bg_holder = holder
+                    hl = QHBoxLayout(holder)
+                    hl.setContentsMargins(0, 0, 0, 0)
+                    hl.addStretch(1)
+                    hl.addWidget(label)
+                    hl.addStretch(1)
+                    grid.addWidget(holder, row, col, 1, span)
+                else:
+                    grid.addWidget(label, row, col, 1, span)
             col += span
 
     def _calc_group_header(self, grid: QGridLayout, row: int, cells: list) -> None:

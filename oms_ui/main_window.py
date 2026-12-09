@@ -173,7 +173,8 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._build_rail())
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
-        self.statusBar().showMessage("Listo")
+        # La skill manda: no hay barra de estado al pie en Windows 10.
+        self.statusBar().setVisible(False)
 
         for page_id, _label, _accent, _mono in NAV_ENTRIES:
             if not access.can_access(role, page_id):

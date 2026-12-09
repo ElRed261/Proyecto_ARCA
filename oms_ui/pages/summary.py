@@ -108,17 +108,21 @@ def _label(text: str, *, size: int = 13, weight: int = 600,
 
 
 def _pill_qss(active: bool) -> str:
+    """Pivot del kit: texto grande sin caja; el activo va en negro.
+
+    Nombre histórico: hoy pinta el Pivot de la skill (20 px Light, activo en
+    el texto principal, inactivo en el terciario, sin subrayado)."""
     if active:
         return (
-            f"QPushButton {{ background-color: {_VIOLET_LIGHT}; color: {_VIOLET};"
-            f" border: 1px solid {_VIOLET_LINE}; border-radius: 0;"
-            " padding: 8px 14px; font-size: 13px; font-weight: 600; }"
+            "QPushButton { background-color: transparent; color: $texto;"
+            " border: none; padding: 6px 10px; font-size: 20px;"
+            " font-weight: 300; }"
         )
     return (
-        "QPushButton { background-color: $superficie; color: $suave;"
-        f" border: 1px solid {_BORDER}; border-radius: 0;"
-        " padding: 8px 14px; font-size: 13px; font-weight: 600; }"
-        "QPushButton:hover { background-color: $panel_alt; }"
+        "QPushButton { background-color: transparent; color: $tenue;"
+        " border: none; padding: 6px 10px; font-size: 20px;"
+        " font-weight: 300; }"
+        "QPushButton:hover { color: $texto; }"
     )
 
 
@@ -329,11 +333,8 @@ class SummaryPage(QWidget):
         self.manual_button.setStyleSheet(_qss(_filled_qss()))
 
         self.history_tab_button = QPushButton("Historial")
-        self.history_tab_button.setIcon(lucide_icon("clock", _VIOLET, 16))
         self.table_tab_button = QPushButton("Tabla de Datos")
-        self.table_tab_button.setIcon(lucide_icon("table", _qss("$suave"), 16))
         self.charts_tab_button = QPushButton("Gráficos")
-        self.charts_tab_button.setIcon(lucide_icon("bar-chart-3", _qss("$suave"), 16))
         self._tab_buttons = (
             self.history_tab_button, self.table_tab_button, self.charts_tab_button,
         )
@@ -427,7 +428,7 @@ class SummaryPage(QWidget):
         title_box.addWidget(_label("Resumen Mensual SYNOP", size=34, weight=300))
         title_box.addWidget(_label(
             "Generación y visualización de resúmenes climáticos",
-            size=14, weight=400, color=_SLATE,
+            size=13, weight=400, color=_SLATE,
         ))
         row.addLayout(title_box)
         row.addStretch(1)
@@ -536,11 +537,7 @@ class SummaryPage(QWidget):
 
         section = QHBoxLayout()
         section.setSpacing(10)
-        icon = QLabel()
-        icon.setPixmap(lucide_icon("clock", _VIOLET, 20).pixmap(QSize(20, 20)))
-        icon.setStyleSheet("background: transparent;")
-        section.addWidget(icon)
-        section.addWidget(_label("Historial de Reportes Guardados", size=20, weight=900))
+        section.addWidget(_label("Historial de Reportes Guardados", size=20, weight=300))
         section.addStretch(1)
         layout.addLayout(section)
         layout.addSpacing(14)
@@ -573,10 +570,10 @@ class SummaryPage(QWidget):
         empty.addStretch(1)
 
         self.history_box = QWidget()
-        self.history_box.setStyleSheet("background: transparent;")
+        self.history_box.setStyleSheet(_qss("background-color: $panel;"))
         self.history_layout = QVBoxLayout(self.history_box)
-        self.history_layout.setContentsMargins(0, 0, 0, 0)
-        self.history_layout.setSpacing(12)
+        self.history_layout.setContentsMargins(12, 12, 12, 12)
+        self.history_layout.setSpacing(4)
 
         layout.addWidget(self.empty_state)
         layout.addWidget(self.history_box)
@@ -1094,6 +1091,22 @@ class SummaryPage(QWidget):
 
     # -------------------------------------------------------------- helpers
 
+    def _nombres_estacion(self) -> None:
+        """Nombres legibles por id; ante cualquier fallo, el código mismo."""
+        self._station_names: dict[str, str] = {}
+        try:
+            filas = self.conn.execute("SELECT id, name FROM stations").fetchall()
+        except Exception:  # noqa: BLE001 - el historial nunca se cae por esto
+            return
+        for fila in filas:
+            try:
+                self._station_names[str(fila[0])] = str(fila[1])
+            except Exception:  # noqa: BLE001
+                continue
+
+    def _station_name(self, station_id: str) -> str:
+        return getattr(self, "_station_names", {}).get(station_id, station_id)
+
     def refresh_history(self) -> None:
         self.history_entries = list(summary_service.list_history(self.conn))
         while self.history_layout.count():
@@ -1103,8 +1116,19 @@ class SummaryPage(QWidget):
                 widget.setParent(None)
                 widget.deleteLater()
         self.history_cards = []
+        self._nombres_estacion()
+        estacion_previa: str | None = None
         for index, entry in enumerate(self.history_entries):
-            card = self._make_card(entry, index)
+            if entry["station"] != estacion_previa:
+                estacion_previa = entry["station"]
+                cabecera = _label(
+                    self._station_name(entry["station"]), size=16, weight=300)
+                cabecera.setContentsMargins(4, 6, 0, 2)
+                self.history_layout.addWidget(cabecera)
+            cargo = dict(entry)
+            cargo["station_name"] = self._station_name(entry["station"])
+            entry["station_name"] = cargo["station_name"]
+            card = self._make_card(cargo, index)
             self.history_cards.append(card)
             self.history_layout.addWidget(card)
         self.history_layout.addStretch(1)
@@ -1116,36 +1140,35 @@ class SummaryPage(QWidget):
     def _make_card(self, entry: dict[str, Any], index: int) -> QWidget:
         card = _ClickableFrame()
         card.setObjectName("historyCard")
+        card.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         card.setCursor(Qt.CursorShape.PointingHandCursor)
+        card.setFixedHeight(81)  # ListView triple linea del kit
         card.setStyleSheet(_qss(
             "QFrame#historyCard { background-color: $superficie;"
-            f" border: 1px solid {_BORDER}; border-radius: 0; }}"
-            "QFrame#historyCard:hover { border-color: $violeta; }"
+            " border: none; border-radius: 0; }}"
+            "QFrame#historyCard:hover { background-color: $acento_fondo; }"
         ))
         card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         row = QHBoxLayout(card)
-        row.setContentsMargins(18, 14, 14, 14)
+        row.setContentsMargins(15, 0, 15, 0)
         row.setSpacing(14)
 
-        badge = _label(entry["period"], size=11, weight=800, color=_VIOLET,
-                       extra=f"background-color: {_VIOLET_LIGHT};"
-                             f" border: 1px solid {_VIOLET_LINE};"
-                             " border-radius: 0; padding: 4px 10px;")
-        row.addWidget(badge)
-
         text_box = QVBoxLayout()
-        text_box.setSpacing(2)
-        text_box.addWidget(_label(entry["station"], size=15, weight=800))
+        text_box.setSpacing(1)
+        text_box.setContentsMargins(0, 10, 0, 10)
+        text_box.addWidget(_label(entry["period"], size=15, weight=600))
         text_box.addWidget(_label(
-            f"{entry['total_dias']} días analizados", size=12, weight=500,
-            color=_SLATE,
+            entry["station_name"], size=13, weight=400, color=_SLATE,
+        ))
+        detalle = f"{entry['total_dias']} días analizados"
+        if entry.get("generado"):
+            detalle += f" · generado {str(entry['generado'])[:16].replace('T', ' ')}"
+        text_box.addWidget(_label(
+            detalle, size=13, weight=400, color=_SLATE,
         ))
         row.addLayout(text_box)
         row.addStretch(1)
-
-        row.addWidget(_label("SYNOP", size=10, weight=800, color=_FAINT,
-                             extra=""))
 
         delete = QPushButton()
         delete.setObjectName("deleteSummary")
