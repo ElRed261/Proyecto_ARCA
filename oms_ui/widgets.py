@@ -11,8 +11,8 @@ popup is live, so the styling happens in ``showPopup``.
 
 from __future__ import annotations
 
-from PySide6.QtGui import QColor, QPalette
-from PySide6.QtWidgets import QComboBox, QFrame
+from PySide6.QtGui import QColor, QPainter, QPalette
+from PySide6.QtWidgets import QComboBox, QFrame, QWidget
 
 #: object name the popup container gets so its rule only targets the popup.
 POPUP_OBJECT_NAME = "omsComboPopup"
@@ -62,4 +62,28 @@ class StyledComboBox(QComboBox):
         view.viewport().update()
 
 
-__all__ = ["POPUP_CONTAINER_QSS", "POPUP_OBJECT_NAME", "StyledComboBox"]
+class Franja(QWidget):
+    """Regla corta centrada bajo un rótulo (patrón del sandbox).
+
+    De borde a borde haría que los encabezados vecinos se leyeran como una
+    sola tira; centrada y más corta que la caja de texto, marca a qué campo
+    pertenece cada rótulo.
+    """
+
+    def __init__(self, color: str, alto: int = 2, proporcion: float = 0.6,
+                 parent=None) -> None:
+        super().__init__(parent)
+        self.color = color
+        self.proporcion = proporcion
+        self.setFixedHeight(alto)
+
+    def paintEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
+        pintor = QPainter(self)
+        ancho = max(8, int(self.width() * self.proporcion))
+        x = (self.width() - ancho) // 2
+        pintor.fillRect(x, 0, ancho, self.height(), QColor(self.color))
+        pintor.end()
+
+
+__all__ = ["POPUP_CONTAINER_QSS", "POPUP_OBJECT_NAME", "Franja",
+           "StyledComboBox"]

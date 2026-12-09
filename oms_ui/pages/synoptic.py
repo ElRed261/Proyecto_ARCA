@@ -75,7 +75,7 @@ from oms_core.services import past_weather
 from oms_core.services import synoptic as synoptic_service
 from oms_ui.icons import icon_pixmap, lucide_icon
 from oms_ui import theme as theme_mod
-from oms_ui.widgets import StyledComboBox
+from oms_ui.widgets import Franja, StyledComboBox
 
 _AAXX = "AAXX"
 
@@ -638,9 +638,10 @@ class SynopticPage(QWidget):
         self._page_bg = paleta["fondo"]
         accent = theme_mod.palette_actual()["acento"]
         self.title_label.setText(f"Observación Sinóptica {self.active_hour}")
+        # Cabecera integrada del sandbox: Subheader 34 Light sobre el fondo.
         self.title_label.setStyleSheet(_qss(
             f"background: transparent; color: {paleta['texto']};"
-            "font-size: 22px; font-weight: 600;"
+            "font-size: 34px; font-weight: 300;"
         ))
         self.observer_label.setStyleSheet(_qss(_PRIMARY_HEADER_QSS))
         for chip in self._primary_headers:
@@ -672,24 +673,53 @@ class SynopticPage(QWidget):
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             label.setWordWrap(True)
             if accent is None:
+                # Relleno solido de celda completa, como el boton de hora
+                # activo y como el encabezado del sandbox: sin pastilla.
                 label.setStyleSheet(_qss(_HEADER_QSS))
-                # La franja mide el ancho del texto y va centrada con él.
-                from PySide6.QtGui import QFontMetrics as _FM
-
-                ancho = _FM(label.font()).horizontalAdvance(text) + 20
-                label.setFixedWidth(ancho)
-                holder = QWidget()
-                holder.setStyleSheet("background: transparent; border: none;")
-                hl = QHBoxLayout(holder)
-                hl.setContentsMargins(0, 0, 0, 0)
-                hl.addStretch(1)
-                hl.addWidget(label)
-                hl.addStretch(1)
-                grid.addWidget(holder, row, col, 1, span)
+                label.setSizePolicy(
+                    QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+                )
+                grid.addWidget(label, row, col, 1, span)
             else:
                 label.setStyleSheet(_qss(_PRIMARY_HEADER_QSS))
                 self._primary_headers.append(label)
                 grid.addWidget(label, row, col, 1, span)
+            col += span
+
+    def _calc_group_header(self, grid: QGridLayout, row: int, cells: list) -> None:
+        """Encabezado de grupo de Cálculos como en el sandbox: rótulo
+        transparente centrado sobre su tramo y franja del ancho exacto del
+        texto bajo él, compartiendo centro. Sin relleno de fondo."""
+        from PySide6.QtGui import QFontMetrics as _FM
+
+        acento = theme_mod.palette_actual()["acento"]
+        col = 0
+        for text, span in cells:
+            label = QLabel(text)
+            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            label.setWordWrap(True)
+            label.setStyleSheet(_qss(
+                "background: transparent; border: none; color: $texto;"
+                "font-size: 13px; font-weight: 600;"
+            ))
+            ancho = _FM(label.font()).horizontalAdvance(text) + 4
+            label.setFixedWidth(ancho)
+            regla = Franja(acento, proporcion=1.0)
+            regla.setFixedWidth(ancho)
+            holder = QWidget()
+            holder.setStyleSheet("background: transparent; border: none;")
+            hl = QHBoxLayout(holder)
+            hl.setContentsMargins(0, 0, 0, 0)
+            hl.setSpacing(0)
+            hl.addStretch(1)
+            columna = QVBoxLayout()
+            columna.setContentsMargins(0, 0, 0, 0)
+            columna.setSpacing(2)
+            columna.addWidget(label)
+            columna.addWidget(regla)
+            hl.addLayout(columna)
+            hl.addStretch(1)
+            grid.addWidget(holder, row, col, 1, span)
             col += span
 
     def _grid_header_text(self, grid: QGridLayout, row: int, texts: list) -> None:
@@ -972,12 +1002,11 @@ class SynopticPage(QWidget):
             calc.addWidget(cell, row, col)
             store[key] = cell
 
-        self._grid_header(
+        self._calc_group_header(
             calc, 0,
             [("Cálculos de Estación", 2), ("Presión de la Estación", 1),
              ("P 3 Horas", 1), ("P 24 Horas", 1), ("Máx. / Mín.", 1),
              ("Máx. / Mín. 24 H", 1)],
-            accent=theme_mod.palette_actual()["acento"],
         )
 
         # left pair (Cálculos de Estación): label left, fill cell right
