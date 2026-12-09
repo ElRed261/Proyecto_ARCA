@@ -126,6 +126,27 @@ Lección: `QWidget.mousePressEvent = lambda` no despacha; el override va en la
 clase, o se usa señal. Y medir los receptores (`receivers()`) ante una señal que
 "no funciona".
 
+## Medido en las imágenes de las Guías (fuente de verdad)
+
+`~/Descargas/Guias/` tiene 12 imágenes y un MD. **Medí los píxeles** en vez de
+suponer, y encontré que el botón y el campo NO llevan el mismo borde:
+
+| Elemento | Medido en | Valor real |
+| Botón estándar | Guia 7 | fondo `#cccccc`, borde **2 px `#7a7a7a`** (oscuro), 32 px |
+| Botón primario | Guia 7 | `#1974d5`, **sin borde** |
+| Botón deshabilitado | Guia 7 | `#cccccc`, **sin borde** |
+| **TextBox** | Guia 9 | borde **1 px `#ababab`** (fino) |
+| Listas | Guia 10 | tarjetas blancas separadas por **4 px**, sin línea |
+| Nav Pane activo | Guia 10 | **línea azul de 2 px abajo**, no barra lateral |
+| Tipografía | Guia 8 y 12 | Title 24 Semibold, Header 46 Light, Base 15 Regular |
+
+El error que producía «bordes muy gruesos»: apliqué el borde de 2 px del botón
+a todos los campos. El TextBox lleva 1 px. Corregido y verificado midiendo:
+`campo: ['#ababab', '#ffffff', '#ffffff']`.
+
+También: `aplanar()` borraba el fondo blanco de filas y tarjetas (hoja vacía);
+ahora respeta todo widget con `objectName`.
+
 ## Inventario de skills (recortado)
 
 De 104 skills cargadas quedan **6 activas** para diseño: `oms-linea-grafica`

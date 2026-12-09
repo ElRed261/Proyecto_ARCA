@@ -52,7 +52,7 @@ PLANTILLA = """
 * {
     font-family: "Segoe UI", "Noto Sans", "Cantarell", sans-serif;
     font-size: 15px;
-    font-weight: ${light};
+    font-weight: ${normal};
     color: $texto;
 }
 QMainWindow, QDialog, QScrollArea, QStackedWidget { background-color: $fondo; }
@@ -69,15 +69,17 @@ QWidget#headerBar {
     min-height: 56px;
     max-height: 56px;
 }
-QWidget#headerBar QLabel#titulo { font-size: 24px; font-weight: ${light}; }
+QWidget#headerBar QLabel#titulo {
+    font-size: 24px; font-weight: ${semibold};
+}
 QWidget#headerBar QLabel#subtitulo {
-    font-size: 13px; font-weight: ${light}; color: $medio;
+    font-size: 13px; font-weight: ${normal}; color: $medio;
 }
 
 /* ---- botón estándar del kit: #cccccc con borde de 2 px ---- */
 QPushButton {
     background-color: #cccccc;
-    border: 2px solid #cccccc;
+    border: 2px solid #7a7a7a;
     border-radius: 0;
     padding: 0 18px;
     min-height: 28px;
@@ -86,32 +88,33 @@ QPushButton {
     font-weight: ${normal};
     color: #020202;
 }
-QPushButton:hover { background-color: #999999; border-color: #999999; }
-QPushButton:pressed { background-color: #cccccc; border-color: #7a7a7a; }
+QPushButton:hover { background-color: #999999; border-color: #666666; }
+QPushButton:pressed { background-color: #cccccc; border-color: #1f1f1f; }
 QPushButton:disabled {
-    background-color: #cccccc; border-color: #cccccc;
+    background-color: #cccccc; border: none;
     color: #a3a3a3; font-weight: ${light};
 }
 
 /* ---- botón primario: acento con borde de 2 px ---- */
 QPushButton#primario {
     background-color: ${acento_kit};
-    border: 2px solid ${acento_kit};
+    border: none;
     color: #ffffff;
     font-weight: ${normal};
 }
-QPushButton#primario:hover { background-color: #106ebe; border-color: #106ebe; }
-QPushButton#primario:pressed { background-color: ${acento_kit}; border-color: #0a457f; }
+QPushButton#primario:hover { background-color: #106ebe; }
+QPushButton#primario:pressed { background-color: #0a457f; }
 QPushButton#primario:disabled {
-    background-color: #999999; border-color: #999999; color: #000000;
+    background-color: #cccccc; border: none; color: #a3a3a3;
 }
 
 /* ---- campos: borde de 2 px, #7a7a7a; el foco lo lleva el acento ---- */
 QLineEdit, QComboBox, QSpinBox, QDateEdit, QPlainTextEdit {
     background-color: $superficie;
-    border: 2px solid $borde_campo;
+    border: 1px solid #ababab;
     border-radius: 0;
     padding: 0 8px;
+    margin: 0;
     min-height: 28px;
     max-height: 32px;
     font-size: 15px;
@@ -119,7 +122,7 @@ QLineEdit, QComboBox, QSpinBox, QDateEdit, QPlainTextEdit {
     color: $texto;
 }
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDateEdit:focus {
-    border: 2px solid ${acento_kit};
+    border: 1px solid ${acento_kit};
 }
 QLineEdit::placeholder { color: #676767; }
 
@@ -144,7 +147,7 @@ QHeaderView::section {
     font-weight: ${normal};
     color: $medio;
 }
-QTableView::item { padding: 6px 8px; font-size: 15px; font-weight: ${light}; }
+QTableView::item { padding: 6px 8px; font-size: 15px; font-weight: ${normal}; }
 
 /* ---- barra de pestañas del kit: #e6e6e6 ---- */
 QTabBar::tab {

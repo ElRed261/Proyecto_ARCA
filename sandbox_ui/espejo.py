@@ -126,6 +126,10 @@ def aplanar(pagina: QWidget) -> int:
         # les borra el color y la fila que los contiene queda manchada.
         if isinstance(marco, (QLabel, QPushButton, QToolButton, QLineEdit)):
             continue
+        # Un objectName significa que la página lo vistió a propósito
+        # (filaItem, card): aplanarlo le borra el fondo blanco.
+        if marco.objectName():
+            continue
         hoja = marco.styleSheet() or ""
         tiene_caja = "border" in hoja and "background" in hoja
         if not tiene_caja:
@@ -270,12 +274,12 @@ class Espejo(QWidget):
         color, suave = self._color_de_modulo(boton.text().strip())
         boton.setStyleSheet(
             "QPushButton { text-align: left; border: none;"
-            " border-left: 3px solid transparent; padding: 0 10px 0 15px;"
+            " border-bottom: 2px solid transparent; padding: 0 10px 0 15px;"
             " border-radius: 0; font-size: 15px; font-weight: 400;"
             " color: #000000; background: transparent; }"
             "QPushButton:hover { background: #f3f3f3; }"
-            f"QPushButton:checked {{ background: #f0f6fc; font-weight: 400;"
-            f" border-left: 3px solid {color}; color: #000000; }}"
+            f"QPushButton:checked {{ background: transparent; font-weight: 600;"
+            f" border-bottom: 2px solid {color}; color: #000000; }}"
         )
 
     def alternar_riel(self) -> None:

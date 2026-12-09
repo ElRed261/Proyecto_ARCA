@@ -34,6 +34,7 @@ SUPERFICIE = "#ffffff"
 FONDO = "#f3f3f3"
 BOTON = "#cccccc"
 BOTON_HOVER = "#999999"
+BORDE_BOTON = "#7a7a7a"   # medido en la Guia 7: el borde es OSCURO
 SELECCION = "#f0f6fc"
 LIGHT = 300      # Windows 10 escribe con peso Light
 NORMAL = 400
@@ -80,20 +81,19 @@ def boton(t: str, primario: bool = False, color: str = ACENTO) -> QPushButton:
         b.setObjectName("primario")
         b.setStyleSheet(
             f"QPushButton {{ background: {color}; color: #ffffff;"
-            f" border: 2px solid {color}; padding: 0 18px; font-size: 15px;"
+            f" border: none; padding: 0 18px; font-size: 15px;"
             f" font-weight: {NORMAL}; }}"
-            f"QPushButton:hover {{ background: {ACENTO_HOVER};"
-            f" border-color: {ACENTO_HOVER}; }}"
-            "QPushButton:pressed { border-color: #0a457f; }"
+            f"QPushButton:hover {{ background: {ACENTO_HOVER}; }}"
+            "QPushButton:pressed { background: #0a457f; }"
         )
     else:
         b.setStyleSheet(
             f"QPushButton {{ background: {BOTON}; color: #020202;"
-            f" border: 2px solid {BOTON}; padding: 0 18px; font-size: 15px;"
-            f" font-weight: {NORMAL}; }}"
+            f" border: 2px solid {BORDE_BOTON}; padding: 0 18px;"
+            f" font-size: 15px; font-weight: {NORMAL}; }}"
             f"QPushButton:hover {{ background: {BOTON_HOVER};"
-            f" border-color: {BOTON_HOVER}; }}"
-            "QPushButton:pressed { background: #cccccc; border-color: #7a7a7a; }"
+            " border-color: #666666; }"
+            "QPushButton:pressed { background: #cccccc; border-color: #1f1f1f; }"
         )
     return b
 
@@ -112,9 +112,9 @@ def cabecera(titulo: str, sub: str, acciones: list[tuple[str, bool]],
     h.setSpacing(10)
     col = QVBoxLayout()
     col.setSpacing(0)
-    col.addWidget(texto(titulo, 24, LIGHT))        # Title: 24 px Light
+    col.addWidget(texto(titulo, 24, SEMIBOLD))     # Title: 24 px Semibold
     if sub:
-        col.addWidget(texto(sub, 13, LIGHT, MEDIO))
+        col.addWidget(texto(sub, 13, NORMAL, MEDIO))
     h.addLayout(col)
     h.addStretch(1)
     for etiqueta, primario in acciones:
@@ -126,9 +126,9 @@ def tarjeta(children: list[QWidget] | None = None, spacing: int = 0,
             margenes: tuple[int, int, int, int] = (0, 0, 0, 0)) -> QFrame:
     caja = QFrame()
     caja.setObjectName("card")
+    caja.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
     caja.setStyleSheet(
-        f"QFrame#card {{ background: {SUPERFICIE};"
-        f" border: 2px solid {BORDE_CAMPO}; border-radius: 0; }}"
+        f"QFrame#card {{ background: {SUPERFICIE}; border: none; }}"
     )
     col = QVBoxLayout(caja)
     col.setContentsMargins(*margenes)
@@ -144,10 +144,11 @@ def fila_item(titulo: str, detalle: str = "", valor: str = "",
     fondo blanco, padding izquierdo 15, sin borde entre ítems."""
     f = QFrame()
     f.setObjectName("filaItem")
+    f.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
     f.setFixedHeight(63 if detalle else 44)
     f.setStyleSheet(
         f"QFrame#filaItem {{ background: {SUPERFICIE}; border: none; }}"
-        "QFrame#filaItem:hover { background: #f7f7f7; }"
+        "QFrame#filaItem:hover { background: #f0f6fc; }"
     )
     h = QHBoxLayout(f)
     h.setContentsMargins(15, 0, 15, 0)
@@ -174,10 +175,10 @@ def etiqueta_seccion(titulo: str, extra: str = "") -> QWidget:
     w = QWidget()
     h = QHBoxLayout(w)
     h.setContentsMargins(0, 0, 0, 0)
-    h.addWidget(texto(titulo, 20, LIGHT))     # Subtitle alt: 20 px Light
+    h.addWidget(texto(titulo, 20, SEMIBOLD))  # Subtitle: Semibold
     if extra:
         h.addStretch(1)
-        h.addWidget(texto(extra, 12, LIGHT, TENUE))
+        h.addWidget(texto(extra, 12, NORMAL, TENUE))
     return w
 
 
@@ -263,13 +264,17 @@ class PanelWin10(QWidget):
         cv.addLayout(grilla)
 
         cv.addWidget(etiqueta_seccion("Actividad reciente", "Ver todo"))
-        lista = tarjeta()
+        lista = QWidget()
+        lista.setStyleSheet("background: transparent;")
+        lista_l = QVBoxLayout(lista)
+        lista_l.setContentsMargins(0, 0, 0, 0)
+        lista_l.setSpacing(4)     # Guia 10: las filas se separan por espacio
         for titulo, detalle, hora, color in (
                 ("Observación guardada", "Central · 06Z de ayer", "08:41", OK),
                 ("Resumen generado", "78486 · Agosto 2025", "09:12", "#8764b8"),
                 ("Planillas convertidas", "Higüero · 27 días", "Ayer 18:40", "#ca5010"),
                 ("Auditoría marcada", "Punta Cana · 3 grupos", "Ayer 16:02", "#d83b01")):
-            lista.layout().addWidget(fila_item(titulo, detalle, hora, color))
+            lista_l.addWidget(fila_item(titulo, detalle, hora, color))
         cv.addWidget(lista)
         cv.addStretch(1)
         col.addWidget(con_scroll(cuerpo), 1)
@@ -409,7 +414,7 @@ class SinopticoWin10(QWidget):
         b.setIconSize(QSize(20, 20))
         b.setStyleSheet(
             f"QPushButton {{ background: {SUPERFICIE};"
-            f" border: 2px solid {BORDE_CAMPO}; }}"
+            f" border: 1px solid #ababab; }}"
             "QPushButton:hover { background: #f0f6fc; border-color: #1974d5; }"
         )
         b.clicked.connect(self.guardar)
@@ -442,16 +447,16 @@ class SinopticoWin10(QWidget):
         rotulo.setFixedWidth(96)
         rotulo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         rotulo.setStyleSheet(
-            f"font-size: 13px; font-weight: 600; color: {TEXTO};"
-            f" background: {FONDO}; border: 2px solid {BORDE_CAMPO}; padding: 6px 0;"
+            f"font-size: 15px; font-weight: {NORMAL}; color: {TEXTO};"
+            " background: transparent; border: none;"
         )
         self.observador = QLineEdit()
         self.observador.setPlaceholderText("Nombre del Observador…")
         self.observador.setFixedHeight(32)
         self.observador.setStyleSheet(
-            f"QLineEdit {{ background: {SUPERFICIE}; border: 2px solid {BORDE_CAMPO};"
+            f"QLineEdit {{ background: {SUPERFICIE}; border: 1px solid #ababab;"
             " padding: 0 8px; font-size: 15px; }"
-            f"QLineEdit:focus {{ border: 2px solid #7a7a7a; border-bottom: 2px solid #0078d7; }}"
+            f"QLineEdit:focus {{ border: 1px solid #ababab; border-bottom: 2px solid #0078d7; }}"
         )
         self.observador.textEdited.connect(self._al_editar)
         meta.addWidget(rotulo)
@@ -488,7 +493,7 @@ class SinopticoWin10(QWidget):
                     celda.setFixedHeight(32)
                     celda.setStyleSheet(
                         f"font-size: 13px; font-weight: 600; color: {MEDIO};"
-                        f" background: {FONDO}; border: 2px solid {BORDE_CAMPO};"
+                        f" background: {FONDO}; border: 1px solid #ababab;"
                     )
                 elif (fila, c) in ((1, 2), (1, 3)):
                     celda = QLabel("Central" if c == 2 else "27/03/2026")
@@ -496,16 +501,16 @@ class SinopticoWin10(QWidget):
                     celda.setFixedHeight(32)
                     celda.setStyleSheet(
                         f"font-size: 13px; color: {TEXTO};"
-                        f" background: {SUPERFICIE}; border: 2px solid {BORDE_CAMPO};"
+                        f" background: {SUPERFICIE}; border: 1px solid #ababab;"
                     )
                 else:
                     celda = QLineEdit()
                     celda.setFixedHeight(32)
                     celda.setStyleSheet(
                         f"QLineEdit {{ background: {SUPERFICIE};"
-                        f" border: 2px solid {BORDE_CAMPO}; padding: 4px 6px;"
+                        f" border: 1px solid #ababab; padding: 4px 6px;"
                         " font-size: 13px; }"
-                        f"QLineEdit:focus {{ border: 2px solid #7a7a7a; border-bottom: 2px solid #0078d7; }}"
+                        f"QLineEdit:focus {{ border: 1px solid #ababab; border-bottom: 2px solid #0078d7; }}"
                     )
                     celda.textEdited.connect(self._al_editar)
                     self._campos[(fila, c)] = celda
@@ -555,9 +560,9 @@ class SinopticoWin10(QWidget):
             celda.setReadOnly(not editable)
             celda.setStyleSheet(
                 f"QLineEdit {{ background: {SUPERFICIE if editable else FONDO};"
-                f" border: 2px solid {BORDE_CAMPO}; font-size: 13px;"
+                f" border: 1px solid #ababab; font-size: 13px;"
                 " padding: 2px 6px; }"
-                f"QLineEdit:focus {{ border: 2px solid #7a7a7a; border-bottom: 2px solid #0078d7; }}"
+                f"QLineEdit:focus {{ border: 1px solid #ababab; border-bottom: 2px solid #0078d7; }}"
             )
             cg.addWidget(celda, fila, columna)
 
@@ -623,7 +628,7 @@ class SinopticoWin10(QWidget):
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setStyleSheet(
                 f"QToolButton {{ background: {SUPERFICIE};"
-                f" border: 2px solid {BORDE_CAMPO}; font-size: 11px;"
+                f" border: 1px solid #ababab; font-size: 11px;"
                 " color: #1f1f1f; padding: 4px 2px; }"
                 "QToolButton:hover { background: #f0f6fc; border-color: #1974d5; }"
             )
@@ -653,9 +658,9 @@ class SinopticoWin10(QWidget):
             entrada.setPlaceholderText("8NsChshs")
             entrada.setStyleSheet(
                 f"QLineEdit {{ background: {SUPERFICIE};"
-                f" border: 2px solid {BORDE_CAMPO}; font-size: 13px;"
+                f" border: 1px solid #ababab; font-size: 13px;"
                 " padding: 2px 6px; }"
-                f"QLineEdit:focus {{ border: 2px solid #7a7a7a; border-bottom: 2px solid #0078d7; }}"
+                f"QLineEdit:focus {{ border: 1px solid #ababab; border-bottom: 2px solid #0078d7; }}"
             )
             entrada.textEdited.connect(self._al_editar)
             self.campos_extra[clave] = entrada
@@ -689,14 +694,13 @@ class SinopticoWin10(QWidget):
             b.setText(hora + (" ·" if lleno else ""))
             b.setStyleSheet(
                 f"QPushButton {{ font-size: 15px; font-weight: {NORMAL};"
-                + (f" background: {ACENTO}; color: #ffffff;"
-                   f" border: 2px solid {ACENTO};"
+                + (f" background: {ACENTO}; color: #ffffff; border: none;"
                    if activa else
                    f" background: {BOTON}; color: #020202;"
-                   f" border: 2px solid {BOTON};")
+                   f" border: 2px solid {BORDE_BOTON};")
                 + " }"
                 f"QPushButton:hover {{ background: {BOTON_HOVER};"
-                f" border-color: {BOTON_HOVER}; }}"
+                " border-color: #666666; }}"
             )
 
     def _al_editar(self, _texto: str = "") -> None:
@@ -777,7 +781,7 @@ class AuditoriaWin10(QWidget):
             b.setFixedSize(28, 28)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setStyleSheet(
-                f"QPushButton {{ background: #e1e1e1; border: 2px solid #7a7a7a;"
+                f"QPushButton {{ background: #e1e1e1; border: 1px solid #ababab;"
                 " padding: 0; font-size: 14px; color: #1f1f1f; }"
                 "QPushButton:hover { background: #e5f1fb; border-color: #0078d7; }"
             )
@@ -822,8 +826,11 @@ class AuditoriaWin10(QWidget):
         der.setSpacing(10)
         self.titulo_dia = texto("", 16, 600)
         der.addWidget(self.titulo_dia)
-        self.hallazgos = tarjeta()
-        self._cuerpo_hallazgos = self.hallazgos.layout()
+        self.hallazgos = QWidget()
+        self.hallazgos.setStyleSheet("background: transparent;")
+        self._cuerpo_hallazgos = QVBoxLayout(self.hallazgos)
+        self._cuerpo_hallazgos.setContentsMargins(0, 0, 0, 0)
+        self._cuerpo_hallazgos.setSpacing(4)
         der.addWidget(self.hallazgos)
         der.addStretch(1)
         cv.addLayout(der, 1)
@@ -870,7 +877,7 @@ class AuditoriaWin10(QWidget):
                 estilo = f"background: {SUPERFICIE}; color: {TEXTO};"
             celda.setStyleSheet(
                 f"QLabel {{ {estilo} font-size: 13px;"
-                f" border: 2px solid {BORDE_CAMPO}; }}"
+                f" border: 1px solid #ababab; }}"
             )
         self.titulo_dia.setText(f"{self.dia} de septiembre — 12Z")
         while self._cuerpo_hallazgos.count():
@@ -932,7 +939,7 @@ class TransformarWin10(QWidget):
         cv.addWidget(etiqueta_seccion("Registro"))
         consola = QFrame()
         consola.setStyleSheet(
-            f"QFrame {{ background: #fafafa; border: 2px solid {BORDE_CAMPO};"
+            f"QFrame {{ background: #fafafa; border: 1px solid #ababab;"
             " border-radius: 0; }"
         )
         c = QVBoxLayout(consola)
