@@ -17,21 +17,18 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
 
-# Tokens locales (los mismos valores medidos de la linea grafica): este modulo
-# vive en el main y no debe depender del sandbox.
+# Los colores salen de la paleta del tema (oms_ui/theme.py): cero literales.
 LADO = 20
 
 
 def _paleta(oscuro: bool) -> dict[str, str]:
-    if oscuro:
-        return {"borde_boton": "#999999", "superficie": "#2b2b2b",
-                "texto": "#ffffff"}
-    return {"borde_boton": "#7a7a7a", "superficie": "#ffffff",
-            "texto": "#000000"}
+    from oms_ui.theme import PALETTES
+
+    return PALETTES["oscuro" if oscuro else "claro"]
 
 
 def _acento(oscuro: bool) -> str:
-    return "#4cc2ff" if oscuro else "#004578"
+    return _paleta(oscuro)["acento"]
 
 
 def directorio() -> str:
@@ -82,7 +79,7 @@ def _casilla(marcada: bool, oscuro: bool) -> str:
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor(_acento(oscuro)))
         p.drawRect(QRectF(0, 0, lado, lado))
-        pluma = QPen(QColor("#ffffff"))
+        pluma = QPen(QColor(pal["sobre_acento"]))
         pluma.setWidthF(2.0)
         pluma.setCapStyle(Qt.PenCapStyle.RoundCap)
         pluma.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
