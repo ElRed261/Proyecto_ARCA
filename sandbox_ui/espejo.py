@@ -87,72 +87,20 @@ class Error(QWidget):
 
 
 def paginas_reales(conn) -> list[tuple[str, QWidget]]:
-    from oms_core.services.audit import resolve_base_dir
-
-    base_dir = resolve_base_dir(conn)
-    contexto = {"conn": conn, "role": ROL, "base_dir": base_dir, "station": ESTACION}
-    plan: list[tuple[str, object, dict]] = []
+    """Las pantallas del sandbox: reconstruidas en el lenguaje Windows 10."""
     try:
-        from oms_ui.pages.dashboard import DashboardPage
-
-        plan.append(("Panel", DashboardPage, {"conn": conn, "role": ROL}))
-    except Exception:  # noqa: BLE001
-        pass
-    try:
-        from oms_ui.pages.synoptic import SynopticPage
-
-        plan.append(("Sinóptico", SynopticPage,
-                     {"conn": conn, "station": ESTACION, "fecha": FECHA,
-                      "role": ROL, "base_dir": base_dir}))
-    except Exception:  # noqa: BLE001
-        pass
-    for nombre, modulo, clase in (
-        ("CLI 3074", "cli3074", "Cli3074Page"),
-        ("CLI 4074", "cli4074", "Cli4074Page"),
-        ("CLI 5074", "cli5074", "Cli5074Page"),
-    ):
-        try:
-            paquete = __import__(f"oms_ui.pages.{modulo}", fromlist=[clase])
-            plan.append((nombre, getattr(paquete, clase),
-                         {"conn": conn, "station": ESTACION, "fecha": FECHA,
-                          "role": ROL}))
-        except Exception:  # noqa: BLE001
-            continue
-    try:
-        from oms_ui.pages.audit import AuditPage
-
-        plan.append(("Auditoría", AuditPage,
-                     {"conn": conn, "base_dir": base_dir, "on_open_day": None,
-                      "role": ROL}))
-    except Exception:  # noqa: BLE001
-        pass
-    try:
+        from sandbox_ui.pages_win10 import PANTALLAS
         from sandbox_ui.resumen_win10 import ResumenWin10
-
-        plan.append(("Resumen", ResumenWin10, {"conn": conn}))
-    except Exception:  # noqa: BLE001
-        pass
-    try:
-        from oms_ui.pages.transformar import TransformarPage
-
-        plan.append(("Transformar", TransformarPage, {"conn": conn}))
-    except Exception:  # noqa: BLE001
-        pass
-    try:
-        from oms_ui.pages.maintenance import MaintenancePage
-
-        plan.append(("Configuración", MaintenancePage,
-                     {"conn": conn, "role": ROL, "base_dir": base_dir}))
-    except Exception:  # noqa: BLE001
-        pass
-
-    montadas: list[tuple[str, QWidget]] = []
-    for nombre, clase, extra in plan:
-        try:
-            montadas.append((nombre, construir(clase, contexto, extra)))
-        except Exception as exc:  # noqa: BLE001 - el fallo se muestra, no se oculta
-            montadas.append((nombre, Error(nombre, exc)))
-    return montadas
+    except Exception as exc:  # noqa: BLE001
+        print("espejo: no se pudieron montar las pantallas Win10:", exc)
+        return []
+    plan = [(nombre, clase, {"conn": conn}) for nombre, clase in PANTALLAS.items()]
+    plan.append(("Resumen", ResumenWin10, {"conn": conn}))
+    orden = ["Panel", "Sinóptico", "Auditoría", "Resumen", "Transformar",
+             "Configuración"]
+    plan.sort(key=lambda t: orden.index(t[0]) if t[0] in orden else 99)
+    return [(nombre, construir(clase, {"conn": conn}, extra))
+            for nombre, clase, extra in plan]
 
 
 def aplanar(pagina: QWidget) -> int:

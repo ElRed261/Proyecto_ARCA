@@ -80,8 +80,12 @@ MCP falla: no hay Chrome en `/opt/google/chrome`; se usa el Chromium de
 | K5 Kit Windows 10 | superficies blancas sobre gris, radio 4, pivot con subrayado, menús con sombra |
 | K1 Fluent | **descartado por el dueño**: «detesto la UX de Microsoft» |
 
-`sandbox_ui/theme_v5.py` (hoja QSS) y `sandbox_ui/resumen_win10.py` (pantalla
-nueva desde cero). Riel: barra de acento de 3 px, sin pastilla. Fuente: Segoe UI
+`sandbox_ui/theme_v5.py` (hoja QSS), `sandbox_ui/pages_win10.py` (Panel,
+Sinóptico, Auditoría, Transformar y Configuración desde cero) y
+`sandbox_ui/resumen_win10.py`. Las seis pantallas montadas en el espejo; el riel
+usa barra de acento de 3 px. Defectos vistos en captura y corregidos: flechas
+‹ › sin glifo en la fuente (pasadas a < >) y consulta a una columna inexistente
+que un `except` ocultaba. Riel: barra de acento de 3 px, sin pastilla. Fuente: Segoe UI
 con caída a Noto Sans/Cantarell (no hay sustituto métrico en Linux).
 
 ## Inventario de skills (recortado)
