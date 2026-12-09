@@ -197,7 +197,7 @@ def _qss(plantilla: str) -> str:
     return Template(plantilla).substitute(_theme.palette_actual())
 
 _PAGE_QSS = """
-QWidget#auditPage { background-color: $panel_alt; }
+QWidget#auditPage { background-color: $fondo; }
 QFrame#auditCard { background: $superficie; border: 1px solid $borde;
     border-radius: 0; }
 QLabel#sectionTitle { color: $texto; font-size: 16px; font-weight: 600; }
@@ -205,7 +205,7 @@ QLabel#sectionHint { color: $tenue; font-size: 10px; font-weight: 600;
     }
 QLabel#fieldLabel { color: $suave; font-size: 11px; font-weight: 600;
     background: transparent; }
-QLabel#title { color: $texto_alt; font-size: 21px; font-weight: 600; }
+QLabel#title { color: $texto; font-size: 34px; font-weight: 300; }
 QLabel#pillOrange { background: $naranja; color: $superficie; font-weight: 600;
     font-size: 11px; border-radius: 0; padding: 4px 9px; }
 QLabel#pillSlate { background: $borde; color: $texto; font-weight: 600;
@@ -216,11 +216,11 @@ QLineEdit[state="mark"] { background: $error_suave; border: 2px solid $error;
     border-radius: 0; padding: 5px 7px; color: $error_fuerte; font-weight: 600; }
 QLineEdit[state="fixed"] { background: $ok_fondo; border: 2px solid $ok;
     border-radius: 0; padding: 5px 7px; color: $ok_texto; font-weight: 600; }
-QPushButton#hourActive { background: $acento_suave; color: $acento_texto; border: 1px solid $acento;
-    border-radius: 0; padding: 7px 10px; font-weight: 600; }
-QPushButton#hourIdle { background: $superficie; color: $texto; border: 1px solid $borde;
-    border-radius: 0; padding: 7px 10px; font-weight: 600; }
-QPushButton#hourIdle:hover { background: $naranja_fondo; color: $naranja_fuerte; }
+QPushButton#hourActive { background: $rust; color: $sobre_acento; border: none;
+    border-radius: 0; padding: 0 14px; font-weight: 600; }
+QPushButton#hourIdle { background: $superficie; color: $texto; border: 1px solid $borde_input;
+    border-radius: 0; padding: 0 12px; font-weight: 300; }
+QPushButton#hourIdle:hover { background: $pestana; }
 QPushButton#hourEmpty { background: $panel_alt; color: $borde_input; border: none;
     border-radius: 0; padding: 9px 14px; font-weight: 600; }
 QPushButton#cliButton { background: $panel; color: $suave;
@@ -239,9 +239,9 @@ QPushButton#ghost { background: $superficie; color: $texto;
 /* El viewport del scroll hereda el negro de la paleta por defecto: sin esto
    la tarjeta de marcas aparece como un rectángulo negro en tema oscuro. */
 QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }
-QPushButton#backButton { background: $superficie; color: $naranja;
-    border: 1px solid $naranja_debil; border-radius: 0; padding: 6px 14px;
-    font-weight: 600; }
+QPushButton#backButton { background: transparent; color: $suave;
+    border: none; border-radius: 0; padding: 0; font-size: 20px; }
+QPushButton#backButton:hover { background: $pestana; color: $texto; }
 """
 
 
@@ -503,6 +503,16 @@ class AuditObservationPage(QWidget):
         self.correction_dialog = CorrectionDialog(self)
         self.mark_dialog = MarkDialog(self)
 
+    def _cerrar_dialogo(self) -> None:
+        """El volver del sandbox: cierra la ventana de auditoria abierta."""
+        from PySide6.QtWidgets import QDialog
+
+        widget = self.parentWidget()
+        while widget is not None and not isinstance(widget, QDialog):
+            widget = widget.parentWidget()
+        if widget is not None:
+            widget.close()
+
     def _build_header(self, layout: QVBoxLayout) -> None:
         """Forma exacta del mockup: píldoras a la izquierda, tres botones y
         el estado a la derecha."""
@@ -540,17 +550,21 @@ class AuditObservationPage(QWidget):
         self.audit_title.setObjectName("title")
         fila_titulo.addWidget(self.audit_title)
         fila_titulo.addStretch(1)
-        # La línea de conteos del mockup, alineada con el título.
+        left.addLayout(fila_titulo)
+        # La linea de conteos va bajo el titulo, como el detalle del sandbox.
         self.counts_label = QLabel("")
         self.counts_label.setStyleSheet(_qss(
-            "color: $suave_alt; font-size: 11px; background: transparent;"
+            "color: $suave; font-size: 12px; background: transparent;"
         ))
-        fila_titulo.addWidget(self.counts_label)
-        left.addLayout(fila_titulo)
+        left.addWidget(self.counts_label)
 
-        self.back_button = QPushButton("← Volver al Selector")
+        self.back_button = QPushButton("‹")
         self.back_button.setObjectName("backButton")
-        self.back_button.hide()  # owner round 29: the module needs no back
+        self.back_button.setFixedSize(32, 32)
+        self.back_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.back_button.setToolTip("Volver al calendario")
+        self.back_button.clicked.connect(self._cerrar_dialogo)
+        header.addWidget(self.back_button, 0, Qt.AlignmentFlag.AlignTop)
         header.addLayout(left, 1)
 
         right = QVBoxLayout()
@@ -612,27 +626,39 @@ class AuditObservationPage(QWidget):
     def _build_hours(self, layout: QVBoxLayout) -> None:
         bar = QFrame()
         bar.setObjectName("auditCard")
+        bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        bar.setObjectName("auditHoursBar")
+        bar.setStyleSheet(
+            "QFrame#auditHoursBar { background: transparent; border: none; }"
+        )
         row = QHBoxLayout(bar)
-        row.setContentsMargins(8, 8, 8, 8)
+        row.setContentsMargins(0, 2, 0, 6)
         row.setSpacing(6)
         # Una estación que abre a las 12Z no tiene casillas de 06Z/09Z: son
         # horas que no aplican, no casillas vacías con error.
         for hora in self.horas_visibles:
             holder = QWidget()
-            column = QHBoxLayout(holder)
+            holder.setObjectName("horaAuditCorr")
+            holder.setStyleSheet(
+                "QWidget#horaAuditCorr { background: transparent; border: none; }"
+            )
+            column = QVBoxLayout(holder)
             column.setContentsMargins(0, 0, 0, 0)
             column.setSpacing(3)
             dot = QLabel()
-            dot.setFixedSize(7, 7)
+            dot.setFixedSize(6, 6)
+            dot.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
             dot.setStyleSheet(_qss(
-                "background: transparent; border: 1px solid $borde; border-radius: 0;"
+                "background: transparent; border: 1px solid $borde;"
+                "border-radius: 3px;"
             ))
             button = QPushButton(hora)
             button.setObjectName("hourIdle")
-            button.setMaximumWidth(64)
+            button.setFixedHeight(30)
+            button.setMinimumWidth(52)
             button.clicked.connect(lambda _=False, h=hora: self.set_hour(h))
             column.addWidget(button)
-            column.addWidget(dot)
+            column.addWidget(dot, 0, Qt.AlignmentFlag.AlignHCenter)
             self.hour_buttons[hora] = button
             self.hour_dots[hora] = dot
             row.addWidget(holder)
@@ -647,7 +673,8 @@ class AuditObservationPage(QWidget):
             mini.setSpacing(4)
             punto = QLabel()
             punto.setFixedSize(7, 7)
-            punto.setStyleSheet(_qss(f"background: {estado}; border-radius: 0;"))
+            punto.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            punto.setStyleSheet(_qss(f"background: {estado}; border-radius: 3px;"))
             texto = QLabel(etiqueta)
             texto.setStyleSheet(_qss(
                 "color: $suave_alt; font-size: 10px; font-weight: 600;"
@@ -757,6 +784,13 @@ class AuditObservationPage(QWidget):
         # grilla. La consulta de CLI vive en una fila compacta, fuera del
         # camino, porque el mockup no la muestra pero es funcional.
         card, column = self._card()
+        rotulo = QLabel("SECCIONES SYNOP OMM")
+        rotulo.setStyleSheet(_qss(
+            "background: transparent; color: $texto; font-size: 11px;"
+            "font-weight: 600; letter-spacing: 0.6px;"
+            "border-bottom: 2px solid $rust; padding-bottom: 5px;"
+        ))
+        column.addWidget(rotulo)
         fila_peek = QHBoxLayout()
         for module in ("3074", "4074", "5074"):
             button = QPushButton(f"CLI {module}")
@@ -774,9 +808,11 @@ class AuditObservationPage(QWidget):
         observador_holder = self._field("__observador__", "Observador")
         observador = self.cells["__observador__"]
         observador.setObjectName("observerName")
+        observador.setFixedWidth(260)
         observador.setStyleSheet(_qss(
-            "QLineEdit#observerName { background: $panel; border: none;"
-            " border-radius: 0; padding: 4px 6px; color: $texto;"
+            "QLineEdit#observerName { background: $superficie;"
+            " border: 1px solid $borde_input;"
+            " border-radius: 0; padding: 0 6px; color: $texto;"
             " font-size: 12px; font-weight: 600; }"
         ))
         column.addWidget(observador_holder)
@@ -977,7 +1013,7 @@ class AuditObservationPage(QWidget):
                 color = "$ok"
             else:
                 color = "transparent"
-            dot.setStyleSheet(_qss(f"background: {color}; border-radius: 0;"))
+            dot.setStyleSheet(_qss(f"background: {color}; border-radius: 3px;"))
 
     def _refresh_observer_alert(self) -> None:
         view = self._hour_view()
