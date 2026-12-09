@@ -44,7 +44,9 @@ QLineEdit, QComboBox, QDateEdit, QSpinBox {
     background-color: $superficie;
     border: 1px solid $borde_input;
     border-radius: 0;
-    padding: 4px 8px;
+    padding: 0 8px;
+    min-height: 28px;
+    max-height: 32px;
     font-weight: 400;
 }
 /* text selection only where there is text being selected: on a QComboBox
@@ -53,7 +55,45 @@ QLineEdit, QDateEdit, QSpinBox {
     selection-background-color: $acento_suave;
 }
 QLineEdit:focus, QComboBox:focus, QDateEdit:focus {
-    border: 1px solid $acento_foco;
+    border: 2px solid $acento_foco;
+    padding: 0 7px;
+}
+QComboBox:focus { border: 2px solid $acento; padding: 0 7px; }
+
+QComboBox {
+    border: 2px solid $borde_combo;
+    padding: 0 8px;
+}
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    width: 28px;
+    border: none;
+    background: transparent;
+}
+QComboBox::down-arrow { image: url($chevron); width: 12px; height: 8px; }
+QSpinBox::up-button, QDateEdit::up-button, QDoubleSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 20px;
+    border: none;
+    border-left: 1px solid $borde_input;
+    background: $pestana;
+}
+QSpinBox::down-button, QDateEdit::down-button, QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 20px;
+    border: none;
+    border-left: 1px solid $borde_input;
+    border-top: 1px solid $borde_input;
+    background: $pestana;
+}
+QSpinBox::up-arrow, QDateEdit::up-arrow, QDoubleSpinBox::up-arrow {
+    image: url($chevron_arriba); width: 8px; height: 6px;
+}
+QSpinBox::down-arrow, QDateEdit::down-arrow, QDoubleSpinBox::down-arrow {
+    image: url($chevron); width: 8px; height: 6px;
 }
 
 /* QComboBox popup: the combo's own rule must not leak into the list, and
@@ -70,8 +110,7 @@ QComboBox QAbstractItemView::item {
 }
 QLineEdit[readOnly="true"] {
     background-color: $panel;
-    color: $acento_hover;
-    font-weight: 600;
+    color: $texto;
 }
 QLineEdit[error="true"] {
     border: 2px solid $error;
@@ -81,12 +120,13 @@ QPushButton {
     background-color: $borde;
     border: 2px solid $borde_boton;
     border-radius: 0;
-    padding: 4px 16px;
+    padding: 0 18px;
+    min-height: 28px;
     font-weight: 400;
     color: $texto;
 }
 QPushButton:hover {
-    background-color: $tenue;
+    background-color: $boton_hover;
     border-color: $suave;
 }
 QPushButton:pressed {
@@ -109,7 +149,28 @@ QPushButton[primary="true"]:hover {
     background-color: $acento_hover;
 }
 QPushButton[primary="true"]:pressed {
-    background-color: $acento_texto;
+    background-color: $azul_oscuro_presionado;
+}
+QPushButton#primario {
+    background-color: $acento;
+    border: none;
+    color: $sobre_acento;
+}
+QPushButton#primario:hover { background-color: $acento_hover; }
+QPushButton#primario:pressed { background-color: $azul_oscuro_presionado; }
+QPushButton#primario:disabled {
+    background-color: $borde;
+    border: none;
+    color: $tenue;
+}
+QDialog QPushButton, QMessageBox QPushButton {
+    background-color: $borde;
+    border: none;
+    min-width: 96px;
+    padding: 0 20px;
+}
+QDialog QPushButton:hover, QMessageBox QPushButton:hover {
+    background-color: $boton_hover;
 }
 QPushButton[primary="true"]:disabled {
     background-color: $borde;
@@ -130,7 +191,7 @@ QTableView {
     gridline-color: $borde;
 }
 QHeaderView::section {
-    background-color: $panel;
+    background-color: $superficie;
     border: none;
     border-bottom: 1px solid $borde;
     padding: 6px;
@@ -144,12 +205,12 @@ QTabWidget::pane {
     border-radius: 0;
 }
 QTabBar::tab {
-    background-color: $panel;
-    border: 1px solid $borde;
-    border-bottom: none;
-    border-top-left-radius: 6px;
-    border-top-right-radius: 6px;
-    padding: 6px 14px;
+    background-color: $pestana;
+    border: none;
+    border-radius: 0;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 300;
     color: $suave;
 }
 QTabBar::tab:selected {
@@ -394,9 +455,30 @@ QCheckBox:disabled, QRadioButton:disabled, QLabel:disabled {
     color: $tenue;
 }
 
+/* Casilla y radio del kit: indicadores pintados a PNG (20x20, esquina recta). */
+QCheckBox::indicator, QRadioButton::indicator { width: 20px; height: 20px; }
+QCheckBox { spacing: 8px; background: transparent; border: none; }
+QRadioButton { spacing: 8px; background: transparent; border: none; }
+QCheckBox::indicator { image: url($check_off); }
+QCheckBox::indicator:checked { image: url($check_on); }
+QCheckBox::indicator:disabled { image: url($check_off); }
+QRadioButton::indicator { image: url($radio_off); }
+QRadioButton::indicator:checked { image: url($radio_on); }
+QRadioButton::indicator:disabled { image: url($radio_off); }
+
+QMenu {
+    background-color: $superficie;
+    border: 1px solid $borde;
+    padding: 2px;
+}
+QMenu::item { padding: 6px 24px 6px 12px; min-height: 20px; }
+QMenu::item:selected { background-color: $pestana; color: $texto; }
+QMenu::separator { height: 1px; background: $borde; margin: 4px 8px; }
+QMenu::indicator { width: 16px; height: 16px; }
+
 /* --- Riel de navegación (docs/DISENO_OMS.md §4, S4) ------------------ */
 #rail {
-    background-color: $superficie;
+    background-color: $panel;
     border-right: 1px solid $borde;
 }
 
@@ -422,23 +504,24 @@ QCheckBox:disabled, QRadioButton:disabled, QLabel:disabled {
 
 QPushButton[rail="nav"] {
     border: none;
-    border-left: 3px solid transparent;
     border-radius: 0;
     text-align: left;
-    padding: 10px 12px;
-    font-weight: 600;
+    padding: 0 15px;
+    font-weight: 400;
     color: $texto;
     background: transparent;
 }
 
 QPushButton[rail="nav"]:hover {
-    background-color: $panel;
+    background-color: $superficie;
 }
 
+/* Activo: fondo blanco; la franja corta centrada sobre el texto la pinta
+   el shell (main_window), en el acento oscuro de cada modulo. */
 QPushButton[rail="nav"][active="true"] {
-    background-color: $acento_suave;
-    border-left-color: $acento;
-    color: $acento_texto;
+    background-color: $superficie;
+    color: $texto;
+    font-weight: 600;
 }
 
 QPushButton[rail="nav"][collapsed="true"] {
@@ -450,8 +533,8 @@ QPushButton[rail="nav"][collapsed="true"] {
 }
 
 QPushButton[rail="nav"][collapsed="true"][active="true"] {
-    background-color: $acento_suave;
-    color: $acento_texto;
+    background-color: $superficie;
+    color: $texto;
 }
 
 /* --- Login (docs/DISENO_OMS.md §4, S10) ----------------------------- */
@@ -511,36 +594,6 @@ QLineEdit[error="true"] {
     border: 1px solid $error;
 }
 
-/* --- Riel: el módulo activo toma el color de su familia -------------- */
-/* Al final del bloque: igual especificidad que las reglas generales del
-   riel, así que gana la última. Cada familia elige su tinte de fondo y su
-   borde; el texto va en $texto porque los tintes son casi blancos. */
-QPushButton[rail="nav"][page_id="audit"][active="true"] {
-    background-color: $naranja_fondo;
-    border-left-color: $naranja_alt;
-    color: $texto;
-}
-
-QPushButton[rail="nav"][page_id="summary"][active="true"] {
-    background-color: $violeta_borde;
-    border-left-color: $violeta;
-    color: $texto;
-}
-
-QPushButton[rail="nav"][page_id="maintenance"][active="true"] {
-    background-color: $teal_borde;
-    border-left-color: $teal;
-    color: $texto;
-}
-
-QPushButton[rail="nav"][page_id="transform"][active="true"] {
-    background-color: $ambar_fondo;
-    border-left-color: $ambar;
-    color: $texto;
-}
-
-QPushButton[rail="nav"][page_id="admin"][active="true"] {
-    background-color: $panel_alt;
-    border-left-color: $tenue;
-    color: $texto;
-}
+/* El modulo activo del riel ya no tiñe fondo ni borde: fondo plano del
+   shell y franja corta del acento oscuro de cada modulo pintada por
+   main_window, centrada sobre el texto del nombre. */

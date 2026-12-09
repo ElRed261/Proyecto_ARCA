@@ -53,12 +53,23 @@ PALETTE_CLARO: dict[str, str] = {
     "suave": "#666666",
     "suave_alt": "#666666",
     "tenue": "#848484",
-    "acento": "#1974d5",
-    "acento_hover": "#106ebe",
-    "acento_foco": "#1974d5",
+    "acento": "#004578",
+    "acento_hover": "#1f5a86",
+    "acento_foco": "#004578",
+    "azul_oscuro": "#004578",
+    "azul_oscuro_hover": "#1f5a86",
+    "azul_oscuro_presionado": "#003a64",
+    "azul_panel": "#0063b1",
+    "azul_panel_hover": "#1f76ba",
+    "verde": "#10893e",
+    "verde_hover": "#2d9755",
+    "rust": "#da3b01",
+    "boton_hover": "#e6e6e6",
+    "borde_combo": "#999999",
+    "pestana": "#e6e6e6",
     "acento_suave": "#e5f1fb",
     "acento_deshabilitado": "#cccccc",
-    "acento_texto": "#0a457f",
+    "acento_texto": "#004578",
     "sobre_acento": "#ffffff",
     "acento_fondo": "#f0f6fc",
     "error": "#d13438",
@@ -79,9 +90,9 @@ PALETTE_CLARO: dict[str, str] = {
     "teal": "#038387",
     "teal_borde": "#9ad1d4",
     "teal_fondo": "#e0f2f2",
-    "naranja": "#d83b01",
-    "naranja_alt": "#da7225",
-    "naranja_fuerte": "#b02e0c",
+    "naranja": "#da3b01",
+    "naranja_alt": "#de531f",
+    "naranja_fuerte": "#b33001",
     "naranja_debil": "#f8d7c3",
     "naranja_fondo": "#fdf0e9",
     "ambar": "#ca5010",
@@ -106,6 +117,17 @@ PALETTE_OSCURO: dict[str, str] = {
     "acento": "#4cc2ff",
     "acento_hover": "#7cd4ff",
     "acento_foco": "#4cc2ff",
+    "azul_oscuro": "#4cc2ff",
+    "azul_oscuro_hover": "#7cd4ff",
+    "azul_oscuro_presionado": "#2b88d8",
+    "azul_panel": "#4cc2ff",
+    "azul_panel_hover": "#7cd4ff",
+    "verde": "#2d9755",
+    "verde_hover": "#4cc38a",
+    "rust": "#fb8265",
+    "boton_hover": "#3d3d3d",
+    "borde_combo": "#8a8a8a",
+    "pestana": "#3d3d3d",
     "acento_suave": "#1f3a52",
     "acento_deshabilitado": "#3d3d3d",
     "acento_texto": "#a6e3ff",
@@ -312,8 +334,21 @@ def load_stylesheet(theme: str | None = None) -> str:
         plantilla = _QSS_FILE.read_text(encoding="utf-8")
     except OSError:
         return ""
+    valores = palette(theme)
+    from oms_ui import indicadores as _indicadores
+
+    oscuro = normalize_theme(theme or current_theme()) == "oscuro"
+    valores.update(
+        check_off=_indicadores.casilla(False, oscuro),
+        check_on=_indicadores.casilla(True, oscuro),
+        radio_off=_indicadores.opcion(False, oscuro),
+        radio_on=_indicadores.opcion(True, oscuro),
+        chevron=_indicadores.chevron(oscuro),
+        chevron_arriba=_indicadores.chevron(oscuro, arriba=True),
+        indicadores_dir=_indicadores.directorio(),
+    )
     try:
-        return Template(plantilla).substitute(palette(theme))
+        return Template(plantilla).substitute(valores)
     except KeyError as exc:  # un $rol sin definir en la paleta es un bug de tema
         raise ValueError(f"theme.qss usa un rol sin paleta: {exc}") from exc
 

@@ -61,11 +61,11 @@ def test_el_claro_usa_la_paleta_del_documento():
 
     Antes esta prueba fijaba los colores heredados de la apariencia vieja; con
     la línea gráfica actual (`oms_ui/theme.py`, Windows 10) el acento es
-    #1974d5 y los neutros son los del kit.
+    #004578 y los neutros son los del kit.
     """
     css = theme.load_stylesheet("claro")
 
-    for valor in ("#f3f3f3", "#ffffff", "#cccccc", "#1974d5", "#000000"):
+    for valor in ("#f3f3f3", "#ffffff", "#cccccc", "#004578", "#000000"):
         assert valor in css, valor
 
 
