@@ -1,0 +1,599 @@
+/* Tema de OMS — PLANTILLA de string.Template.
+   Cada token (fondo, superficie, borde, texto, acento...) lo sustituye
+   oms_ui/theme.py desde PALETTE, ver docs/DISENO_OMS.md §2. Aquí NO se escribe
+   un color literal. Los acentos por módulo (naranja, teal) son deuda
+   de la fase 1: desaparecen en la fase 2, cuando los setStyleSheet inline ya no
+   compitan con esta hoja.
+   Nota: un signo de peso literal en este archivo lo interpretaría la plantilla;
+   por eso la documentación de arriba no lo usa.
+   Linea grafica: Windows 10 medido del kit de Justinmind
+   (.agents/skills/oms-linea-grafica/SKILL.md). Esquina recta, controles
+   con borde de 2 px, campos con 1 px, peso Light en el cuerpo. */
+
+QWidget {
+    background-color: $fondo;
+    color: $texto;
+    font-size: 15px;
+    font-weight: 300;
+}
+
+QMainWindow, QDialog {
+    background-color: $fondo;
+}
+
+QGroupBox {
+    background-color: $superficie;
+    border: 1px solid $borde;
+    border-radius: 0;
+    margin-top: 12px;
+    padding-top: 8px;
+    font-weight: 600;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 4px;
+    color: $suave;
+}
+
+QLabel {
+    background-color: transparent;
+}
+
+QLineEdit, QComboBox, QDateEdit, QSpinBox {
+    background-color: $superficie;
+    border: 1px solid $borde_input;
+    border-radius: 0;
+    padding: 0 8px;
+    min-height: 28px;
+    max-height: 32px;
+    font-weight: 400;
+}
+/* text selection only where there is text being selected: on a QComboBox
+   the property cascades into the popup list and painted its selection. */
+QLineEdit, QDateEdit, QSpinBox {
+    selection-background-color: $acento_suave;
+}
+QLineEdit:focus, QComboBox:focus, QDateEdit:focus {
+    border: 2px solid $acento_foco;
+    padding: 0 7px;
+}
+QComboBox:focus { border: 2px solid $acento; padding: 0 7px; }
+
+QComboBox {
+    border: 2px solid $borde_combo;
+    padding: 0 8px;
+}
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    width: 28px;
+    border: none;
+    background: transparent;
+}
+QComboBox::down-arrow { image: url($chevron); width: 12px; height: 8px; }
+QSpinBox::up-button, QDateEdit::up-button, QDoubleSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 20px;
+    border: none;
+    border-left: 1px solid $borde_input;
+    background: $pestana;
+}
+QSpinBox::down-button, QDateEdit::down-button, QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 20px;
+    border: none;
+    border-left: 1px solid $borde_input;
+    border-top: 1px solid $borde_input;
+    background: $pestana;
+}
+QSpinBox::up-arrow, QDateEdit::up-arrow, QDoubleSpinBox::up-arrow {
+    image: url($chevron_arriba); width: 8px; height: 6px;
+}
+QSpinBox::down-arrow, QDateEdit::down-arrow, QDoubleSpinBox::down-arrow {
+    image: url($chevron); width: 8px; height: 6px;
+}
+
+/* QComboBox popup: the combo's own rule must not leak into the list, and
+   the list must sit on the same light surface (no dark frame bands). */
+QComboBox QAbstractItemView {
+    background-color: $superficie;
+    border: none;
+    padding: 4px;
+    selection-background-color: $borde;
+    selection-color: $texto_alt;
+}
+QComboBox QAbstractItemView::item {
+    padding: 4px 8px;
+}
+QLineEdit[readOnly="true"] {
+    background-color: $panel;
+    color: $texto;
+}
+QLineEdit[error="true"] {
+    border: 2px solid $error;
+}
+
+QPushButton {
+    background-color: $borde;
+    border: 2px solid $borde_boton;
+    border-radius: 0;
+    padding: 0 18px;
+    min-height: 28px;
+    font-weight: 400;
+    color: $texto;
+}
+QPushButton:hover {
+    background-color: $boton_hover;
+    border-color: $suave;
+}
+QPushButton:pressed {
+    background-color: $borde;
+    border-color: $texto;
+}
+QPushButton:disabled {
+    color: $tenue;
+    background-color: $borde;
+    border: none;
+    font-weight: 300;
+}
+QPushButton[primary="true"] {
+    background-color: $acento;
+    border: none;
+    color: $sobre_acento;
+    font-weight: 400;
+}
+QPushButton[primary="true"]:hover {
+    background-color: $acento_hover;
+}
+QPushButton[primary="true"]:pressed {
+    background-color: $azul_oscuro_presionado;
+}
+QPushButton#primario {
+    background-color: $acento;
+    border: none;
+    color: $sobre_acento;
+}
+QPushButton#primario:hover { background-color: $acento_hover; }
+QPushButton#primario:pressed { background-color: $azul_oscuro_presionado; }
+QPushButton#primario:disabled {
+    background-color: $borde;
+    border: none;
+    color: $tenue;
+}
+QDialog QPushButton, QMessageBox QPushButton {
+    background-color: $borde;
+    border: none;
+    min-width: 96px;
+    padding: 0 20px;
+}
+QDialog QPushButton:hover, QMessageBox QPushButton:hover {
+    background-color: $boton_hover;
+}
+QPushButton[primary="true"]:disabled {
+    background-color: $borde;
+    border: none;
+    color: $tenue;
+}
+QPushButton[danger="true"] {
+    background-color: $error_fuerte;
+    border: 1px solid $error_fuerte;
+    color: $superficie;
+}
+
+QTableView {
+    background-color: $superficie;
+    alternate-background-color: $panel_alt;
+    border: 1px solid $borde;
+    border-radius: 0;
+    gridline-color: $borde;
+}
+QHeaderView::section {
+    background-color: $superficie;
+    border: none;
+    border-bottom: 1px solid $borde;
+    padding: 6px;
+    font-weight: 600;
+    color: $suave;
+}
+
+QTabWidget::pane {
+    background-color: $superficie;
+    border: 1px solid $borde;
+    border-radius: 0;
+}
+QTabBar::tab {
+    background-color: $pestana;
+    border: none;
+    border-radius: 0;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 300;
+    color: $suave;
+}
+QTabBar::tab:selected {
+    background-color: $superficie;
+    color: $texto;
+}
+
+QListWidget {
+    background-color: $superficie;
+    border: 1px solid $borde;
+    border-radius: 0;
+}
+QListWidget::item {
+    padding: 8px;
+    border-radius: 0;
+}
+QListWidget::item:selected {
+    background-color: $acento_suave;
+    color: $acento_texto;
+}
+
+QStatusBar {
+    background-color: $superficie;
+    border-top: 1px solid $borde;
+    color: $suave;
+}
+
+QProgressBar {
+    background-color: $borde;
+    border: none;
+    border-radius: 0;
+    text-align: center;
+    color: $acento_texto;
+}
+QProgressBar::chunk {
+    background-color: $acento_foco;
+    border-radius: 0;
+}
+
+QScrollBar:vertical {
+    background-color: transparent;
+    width: 10px;
+}
+QScrollBar::handle:vertical {
+    background-color: $borde_input;
+    border-radius: 0;
+    min-height: 30px;
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0;
+}
+
+/* ===== Neo Arca theme v2 (IMG vocabulary) ===== */
+QPushButton[primary="true"] {
+    background-color: $acento;
+    border: none;
+    border-radius: 0;
+    color: $sobre_acento;
+    font-weight: 400;
+    padding: 6px 16px;
+}
+QPushButton[primary="true"]:hover {
+    background-color: $acento_hover;
+}
+QPushButton[primary="true"]:disabled {
+    background-color: $acento_deshabilitado;
+    color: $superficie;
+}
+QPushButton[accent="orange"] {
+    background-color: $naranja;
+    border: none;
+    color: $superficie;
+    font-weight: 600;
+    border-radius: 0;
+    padding: 9px 16px;
+}
+QPushButton[accent="orange"]:hover { background-color: $naranja_fuerte; }
+QPushButton[accent="green"] {
+    background-color: $ok;
+    border: none;
+    color: $superficie;
+    font-weight: 600;
+    border-radius: 0;
+    padding: 9px 16px;
+}
+QPushButton[accent="green"]:hover { background-color: $ok_fuerte; }
+QPushButton[circle="true"] {
+    border: 1px solid $borde;
+    border-radius: 0;
+    background-color: $superficie;
+    color: $acento_foco;
+    font-weight: 600;
+}
+QPushButton[link="true"] {
+    border: none;
+    background-color: transparent;
+    padding: 2px;
+    font-weight: 600;
+}
+QPushButton[link="blue"] { color: $acento; }
+QPushButton[link="violet"] { color: $acento; }
+QPushButton[link="orange"] { color: $naranja; }
+QLabel[pill="role"] {
+    background-color: $acento_fondo;
+    color: $acento;
+    border-radius: 0;
+    padding: 2px 12px;
+    font-weight: 600;
+}
+QLabel[pill="ok"] {
+    background-color: $ok_fondo;
+    color: $ok_fuerte;
+    border-radius: 0;
+    padding: 2px 12px;
+    font-weight: 600;
+}
+QLabel[pill="info"] {
+    background-color: $acento_suave;
+    color: $acento_hover;
+    border-radius: 0;
+    padding: 2px 12px;
+    font-weight: 600;
+}
+QLabel[pill="warn"] {
+    background-color: $ambar_fondo;
+    color: $ambar;
+    border-radius: 0;
+    padding: 2px 12px;
+    font-weight: 600;
+}
+QFrame[tint="violet"] {
+    background-color: $acento_suave;
+    border: 1px solid $acento;
+    border-radius: 0;
+}
+QFrame[tint="orange"] {
+    background-color: $naranja_fondo;
+    border: 1px solid $naranja_debil;
+    border-radius: 0;
+}
+QFrame[tint="blue"] {
+    background-color: $acento_fondo;
+    border: 1px solid $acento;
+    border-radius: 0;
+}
+QFrame[tint="teal"] {
+    background-color: $teal_fondo;
+    border: 1px solid $teal_borde;
+    border-radius: 0;
+}
+QLabel[cardTitle="true"] {
+    font-size: 20px;
+    font-weight: 600;
+    color: $texto_alt;
+    background-color: transparent;
+}
+QLabel[cardSub="true"] {
+    font-size: 13px;
+    color: $suave_alt;
+    background-color: transparent;
+}
+QLabel[emptyTitle="true"] {
+    font-size: 20px;
+    font-weight: 600;
+    color: $texto_alt;
+    background-color: transparent;
+}
+QLabel[emptyBody="true"] {
+    font-size: 13px;
+    color: $suave_alt;
+    background-color: transparent;
+}
+QLabel[tile="blue"] {
+    background-color: $acento_foco;
+    color: $superficie;
+    border-radius: 0;
+    font-size: 18px;
+    font-weight: 600;
+    padding: 10px;
+}
+QLabel[tile="violet"] {
+    background-color: $acento;
+    color: $superficie;
+    border-radius: 0;
+    font-size: 18px;
+    font-weight: 600;
+    padding: 10px;
+}
+QLabel[tile="orange"] {
+    background-color: $naranja_alt;
+    color: $superficie;
+    border-radius: 0;
+    font-size: 18px;
+    font-weight: 600;
+    padding: 10px;
+}
+QLabel[tile="teal"] {
+    background-color: $teal;
+    color: $superficie;
+    border-radius: 0;
+    font-size: 18px;
+    font-weight: 600;
+    padding: 10px;
+}
+QLabel[tile="gray"] {
+    background-color: $suave_alt;
+    color: $superficie;
+    border-radius: 0;
+    font-size: 18px;
+    font-weight: 600;
+    padding: 10px;
+}
+QPushButton[dark="true"] {
+    background-color: $texto_alt;
+    border: none;
+    color: $superficie;
+    font-weight: 600;
+    border-radius: 0;
+    padding: 9px 16px;
+}
+QPushButton[dark="true"]:hover { background-color: $texto; }
+
+/* ---------------------------------------------------------------- estados
+   §4 de docs/DISENO_OMS.md. Un control deshabilitado NO puede verse igual que
+   uno editable: era el defecto UI-02, por el que el observador no distinguía
+   las celdas bloqueadas del Sinóptico. Solo propiedades que Qt entiende: nada
+   de `opacity` ni `outline`, que Qt descarta en silencio. */
+
+QLineEdit:disabled, QComboBox:disabled, QDateEdit:disabled, QSpinBox:disabled,
+QDoubleSpinBox:disabled, QPlainTextEdit:disabled, QTextEdit:disabled {
+    background-color: $panel;
+    color: $tenue;
+    border: 1px solid $borde_input;
+}
+
+QPushButton:focus, QToolButton:focus, QCheckBox:focus, QRadioButton:focus,
+QComboBox:focus, QToolTip:focus {
+    border: 2px solid $acento_foco;
+}
+
+QCheckBox:disabled, QRadioButton:disabled, QLabel:disabled {
+    color: $tenue;
+}
+
+/* Casilla y radio del kit: indicadores pintados a PNG (20x20, esquina recta). */
+QCheckBox::indicator, QRadioButton::indicator { width: 20px; height: 20px; }
+QCheckBox { spacing: 8px; background: transparent; border: none; }
+QRadioButton { spacing: 8px; background: transparent; border: none; }
+QCheckBox::indicator { image: url($check_off); }
+QCheckBox::indicator:checked { image: url($check_on); }
+QCheckBox::indicator:disabled { image: url($check_off); }
+QRadioButton::indicator { image: url($radio_off); }
+QRadioButton::indicator:checked { image: url($radio_on); }
+QRadioButton::indicator:disabled { image: url($radio_off); }
+
+QMenu {
+    background-color: $superficie;
+    border: 1px solid $borde;
+    padding: 2px;
+}
+QMenu::item { padding: 6px 24px 6px 12px; min-height: 20px; }
+QMenu::item:selected { background-color: $pestana; color: $texto; }
+QMenu::separator { height: 1px; background: $borde; margin: 4px 8px; }
+QMenu::indicator { width: 16px; height: 16px; }
+
+/* --- Riel de navegación (docs/DISENO_OMS.md §4, S4) ------------------ */
+#rail {
+    background-color: $panel;
+    border-right: 1px solid $borde;
+}
+
+#railLogo {
+    color: $texto_alt;
+    font-size: 15px;
+    font-weight: 600;
+    background: transparent;
+}
+
+#railLogoSub {
+    color: $suave_alt;
+    font-size: 12px;
+    font-weight: 500;
+    background: transparent;
+}
+
+#railEmail {
+    color: $suave_alt;
+    font-size: 11px;
+    background: transparent;
+}
+
+QPushButton[rail="nav"] {
+    border: none;
+    border-radius: 0;
+    text-align: left;
+    padding: 0 15px;
+    font-weight: 400;
+    color: $texto;
+    background: transparent;
+}
+
+QPushButton[rail="nav"]:hover {
+    background-color: $superficie;
+}
+
+/* Activo: fondo blanco; la franja corta centrada sobre el texto la pinta
+   el shell (main_window), en el acento oscuro de cada modulo. */
+QPushButton[rail="nav"][active="true"] {
+    background-color: $superficie;
+    color: $texto;
+    font-weight: 600;
+}
+
+QPushButton[rail="nav"][collapsed="true"] {
+    text-align: center;
+    padding: 10px 0;
+    font-weight: 600;
+    font-size: 15px;
+    color: $acento;
+}
+
+QPushButton[rail="nav"][collapsed="true"][active="true"] {
+    background-color: $superficie;
+    color: $texto;
+}
+
+/* --- Login (docs/DISENO_OMS.md §4, S10) ----------------------------- */
+LoginWindow {
+    background-color: $fondo;
+}
+
+#loginCard {
+    background-color: $superficie;
+    border: 1px solid $borde;
+    border-radius: 0;
+}
+
+#loginLockup {
+    font-size: 24px;
+    font-weight: 600;
+    color: $texto_alt;
+    background: transparent;
+}
+
+#loginSubtitle {
+    font-size: 11px;
+    font-weight: 600;
+    color: $suave_alt;
+    background: transparent;
+    margin-top: 4px;
+}
+
+#loginTagline {
+    font-size: 12px;
+    color: $suave_alt;
+    background: transparent;
+    margin-top: 6px;
+}
+
+#loginFieldLabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: $texto;
+    background: transparent;
+}
+
+#loginError {
+    font-size: 12px;
+    color: $error_fuerte;
+    background: transparent;
+}
+
+#loginFooter {
+    font-size: 11px;
+    color: $tenue;
+    background: transparent;
+    margin-top: 14px;
+}
+
+QLineEdit[error="true"] {
+    border: 1px solid $error;
+}
+
+/* El modulo activo del riel ya no tiñe fondo ni borde: fondo plano del
+   shell y franja corta del acento oscuro de cada modulo pintada por
+   main_window, centrada sobre el texto del nombre. */
