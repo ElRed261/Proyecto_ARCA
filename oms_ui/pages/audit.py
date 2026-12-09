@@ -253,7 +253,7 @@ def _boton_chevron(texto: str) -> QPushButton:
 
 
 class _StationRow(QFrame):
-    """Una estación de la lista: monograma, nombre y código."""
+    """Una estación de la lista: punto de estado, nombre y código."""
 
     clicked = Signal()
 
@@ -261,27 +261,42 @@ class _StationRow(QFrame):
                  parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("stationRowActive" if activa else "stationRow")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(_qss(
-            ("QFrame#stationRowActive { background: $naranja_debil;"
-             " border: 1px solid $naranja_debil; border-radius: 0; }")
+            ("QFrame#stationRowActive { background: $superficie; border: none; }")
             if activa else
-            ("QFrame#stationRow { background: transparent;"
-             " border: 1px solid transparent; border-radius: 0; }")
+            ("QFrame#stationRow { background: $superficie; border: none; }"
+             "QFrame#stationRow:hover { background: $acento_fondo; }")
         ))
         col = QHBoxLayout(self)
-        col.setContentsMargins(8, 5, 8, 5)
-        col.setSpacing(8)
-        col.addWidget(_monograma(nombre))
+        col.setContentsMargins(12, 0, 12, 0)
+        col.setSpacing(10)
+        punto = QLabel()
+        punto.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        punto.setFixedSize(8, 8)
+        punto.setStyleSheet(_qss(
+            "background: $rust;" if activa else "background: $tenue;"
+            "border: none; border-radius: 4px;"
+        ))
+        col.addWidget(punto, 0, Qt.AlignmentFlag.AlignVCenter)
         texto = QVBoxLayout()
-        texto.setSpacing(0)
-        texto.addWidget(_label_titulo(nombre, px=12) if activa
-                        else _label_titulo(nombre, px=12))
-        texto.addWidget(_label_meta(codigo))
+        texto.setSpacing(1)
+        titulo = _label_titulo(nombre, px=15)
+        titulo.setStyleSheet(_qss(
+            "background: transparent; color: $texto;"
+            "font-size: 15px; font-weight: 600;"
+        ))
+        texto.addWidget(titulo)
+        codigo_lbl = _label_meta(codigo)
+        codigo_lbl.setStyleSheet(_qss(
+            "background: transparent; color: $suave; font-size: 12px;"
+        ))
+        texto.addWidget(codigo_lbl)
         col.addLayout(texto, 1)
         if activa:
             flecha = QLabel("›")
             flecha.setStyleSheet(_qss(
-                "color: $naranja_fuerte; font-size: 13px; font-weight: 600;"
+                "color: $rust; font-size: 13px; font-weight: 600;"
                 "background: transparent;"
             ))
             col.addWidget(flecha)
@@ -293,43 +308,46 @@ class _StationRow(QFrame):
 
 
 class _DayCell(QFrame):
-    """Una celda del calendario: verde con dato, rojo con pendientes, gris sin."""
+    """Celda del calendario: sin caja, círculo del número y punto de estado."""
 
     clicked = Signal()
 
     def __init__(self, dia: int, estado: str, texto: str,
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, hoy: bool = False) -> None:
         super().__init__(parent)
         self.setObjectName("dayCell")
-        estilos = {
-            "con": "background: transparent; border: none;",
-            "pendiente": "background: transparent; border: none;",
-            "sin": "background: transparent; border: none;",
-        }
-        self.setStyleSheet(_qss(
-            f"QFrame#dayCell {{ {estilos.get(estado, estilos['sin'])}"
-            " border-radius: 0; }"
-        ))
-        col = QVBoxLayout(self)
-        col.setContentsMargins(6, 4, 6, 4)
-        col.setSpacing(0)
-        tinta = {"con": "$texto", "pendiente": "$error_texto", "sin": "$tenue"}[estado]
-        numero = QLabel(str(dia))
-        numero.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        numero.setStyleSheet(_qss(
-            f"color: {tinta}; font-size: 13px; font-weight: 600;"
-            "background: transparent;"
-        ))
-        col.addWidget(numero)
-        marca = QLabel(texto)
-        marca.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        marca.setStyleSheet(_qss(
-            f"color: {tinta if estado != 'con' else '$ok_texto'};"
-            "font-size: 10px; font-weight: 600; background: transparent;"
-        ))
-        col.addWidget(marca)
-        col.addStretch(1)
+        self.estado = estado
+        self.texto = texto
+        self.setStyleSheet("background: transparent; border: none;")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        col = QVBoxLayout(self)
+        col.setContentsMargins(0, 8, 0, 8)
+        col.setSpacing(3)
+        numero = QLabel(str(dia))
+        numero.setFixedSize(34, 34)
+        numero.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        numero.setToolTip(texto)
+        if estado == "pendiente":
+            tinta = "$error_texto"
+        elif estado == "con":
+            tinta = "$texto"
+        else:
+            tinta = "$tenue"
+        borde = "border: 2px solid $rust;" if hoy else "border: none;"
+        numero.setStyleSheet(_qss(
+            f"QLabel {{ background: transparent; color: {tinta}; {borde}"
+            "border-radius: 17px; font-size: 15px; font-weight: 600; }"
+            "QLabel:hover { background: $pestana; }"
+        ))
+        col.addWidget(numero, 0, Qt.AlignmentFlag.AlignHCenter)
+        punto = QLabel()
+        punto.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        punto.setFixedSize(5, 5)
+        rol_punto = {"con": "$ok", "pendiente": "$error_texto"}.get(estado, "$tenue")
+        punto.setStyleSheet(_qss(
+            f"background: {rol_punto}; border: none; border-radius: 2px;"
+        ))
+        col.addWidget(punto, 0, Qt.AlignmentFlag.AlignHCenter)
 
     def mousePressEvent(self, event) -> None:  # noqa: N802 - API de Qt
         if event.button() == Qt.MouseButton.LeftButton:
@@ -386,6 +404,10 @@ class AuditPage(QWidget):
 
         self.panel = QFrame()
         self.panel.setObjectName("auditPanel")
+        self.panel.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.panel.setStyleSheet(_qss(
+            "background: $superficie; border: none; border-radius: 0;"
+        ))
         self.panel_layout = QVBoxLayout(self.panel)
         self.panel_layout.setContentsMargins(18, 16, 18, 18)
         self.panel_layout.setSpacing(12)
@@ -413,19 +435,25 @@ class AuditPage(QWidget):
 
         titles = QVBoxLayout()
         titles.setSpacing(0)
-        self.title_label = QPushButton("Módulo de Auditoría")
+        self.title_label = QLabel("Auditoría")
         self.title_label.setObjectName("moduleTitle")
-        self.title_label.setEnabled(False)  # looks like a heading, not a button
-        subtitle = QLabel(
+        self.title_label.setStyleSheet(_qss(
+            "background: transparent; color: $texto;"
+            "font-size: 34px; font-weight: 300;"
+        ))
+        self.subtitle_label = QLabel(
             "Control de Calidad, Marcado de Errores y Superposición de Correcciones"
         )
-        subtitle.setStyleSheet(_qss("color: $suave_alt; font-size: 12px;"))
+        self.subtitle_label.setStyleSheet(_qss(
+            "background: transparent; color: $suave; font-size: 13px;"
+        ))
         titles.addWidget(self.title_label)
-        titles.addWidget(subtitle)
+        titles.addWidget(self.subtitle_label)
         header.addLayout(titles, 1)
 
         self.report_button = QPushButton("  Reporte General de Errores")
         self.report_button.setObjectName("reportButton")
+        self.report_button.setProperty("accent", "orange")
         self.report_button.setIcon(lucide_icon("file-text", _qss("$sobre_acento"), 16))
         self.report_button.clicked.connect(self._open_report)
         header.addWidget(self.report_button, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -476,11 +504,28 @@ class AuditPage(QWidget):
             self.selected_station = stations[0].get("code")
         self._asegurar_periodo()
 
-        cuerpo = QHBoxLayout()
-        cuerpo.setSpacing(14)
-        cuerpo.addWidget(self._station_list(stations), 0)
-        cuerpo.addWidget(self._station_panel(), 1)
-        self.panel_layout.addLayout(cuerpo, 1)
+        nombre = self._station_name(self.selected_station) or self.selected_station or ""
+        periodo = self._periodo_texto()
+        if hasattr(self, "subtitle_label"):
+            self.subtitle_label.setText(f"{nombre} — {periodo}".strip(" —"))
+        resumen = audit_service.station_month_summary(
+            self.base_dir, self.conn,
+            self.selected_station or "",
+            self.selected_year or str(datetime.date.today().year),
+            self.selected_month or f"{datetime.date.today().month:02d}",
+        )
+        self.month_summary = resumen
+
+        fila = QHBoxLayout()
+        fila.setSpacing(20)
+        fila.addWidget(self._calendario(resumen), 1)
+        fila.addWidget(self._station_list(stations), 0)
+        columna = QVBoxLayout()
+        columna.setSpacing(20)
+        columna.addLayout(fila)
+        columna.addWidget(self._hallazgos(resumen))
+        columna.addStretch(1)
+        self.panel_layout.addLayout(columna, 1)
 
     def _asegurar_periodo(self) -> None:
         """Período por defecto: el mes con datos más reciente de la estación.
@@ -509,10 +554,21 @@ class AuditPage(QWidget):
     def _station_list(self, stations: list[dict[str, str]]) -> QWidget:
         lista = QFrame()
         lista.setObjectName("auditCard")
+        lista.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        lista.setFixedWidth(272)
+        lista.setStyleSheet(_qss(
+            "background: $panel; border: none; border-radius: 0;"
+        ))
         col = QVBoxLayout(lista)
-        col.setContentsMargins(8, 8, 8, 8)
-        col.setSpacing(2)
-        col.addWidget(_label_cabecera(f"ESTACIONES · {len(stations)}"))
+        col.setContentsMargins(14, 12, 14, 14)
+        col.setSpacing(8)
+        cabecera = _label_cabecera(f"ESTACIONES · {len(stations)}")
+        cabecera.setStyleSheet(_qss(
+            "background: transparent; color: $texto; font-size: 11px;"
+            "font-weight: 600; letter-spacing: 0.6px;"
+            "border-bottom: 2px solid $rust; padding-bottom: 5px;"
+        ))
+        col.addWidget(cabecera)
         for station in stations:
             codigo = str(station.get("code") or "")
             nombre = station.get("name") or codigo
@@ -526,32 +582,24 @@ class AuditPage(QWidget):
         col.addStretch(1)
         return lista
 
-    def _station_panel(self) -> QWidget:
+    def _hallazgos(self, resumen: dict) -> QWidget:
+        """Tarjeta de hallazgos del mes: los conteos del resumen, en tiles."""
         panel = QFrame()
         panel.setObjectName("auditCard")
+        panel.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        panel.setStyleSheet(_qss(
+            "background: $panel; border: none; border-radius: 0;"
+        ))
         col = QVBoxLayout(panel)
-        col.setContentsMargins(18, 14, 18, 14)
-        col.setSpacing(10)
-
-        nombre = self._station_name(self.selected_station) or self.selected_station
-        fila_t = QHBoxLayout()
-        fila_t.addWidget(_monograma(nombre))
-        fila_t.addSpacing(8)
-        tags = QVBoxLayout()
-        tags.setSpacing(0)
-        tags.addWidget(_label_titulo(f"{nombre} · {self.selected_station}"))
-        tags.addWidget(_label_meta(self._periodo_texto()))
-        fila_t.addLayout(tags, 1)
-        col.addLayout(fila_t)
-
-        resumen = audit_service.station_month_summary(
-            self.base_dir, self.conn,
-            self.selected_station or "",
-            self.selected_year or str(datetime.date.today().year),
-            self.selected_month or f"{datetime.date.today().month:02d}",
-        )
-        self.month_summary = resumen
-
+        col.setContentsMargins(14, 12, 14, 14)
+        col.setSpacing(8)
+        cabecera = _label_cabecera("HALLAZGOS DEL MES")
+        cabecera.setStyleSheet(_qss(
+            "background: transparent; color: $texto; font-size: 11px;"
+            "font-weight: 600; letter-spacing: 0.6px;"
+            "border-bottom: 2px solid $rust; padding-bottom: 5px;"
+        ))
+        col.addWidget(cabecera)
         tarjetas = QHBoxLayout()
         tarjetas.setSpacing(10)
         for titulo, valor in (
@@ -562,9 +610,6 @@ class AuditPage(QWidget):
         ):
             tarjetas.addWidget(_tarjeta_conteo(titulo, valor), 1)
         col.addLayout(tarjetas)
-
-        col.addLayout(self._fila_mes())
-        col.addWidget(self._calendario(resumen), 1)
         return panel
 
     def _periodo_texto(self) -> str:
@@ -582,30 +627,37 @@ class AuditPage(QWidget):
     # -- calendario -------------------------------------------------------
 
     def _fila_mes(self) -> QHBoxLayout:
-        """El período es un botón: al pulsarlo se elige año y mes de una vez.
-
-        Sin flechas ni combos sueltos: el usuario pidió un salto macro desde la
-        propia fecha, no navegar mes a mes.
-        """
+        """Título del calendario: el período abre el selector; ‹ › cambian el mes."""
         fila = QHBoxLayout()
-        fila.setSpacing(6)
+        fila.setSpacing(8)
         self.month_button = QPushButton(self._mes_texto())
         self.month_button.setObjectName("monthPicker")
-        self.month_button.setFixedHeight(30)
-        self.month_button.setMinimumWidth(200)
         self.month_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.month_button.setToolTip("Elegir año y mes")
+        self.month_button.setStyleSheet(_qss(
+            "QPushButton { background: transparent; border: none;"
+            "color: $texto; font-size: 24px; font-weight: 300;"
+            "text-align: left; padding: 0; }"
+            "QPushButton:hover { color: $rust; }"
+        ))
         self.month_button.clicked.connect(self._abrir_selector_periodo)
         fila.addWidget(self.month_button)
         fila.addStretch(1)
-        for color, texto in (
-            ("ok", "con observación"),
-            ("error", "con marcas"),
-            ("borde_input", "sin datos"),
-        ):
-            fila.addWidget(_punto(color))
-            fila.addWidget(_label_meta(texto))
-            fila.addSpacing(8)
+        for simbolo, delta, attr in (("‹", -1, "month_prev_button"),
+                                     ("›", 1, "month_next_button")):
+            boton = QPushButton(simbolo)
+            boton.setFixedSize(32, 32)
+            boton.setCursor(Qt.CursorShape.PointingHandCursor)
+            boton.setStyleSheet(_qss(
+                "QPushButton { background: transparent; border: none;"
+                "font-size: 20px; color: $suave; padding: 0; }"
+                "QPushButton:hover { background: $pestana; color: $texto; }"
+            ))
+            boton.clicked.connect(
+                lambda _checked=False, d=delta: self._cambiar_mes(d)
+            )
+            setattr(self, attr, boton)
+            fila.addWidget(boton)
         return fila
 
     def _abrir_selector_periodo(self) -> None:
@@ -675,20 +727,37 @@ class AuditPage(QWidget):
         self._recargar_panel()
 
     def _calendario(self, resumen: dict) -> QWidget:
-        """Rejilla cuadrada LUN–DOM con el estado real de cada día."""
+        """Tarjeta del calendario: título, letras, grilla sin bordes y leyenda."""
         caja = QFrame()
         caja.setObjectName("calendarBox")
-        grid = QGridLayout(caja)
-        grid.setContentsMargins(12, 10, 12, 12)
-        grid.setHorizontalSpacing(6)
-        grid.setVerticalSpacing(6)
-        for j, nombre in enumerate(("LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM")):
-            cabecera = _label_cabecera(nombre)
-            cabecera.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            grid.addWidget(cabecera, 0, j)
+        caja.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        caja.setStyleSheet(_qss(
+            "background: $panel; border: none; border-radius: 0;"
+        ))
+        col = QVBoxLayout(caja)
+        col.setContentsMargins(20, 16, 20, 16)
+        col.setSpacing(12)
+        col.addLayout(self._fila_mes())
 
+        letras = QGridLayout()
+        letras.setContentsMargins(0, 0, 0, 0)
+        letras.setSpacing(0)
+        for j, nombre in enumerate(("L", "M", "X", "J", "V", "S", "D")):
+            cabecera = QLabel(nombre)
+            cabecera.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            cabecera.setStyleSheet(_qss(
+                "background: transparent; color: $suave;"
+                "font-size: 12px; border: none;"
+            ))
+            letras.addWidget(cabecera, 0, j)
+        col.addLayout(letras)
+
+        grid = QGridLayout()
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(0)
         year = int(self.selected_year or datetime.date.today().year)
         month = int(self.selected_month or datetime.date.today().month)
+        hoy = datetime.date.today()
         dias = calendar.monthrange(year, month)[1]
         primero = datetime.date(year, month, 1).weekday()  # lunes = 0
         por_dia = resumen.get("por_dia") or {}
@@ -702,12 +771,36 @@ class AuditPage(QWidget):
                 estado, texto = "pendiente", str(datos["errores"])
             else:
                 estado, texto = "con", str(datos["correcciones"] or "1")
-            celda = _DayCell(dia, estado, texto)
+            celda = _DayCell(
+                dia, estado, texto,
+                hoy=(hoy.year == year and hoy.month == month and hoy.day == dia),
+            )
             celda.clicked.connect(
                 lambda _checked=False, f=fecha, e=estado: self._on_day_clicked(f, e)
             )
-            grid.addWidget(celda, posicion // 7 + 1, posicion % 7)
+            grid.addWidget(celda, posicion // 7, posicion % 7)
             self.day_rows.append(celda)
+        col.addLayout(grid)
+
+        leyenda = QHBoxLayout()
+        leyenda.setSpacing(6)
+        leyenda.addStretch(1)
+        for rol, texto in (
+            ("ok", "con observación"),
+            ("error_texto", "con marcas"),
+            ("tenue", "sin datos"),
+        ):
+            punto = QLabel()
+            punto.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            punto.setFixedSize(6, 6)
+            punto.setStyleSheet(_qss(
+                f"background: ${rol}; border: none; border-radius: 3px;"
+            ))
+            leyenda.addWidget(punto)
+            leyenda.addWidget(_label_meta(texto))
+            leyenda.addSpacing(10)
+        leyenda.addStretch(1)
+        col.addLayout(leyenda)
         return caja
 
     def _on_day_clicked(self, fecha: str, estado: str) -> None:
