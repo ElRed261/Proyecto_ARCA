@@ -1043,6 +1043,34 @@ def test_station_combo_shows_only_the_code_in_iiiii(qtbot, fresh_db, tmp_path):
     assert widget.station_combo.itemText(0).isdigit()
 
 
+def _texto_item(widget):
+    """Texto de un item de grilla: el QLabel directo o el de su holder."""
+    from PySide6.QtWidgets import QLabel
+
+    if widget is None:
+        return None
+    if isinstance(widget, QLabel):
+        return widget.text()
+    for hijo in widget.findChildren(QLabel):
+        return hijo.text()
+    return None
+
+
+def _franja_de(label):
+    """La Franja hermana del rotulo (mismo holder), si la hay."""
+    from oms_ui.widgets import Franja
+
+    layout = label.parentWidget().layout() if label.parentWidget() else None
+    if layout is None:
+        return None
+    for r in range(layout.count()):
+        item = layout.itemAt(r)
+        w = item.widget() if item else None
+        if isinstance(w, Franja):
+            return w
+    return None
+
+
 def test_fenomenos_header_spans_gr_to_fc_only(cli3074_page, qtbot):
     """FENÓMENOS group covers GR..FC (10 lanes), NOT the T. PRES. column."""
     from PySide6.QtWidgets import QLabel
@@ -1051,17 +1079,15 @@ def test_fenomenos_header_spans_gr_to_fc_only(cli3074_page, qtbot):
     view = cli3074_page._stack.currentWidget()
     from PySide6.QtWidgets import QGridLayout
 
-    feno_label = next(
-        w for w in view.findChildren(QLabel) if w.text() == "FENÓMENOS"
-    )
-    grid = feno_label.parentWidget().layout()
-    assert isinstance(grid, QGridLayout)
     feno_item = None
-    for r in range(grid.count()):
-        item = grid.itemAt(r)
-        w = item.widget() if item else None
-        if isinstance(w, QLabel) and w.text() == "FENÓMENOS":
-            feno_item = grid.getItemPosition(r)
+    for grid in view.findChildren(QGridLayout):
+        for r in range(grid.count()):
+            item = grid.itemAt(r)
+            w = item.widget() if item else None
+            if _texto_item(w) == "FENÓMENOS":
+                feno_item = grid.getItemPosition(r)
+                break
+        if feno_item is not None:
             break
     assert feno_item is not None
     _row, col, _rs, span = feno_item
@@ -1102,15 +1128,14 @@ def test_cli3074_tpres_header_matches_visibilidad_height(cli3074_page, qtbot):
 
     cli3074_page._open_cli("cli3074")
     view = cli3074_page._stack.currentWidget()
-    grid = next(
-        w for w in view.findChildren(QLabel) if w.text() == "T. PRES."
-    ).parentWidget().layout()
+    grid = view.row_inputs[2]["pres_est"].parentWidget().layout()
     positions = {}
     for r in range(grid.count()):
         item = grid.itemAt(r)
         w = item.widget() if item else None
-        if isinstance(w, QLabel) and w.text() in ("T. PRES.", "VISIBILIDAD (km)"):
-            positions[w.text()] = grid.getItemPosition(r)
+        texto = _texto_item(w)
+        if texto in ("T. PRES.", "VISIBILIDAD (km)"):
+            positions[texto] = grid.getItemPosition(r)
     assert positions["T. PRES."][:3] == (0, 14, 2)   # row0, col14, rowspan2
     assert positions["VISIBILIDAD (km)"][:3] == (0, 13, 2)
 
@@ -1125,7 +1150,7 @@ def test_cli4074_columns_match_the_reference_image_order(cli3074_page, qtbot):
 
     def text_at(r, c):
         item = grid.itemAtPosition(r, c)
-        return item.widget().text() if item and item.widget() else None
+        return _texto_item(item.widget()) if item else None
 
     assert text_at(0, 1) == "N"           # N goes FIRST
     assert text_at(0, 2) == "CÚMULONIMBOS" and text_at(1, 4) == "Altura"
@@ -1229,7 +1254,14 @@ def test_cli3074_group_headers_uniform_slate(cli3074_page, qtbot):
     assert "$" not in hoja, "la cabecera de grupo no puede llegar sin resolver"
     from oms_ui import theme
 
-    assert theme.palette_actual()["acento_texto"] in hoja
+    # Patron del sandbox: rotulo transparente con el color de texto del tema
+    # y la franja corta del acento oscuro debajo de cada grupo.
+    assert "transparent" in hoja
+    assert theme.palette_actual()["texto"] in hoja
+    for label in labels:
+        franja = _franja_de(label)
+        assert franja is not None, label.text()
+        assert franja.color == theme.palette_actual()["acento"]
 
 
 def test_cli4074_total_headers_full_height_emerald(cli3074_page, qtbot):
@@ -1244,7 +1276,7 @@ def test_cli4074_total_headers_full_height_emerald(cli3074_page, qtbot):
     for r in range(grid.count()):
         item = grid.itemAt(r)
         w = item.widget() if item else None
-        if isinstance(w, QLabel) and w.text() == "TOTAL":
+        if _texto_item(w) == "TOTAL":
             totals.append(grid.getItemPosition(r))
     assert len(totals) == 3
     for _row, _col, row_span, _col_span in totals:
@@ -1363,9 +1395,13 @@ def test_cli5074_red_only_where_it_speaks(cli3074_page, qtbot):
                if w.text() == "INICIO (HH:MM)")
     fin = next(w for w in view.findChildren(QLabel)
                if w.text() == "FINAL (HH:MM)")
-    # identidad roja en las cabeceras: tinte de error con texto de error
-    assert theme.palette_actual()["error_texto"] in ini.styleSheet()
-    assert theme.palette_actual()["error_texto"] in fin.styleSheet()
+    # identidad roja en las cabeceras: rotulo transparente y la franja del
+    # rojo de la vista debajo (patron del sandbox)
+    for label in (ini, fin):
+        assert "transparent" in label.styleSheet()
+        franja = _franja_de(label)
+        assert franja is not None, label.text()
+        assert franja.color == theme.palette_actual()["cli5074"]
     # station/fecha card: NO module color at all
     card = view.station_combo.parentWidget()
     assert rojo not in card.styleSheet()
@@ -1401,7 +1437,7 @@ def test_cli5074_subless_fenomeno_headers_full_height(cli3074_page, qtbot):
     grid = next(
         g for g in grids
         if any(
-            (it := g.itemAt(i)) and it.widget() and getattr(it.widget(), "text", lambda: "")() == "INTENSIDAD"
+            (it := g.itemAt(i)) and _texto_item(it.widget()) == "INTENSIDAD"
             for i in range(g.count())
         )
     )
@@ -1409,18 +1445,19 @@ def test_cli5074_subless_fenomeno_headers_full_height(cli3074_page, qtbot):
     for r in range(grid.count()):
         item = grid.itemAt(r)
         w = item.widget() if item else None
-        if isinstance(w, QLabel) and w.text() in (
+        texto = _texto_item(w)
+        if texto in (
             "INTENSIDAD", "FENÓMENOS METEOROLÓGICOS", "INICIO (HH:MM)",
             "FINAL (HH:MM)", "DURACIÓN", "INICIALES OBSERV.",
         ):
-            spans[w.text()] = grid.getItemPosition(r)[2]
+            spans[texto] = grid.getItemPosition(r)[2]
     assert spans and all(span == 2 for span in spans.values()), spans
     # HORA LOCAL keeps its two-row group (Horas/Minutos sub-headers)
     hora_span = None
     for r in range(grid.count()):
         item = grid.itemAt(r)
         w = item.widget() if item else None
-        if isinstance(w, QLabel) and w.text() == "HORA LOCAL":
+        if _texto_item(w) == "HORA LOCAL":
             hora_span = grid.getItemPosition(r)[2]
     assert hora_span == 1
 
@@ -1438,8 +1475,11 @@ def test_cli5074_red_accent_map(cli3074_page, qtbot):
     by_text = {}
     for w in view.findChildren(QLabel):
         by_text.setdefault(w.text(), w.styleSheet())
-    assert theme.palette_actual()["error_texto"] in by_text["FINAL (HH:MM)"]
-    assert theme.palette_actual()["error_texto"] in by_text["INICIO (HH:MM)"]
+    for texto in ("FINAL (HH:MM)", "INICIO (HH:MM)"):
+        label = next(w for w in view.findChildren(QLabel) if w.text() == texto)
+        assert "transparent" in label.styleSheet()
+        franja = _franja_de(label)
+        assert franja is not None and franja.color == theme.palette_actual()["cli5074"]
     assert rojo in by_text["(°C)"]          # subsuelo unit chip
     assert rojo in by_text["(mm)"]          # evap unit chips
     assert "PUNTO DE ROCÍO (°C)" not in by_text   # removed with the block

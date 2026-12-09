@@ -45,7 +45,7 @@ from PySide6.QtWidgets import (
 from oms_core.db.repositories import stations as stations_repo
 from oms_core.services import cli as cli_service
 from oms_ui.icons import lucide_icon
-from oms_ui.widgets import StyledComboBox
+from oms_ui.widgets import StyledComboBox, encabezado_con_franja
 
 
 def _qss(plantilla: str) -> str:
@@ -346,15 +346,11 @@ class Cli5074View(QWidget):
         grid.setHorizontalSpacing(0)
         grid.setVerticalSpacing(0)
         card_layout.addLayout(grid)
-        corner = QLabel("HORA LOCAL")
-        corner.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        corner.setStyleSheet(_qss(_HEADER_QSS.format(color="$error_suave", text="$error_texto")))
-        grid.addWidget(corner, 0, 0)
+        grid.addWidget(encabezado_con_franja("HORA LOCAL", "cli5074"), 0, 0)
         for col_index, row in enumerate(_HOURLY_ROWS):
-            head = QLabel(str(row))
-            head.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            head.setStyleSheet(_qss(_HEADER_QSS.format(color="$error_suave", text="$error_texto")))
-            grid.addWidget(head, 0, 1 + col_index)
+            grid.addWidget(
+                encabezado_con_franja(str(row), "cli5074"), 0, 1 + col_index
+            )
         self.hour_inputs: dict[int, dict[str, QLineEdit]] = {}
         for row_index, (field, label) in enumerate(_HOURLY_FIELDS):
             row_label = QLabel(label)
@@ -462,12 +458,11 @@ class Cli5074View(QWidget):
         col = 0
         for text, color, span, fields in _FENO_GROUPS:
             no_sub = all(not sub for _f, sub in fields)
-            header = QLabel(text)
-            header.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            header.setWordWrap(True)
-            header.setStyleSheet(_qss(_HEADER_QSS.format(color="$error_suave", text="$error_texto")))
             # sin subtítulo el header abarca ambas filas: sin hueco debajo
-            feno_grid.addWidget(header, 0, col, 2 if no_sub else 1, span)
+            feno_grid.addWidget(
+                encabezado_con_franja(text, "cli5074"),
+                0, col, 2 if no_sub else 1, span,
+            )
             for offset, (field, sub) in enumerate(fields):
                 if sub:
                     sub_label = QLabel(sub)

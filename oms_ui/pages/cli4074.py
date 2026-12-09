@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 from oms_core.db.repositories import stations as stations_repo
 from oms_core.services import cli as cli_service
 from oms_ui.icons import lucide_icon
-from oms_ui.widgets import StyledComboBox
+from oms_ui.widgets import StyledComboBox, encabezado_con_franja
 
 
 def _qss(plantilla: str) -> str:
@@ -233,19 +233,15 @@ class Cli4074View(QWidget):
         TOTAL_FIELDS = {"nb_total", "nm_total", "na_total"}
 
         def rowspan_header(text: str, color: str, at_col: int) -> None:
-            header = QLabel(text)
-            header.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            header.setWordWrap(True)
-            header.setStyleSheet(_qss(_HEADER_QSS.format(color="$ok_fondo", text="$ok_texto")))
-            grid.addWidget(header, 0, at_col, 2, 1)  # full header height
+            grid.addWidget(
+                encabezado_con_franja(text, "cli4074"), 0, at_col, 2, 1
+            )  # full header height
 
         def group_header(at_col: int, text: str, color: str,
                           span: int, fields: tuple[tuple[str, str], ...]) -> None:
-            header = QLabel(text)
-            header.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            header.setWordWrap(True)
-            header.setStyleSheet(_qss(_HEADER_QSS.format(color="$ok_fondo", text="$ok_texto")))
-            grid.addWidget(header, 0, at_col, 1, span)
+            grid.addWidget(
+                encabezado_con_franja(text, "cli4074"), 0, at_col, 1, span
+            )
             for offset, (field, sub) in enumerate(fields):
                 if field in TOTAL_FIELDS:  # full height + emerald, like N
                     rowspan_header(sub, "$ok_borde", at_col + offset)

@@ -12,7 +12,8 @@ popup is live, so the styling happens in ``showPopup``.
 from __future__ import annotations
 
 from PySide6.QtGui import QColor, QPainter, QPalette
-from PySide6.QtWidgets import QComboBox, QFrame, QWidget
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QComboBox, QFrame, QLabel, QVBoxLayout, QWidget
 
 #: object name the popup container gets so its rule only targets the popup.
 POPUP_OBJECT_NAME = "omsComboPopup"
@@ -85,5 +86,27 @@ class Franja(QWidget):
         pintor.end()
 
 
+def encabezado_con_franja(texto: str, rol_color: str) -> QWidget:
+    """Encabezado de grupo del sandbox: rótulo transparente centrado con la
+    franja corta (60 %) del acento de su vista debajo, centrada."""
+    label = QLabel(texto)
+    label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    label.setWordWrap(True)
+    label.setStyleSheet(_qss(
+        "background: transparent; border: none; color: $texto;"
+        "font-size: 11px; font-weight: 600; padding: 4px 2px;"
+    ))
+    holder = QWidget()
+    holder.setStyleSheet("background: transparent; border: none;")
+    lay = QVBoxLayout(holder)
+    lay.setContentsMargins(0, 0, 0, 0)
+    lay.setSpacing(1)
+    lay.addStretch(1)
+    lay.addWidget(label)
+    lay.addWidget(Franja(_qss(f"${rol_color}"), proporcion=0.6))
+    lay.addStretch(1)
+    return holder
+
+
 __all__ = ["POPUP_CONTAINER_QSS", "POPUP_OBJECT_NAME", "Franja",
-           "StyledComboBox"]
+           "StyledComboBox", "encabezado_con_franja"]

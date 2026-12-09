@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (
 from oms_core.db.repositories import stations as stations_repo
 from oms_core.services import cli as cli_service
 from oms_ui.icons import lucide_icon
-from oms_ui.widgets import StyledComboBox
+from oms_ui.widgets import StyledComboBox, encabezado_con_franja
 
 
 def _qss(plantilla: str) -> str:
@@ -126,19 +126,13 @@ _MAIN_RO_QSS = (
     "color: $acento_texto; font-weight: 600; font-size: 12px; padding: 3px 4px; }"
 )
 _CHECKBOX_QSS = (
-    "QCheckBox::indicator { width: 17px; height: 17px;"
-    "border: 2px solid $suave_alt; border-radius: 0; background-color: $superficie; }"
-    "QCheckBox::indicator:hover { border-color: $acento_texto; }"
-    "QCheckBox::indicator:checked { background-color: $acento;"
-    "border-color: $acento_texto; }"
+    # La imagen (con tilde al marcar) la pone la hoja del tema (theme.qss);
+    # aca solo el tamano fijo de 20x20, para que la casilla no se mueva.
+    "QCheckBox::indicator { width: 20px; height: 20px; }"
     "QCheckBox { background-color: transparent; }"
 )
 _MAIN_CHECKBOX_QSS = (
-    "QCheckBox::indicator { width: 17px; height: 17px;"
-    "border: 2px solid $suave_alt; border-radius: 0; background-color: $acento_fondo; }"
-    "QCheckBox::indicator:hover { border-color: $acento_texto; }"
-    "QCheckBox::indicator:checked { background-color: $acento;"
-    "border-color: $acento_texto; }"
+    "QCheckBox::indicator { width: 20px; height: 20px; }"
     "QCheckBox { background-color: transparent; }"
 )
 #: ONE stylesheet for the whole sheet. The cells carry a ``row`` property
@@ -440,11 +434,11 @@ class Cli3074View(QWidget):
 
         def group_header(col: int, span: int, text: str, color: str,
                          rowspan: int = 1) -> None:
-            label = QLabel(text)
-            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            label.setWordWrap(True)
-            label.setStyleSheet(_qss(_HEADER_QSS.format(**_DEFAULT)))
-            grid.addWidget(label, 0, col, rowspan, span)
+            # Como en el sandbox: rotulo transparente + franja corta del
+            # acento oscuro de la vista, sin banda de fondo tintada.
+            grid.addWidget(
+                encabezado_con_franja(text, "acento"), 0, col, rowspan, span
+            )
 
         group_header(1, 3, "PRESIÓN (hPa)", "$banda")
         group_header(4, 2, "3 H. TEND", "$banda")
