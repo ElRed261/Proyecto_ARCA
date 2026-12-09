@@ -88,6 +88,28 @@ usa barra de acento de 3 px. Defectos vistos en captura y corregidos: flechas
 que un `except` ocultaba. Riel: barra de acento de 3 px, sin pastilla. Fuente: Segoe UI
 con caída a Noto Sans/Cantarell (no hay sustituto métrico en Linux).
 
+## Resumen navegable (vistas del kit)
+
+Tres vistas que se mueven de verdad, con datos reales de `summary_logs`:
+- **Historial**: ListView de triple línea (título, estación, días + generado).
+  Clic en una fila la selecciona, la marca con barra de acento y la carga.
+- **Tabla**: 31 filas × 8 columnas del documento del mes.
+- **Gráficos**: barras de extremos redondeados, T máxima y T mínima lado a lado.
+
+### Cuatro defectos encontrados midiendo píxeles, no leyendo código
+
+1. **`QLabel` hereda de `QFrame`**: un selector `QFrame { border-bottom }` le
+   dibujaba líneas a cada etiqueta. Se acota con `QFrame#filaResumen`.
+2. **`WA_StyledBackground`**: sin ese atributo el QSS no pinta el fondo del
+   QFrame y la fila quedaba manchada.
+3. **La hoja base (`oms_ui/theme.qss`) pinta todo `QWidget`** con el gris del
+   escritorio, así que cada etiqueta tapaba la fila. Se neutraliza en la capa v5.
+4. **`aplanar()` del espejo** recorría `QFrame`s y les borraba el estilo a las
+   etiquetas (que son QFrame). Ahora excluye QLabel/QPushButton/QLineEdit.
+
+Lección: ante una mancha de color, medir el píxel con `pixelColor()` en vez de
+razonar sobre la hoja de estilos.
+
 ## Inventario de skills (recortado)
 
 De 104 skills cargadas quedan **6 activas** para diseño: `oms-linea-grafica`

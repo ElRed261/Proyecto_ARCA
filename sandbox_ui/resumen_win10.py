@@ -1,63 +1,49 @@
-"""Resumen reconstruido en el lenguaje de Windows 10 (kits K2–K5 de Justinmind).
+"""Resumen en lenguaje Windows 10, con las tres vistas del kit y navegación real.
 
-Reglas tomadas de los kits:
-- K3: escala tipográfica con saltos reales (20 título, 15 base, 12 caption).
-- K4: iconos de línea monocromos, rejilla de 24, un solo trazo.
-- K5: superficies blancas sobre gris, tarjetas de radio 4 con hairline, pestañas
-  pivot con subrayado, menús contextuales con sombra.
-- K2: barras de extremos redondeados y fila de progreso con el valor a la derecha.
+Formas tomadas del kit (references/kit-windows10.md):
+- **ListView triple line** para el historial.
+- **Pivot** para conmutar las vistas.
+- **Gráficas**: barras de extremos redondeados (kit Charts), una por día.
 
-Nada de pastillas de fondo en el riel: el activo se marca con una barra de
-acento de 3 px (lenguaje de Windows, no de web).
+Las tres vistas funcionan: elegir una fila carga ese mes en la tabla y en la
+gráfica; el pivot cambia de vista de verdad.
 """
 
 from __future__ import annotations
 
+import json
 import sqlite3
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+    QAbstractItemView, QFrame, QHBoxLayout, QHeaderView, QLabel, QPushButton,
+    QScrollArea, QStackedWidget, QTableWidget, QTableWidgetItem, QVBoxLayout,
+    QWidget,
 )
 
-ACENTO = "#0078d4"
+ACENTO = "#1974d5"
 TEXTO = "#1f1f1f"
 MEDIO = "#605e5c"
 TENUE = "#8a8886"
-BORDE = "#e1dfdd"
+BORDE = "#cccccc"
 SUPERFICIE = "#ffffff"
 FONDO = "#f3f3f3"
+SELECCION = "#f0f6fc"
 
 MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
          "agosto", "septiembre", "octubre", "noviembre", "diciembre")
 
-# Del set de iconos de Windows 10 (K4): trazo fino, monocromo.
-ICONO_DOC = "▭"
-ICONO_CHEVRON = "\u203a"
-
-
-def _resumenes(conn: sqlite3.Connection | None) -> dict[str, list[dict]]:
-    grupos: dict[str, list[dict]] = {}
-    if conn is None:
-        return grupos
-    try:
-        filas = conn.execute(
-            "SELECT s.station_id, st.name, s.year, s.month, s.created_at"
-            " FROM summary_logs s LEFT JOIN stations st ON st.id = s.station_id"
-            " WHERE s.kind = 'mensual'"
-            " ORDER BY st.name, s.year DESC, s.month DESC"
-        ).fetchall()
-    except Exception as exc:  # noqa: BLE001 - el sandbox nunca se rompe
-        print("resumen_win10: no se pudo leer summary_logs:", exc)
-        return grupos
-    for fila in filas:
-        nombre = fila[1] or f"Estación {fila[0]}"
-        grupos.setdefault(nombre, []).append({
-            "periodo": f"{MESES[int(fila[3]) - 1].capitalize()} {fila[2]}",
-            "codigo": fila[0],
-            "dias": None,
-        })
-    return grupos
+COLUMNAS = [
+    ("Dias", "Día", 60),
+    ("Mayor temperatura máxima", "T máx", 70),
+    ("Menor temperatura minima", "T mín", 70),
+    ("Media temperatura", "T med", 70),
+    ("MAxima presión nivel medio del mar", "P máx", 70),
+    ("Minima presión nivel medio del mar", "P mín", 70),
+    ("Lluvia", "Lluvia", 70),
+    ("Velocidad media del viento", "Viento", 70),
+]
 
 
 def _texto(t: str, size: int = 15, peso: int = 400, color: str = TEXTO) -> QLabel:
@@ -69,177 +55,402 @@ def _texto(t: str, size: int = 15, peso: int = 400, color: str = TEXTO) -> QLabe
     return lbl
 
 
-class Fila(QFrame):
-    """Fila de 56 px: icono, período, detalle y chevron."""
+def _numero(valor) -> float | None:
+    """'31.8' o '31,8' -> 31.8; vacío o '—' -> None. Nunca inventa."""
+    if valor is None:
+        return None
+    texto = str(valor).strip().replace(",", ".")
+    try:
+        return float(texto)
+    except ValueError:
+        return None
 
-    def __init__(self, datos: dict, ultima: bool = False) -> None:
+
+def _documentos(conn: sqlite3.Connection | None) -> list[dict]:
+    if conn is None:
+        return []
+    try:
+        filas = conn.execute(
+            "SELECT s.station_id, st.name, s.year, s.month, s.data, s.created_at"
+            " FROM summary_logs s LEFT JOIN stations st ON st.id = s.station_id"
+            " WHERE s.kind = 'mensual'"
+            " ORDER BY st.name, s.year DESC, s.month DESC"
+        ).fetchall()
+    except Exception as exc:  # noqa: BLE001 - nunca mentir en silencio
+        print("resumen_win10: no se pudo leer summary_logs:", exc)
+        return []
+    salida = []
+    for fila in filas:
+        try:
+            datos = json.loads(fila[4] or "{}")
+        except (TypeError, ValueError):
+            datos = {}
+        salida.append({
+            "estacion": fila[1] or f"Estación {fila[0]}",
+            "periodo": f"{MESES[int(fila[3]) - 1].capitalize()} {fila[2]}",
+            "filas": datos.get("datos", []),
+            "meta": datos.get("meta", {}),
+            "generado": (fila[5] or "")[:16].replace("T", " "),
+        })
+    return salida
+
+
+# ---------------------------------------------------------------- gráfica --
+class GraficoBarras(QWidget):
+    """Barras de extremos redondeados, una serie por temperatura (kit Charts)."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.filas: list[dict] = []
+        self.setMinimumHeight(320)
+        self.setStyleSheet(f"background: {SUPERFICIE}; border: none;")
+
+    def set_filas(self, filas: list[dict]) -> None:
+        self.filas = filas
+        self.update()
+
+    def paintEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.fillRect(self.rect(), QColor(SUPERFICIE))
+        if not self.filas:
+            p.setPen(QPen(QColor(TENUE)))
+            p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
+                       "Elegí un resumen en el historial")
+            return
+
+        margen_izq, margen_der, margen_sup, margen_inf = 48, 16, 24, 36
+        ancho = self.width() - margen_izq - margen_der
+        alto = self.height() - margen_sup - margen_inf
+        maximos = [_numero(f.get("Mayor temperatura máxima")) for f in self.filas]
+        minimos = [_numero(f.get("Menor temperatura minima")) for f in self.filas]
+        valores = [v for v in maximos + minimos if v is not None]
+        if not valores:
+            p.setPen(QPen(QColor(TENUE)))
+            p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
+                       "Este resumen no trae temperaturas cargadas")
+            return
+        techo, piso = max(valores) + 1, min(valores) - 1
+        rango = max(techo - piso, 1)
+
+        def y_de(valor: float) -> float:
+            return margen_sup + alto * (1 - (valor - piso) / rango)
+
+        # guías horizontales y rótulos del eje
+        fuente = QFont()
+        fuente.setPixelSize(11)
+        p.setFont(fuente)
+        for i in range(5):
+            valor = piso + rango * i / 4
+            y = y_de(valor)
+            p.setPen(QPen(QColor("#ededed"), 1))
+            p.drawLine(margen_izq, int(y), margen_izq + ancho, int(y))
+            p.setPen(QPen(QColor(TENUE)))
+            p.drawText(QRectF(0, y - 8, margen_izq - 8, 16),
+                       Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                       f"{valor:.0f}")
+
+        n = len(self.filas)
+        paso = ancho / max(n, 1)
+        ancho_barra = max(3.0, paso * 0.28)
+        for i, fila in enumerate(self.filas):
+            x = margen_izq + i * paso
+            for j, (valor, color) in enumerate(
+                    ((maximos[i], ACENTO), (minimos[i], "#a6a6a6"))):
+                if valor is None:
+                    continue
+                y = y_de(valor)
+                # las dos series van lado a lado: superpuestas parecían apiladas
+                x_barra = x + paso * 0.5 - ancho_barra - 1 + j * (ancho_barra + 2)
+                caja = QRectF(x_barra, y, ancho_barra,
+                              margen_sup + alto - y)
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QColor(color))
+                p.drawRoundedRect(caja, ancho_barra / 2, ancho_barra / 2)
+            if n <= 12 or i % 5 == 0:
+                p.setPen(QPen(QColor(TENUE)))
+                p.drawText(QRectF(x, margen_sup + alto + 8, paso, 16),
+                           Qt.AlignmentFlag.AlignCenter, str(i + 1))
+        p.end()
+
+
+# ------------------------------------------------------------------ fila ---
+class FilaResumen(QFrame):
+    """ListView de triple línea del kit: título, subtítulo y metadatos."""
+
+    elegida = Signal(dict)
+
+    def __init__(self, doc: dict, ultima: bool = False) -> None:
         super().__init__()
-        self.setObjectName("fila")
-        if ultima:
-            self.setStyleSheet(
-                "QFrame#fila { background: transparent; border: none; }"
-            )
+        self.doc = doc
+        self.setObjectName("filaResumen")
+        # sin esto, el QSS no pinta el fondo del QFrame: sólo el de sus hijos
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFixedHeight(56)
-        fila = QHBoxLayout(self)
-        fila.setContentsMargins(16, 0, 12, 0)
-        fila.setSpacing(14)
+        self.setFixedHeight(72)
+        self._ultima = ultima
+        self._activa = False
+        self.setStyleSheet(self._hoja())
 
-        # Icono de documento (K4: trazo fino, 1,5 px, monocromo), dibujado
-        # con un QFrame: dos trazos no dependen de la fuente instalada.
-        icono = QFrame()
-        icono.setFixedSize(14, 17)
-        icono.setStyleSheet(
-            f"QFrame {{ background: transparent; border: 1.5px solid {MEDIO};"
-            " border-radius: 2px; }"
-        )
-        hueco = QWidget()
-        hueco.setFixedWidth(30)
-        cajita = QHBoxLayout(hueco)
-        cajita.setContentsMargins(8, 0, 0, 0)
-        cajita.addWidget(icono)
-        fila.addWidget(hueco)
+        h = QHBoxLayout(self)
+        h.setContentsMargins(16, 0, 12, 0)
+        h.setSpacing(12)
 
-        columna = QVBoxLayout()
-        columna.setSpacing(1)
-        columna.addWidget(_texto(datos["periodo"], 15, 600))
-        detalle = "Resumen mensual del período"
-        if datos.get("dias"):
-            detalle += f" · {datos['dias']} días"
-        columna.addWidget(_texto(detalle, 12, 400, TENUE))
-        fila.addLayout(columna)
-        fila.addStretch(1)
+        col = QVBoxLayout()
+        col.setSpacing(1)
+        col.addWidget(_texto(doc["periodo"], 15, 600))
+        col.addWidget(_texto(doc["estacion"], 13, 400, MEDIO))
+        detalle = f"{len(doc['filas'])} días · generado {doc['generado']}"
+        col.addWidget(_texto(detalle, 12, 400, TENUE))
+        h.addLayout(col)
+        h.addStretch(1)
 
-        quitar = QPushButton("Quitar")
-        quitar.setCursor(Qt.CursorShape.PointingHandCursor)
-        quitar.setVisible(False)
-        quitar.setStyleSheet(
+        self.quitar = QPushButton("Quitar")
+        self.quitar.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.quitar.setFixedHeight(26)
+        self.quitar.setVisible(False)
+        self.quitar.setStyleSheet(
             "QPushButton { border: none; background: transparent;"
-            f" color: {MEDIO}; font-size: 13px; padding: 2px 8px;"
-            " border-radius: 0; }"
+            f" color: {MEDIO}; font-size: 12px; padding: 0 8px; }}"
             "QPushButton:hover { background: #fde7e9; color: #a4262c; }"
         )
-        fila.addWidget(quitar)
+        h.addWidget(self.quitar)
+        h.addWidget(_texto("\u203a", 18, 400, TENUE))
 
-        fila.addWidget(_texto(ICONO_CHEVRON, 18, 400, TENUE))
+    def _hoja(self) -> str:
+        fondo = SELECCION if self._activa else SUPERFICIE
+        barra = f"border-left: 3px solid {ACENTO};" if self._activa else \
+                "border-left: 3px solid transparent;"
+        borde = "" if self._ultima else f"border-bottom: 1px solid {BORDE};"
+        return (f"QFrame#filaResumen {{ background: {fondo}; {barra} {borde}"
+                " border-right: none; border-top: none; }"
+                "QFrame#filaResumen:hover { background: #f7f7f7; }")
 
-    def enterEvent(self, _e) -> None:  # noqa: N802 - API de Qt
-        for hijo in self.findChildren(QPushButton):
-            hijo.setVisible(True)
+    def marcar(self, activa: bool) -> None:
+        self._activa = activa
+        self.setStyleSheet(self._hoja())
 
-    def leaveEvent(self, _e) -> None:  # noqa: N802 - API de Qt
-        for hijo in self.findChildren(QPushButton):
-            hijo.setVisible(False)
+    def mousePressEvent(self, _e) -> None:  # noqa: N802 - API de Qt
+        self.elegida.emit(self.doc)
 
+    def enterEvent(self, _e) -> None:  # noqa: N802
+        self.quitar.setVisible(True)
 
-class GrupoEstacion(QWidget):
-    """Encabezado de estación + tarjeta blanca con sus resúmenes."""
-
-    def __init__(self, estacion: str, filas: list[dict]) -> None:
-        super().__init__()
-        caja = QVBoxLayout(self)
-        caja.setContentsMargins(0, 0, 0, 0)
-        caja.setSpacing(8)
-
-        cabecera = QHBoxLayout()
-        cabecera.setContentsMargins(0, 0, 0, 0)
-        cabecera.addWidget(_texto(estacion, 16, 600))
-        cabecera.addStretch(1)
-        cabecera.addWidget(_texto(f"{len(filas)} resúmenes", 12, 400, TENUE))
-        caja.addLayout(cabecera)
-
-        tarjeta = QFrame()
-        tarjeta.setObjectName("card")
-        tarjeta.setStyleSheet(
-            "QFrame#card { background: " + SUPERFICIE + ";"
-            f" border: 1px solid {BORDE}; border-radius: 0; }}"
-        )
-        dentro = QVBoxLayout(tarjeta)
-        dentro.setContentsMargins(0, 0, 0, 0)
-        dentro.setSpacing(0)
-        for i, datos in enumerate(filas):
-            dentro.addWidget(Fila(datos, ultima=i == len(filas) - 1))
-        caja.addWidget(tarjeta)
+    def leaveEvent(self, _e) -> None:  # noqa: N802
+        self.quitar.setVisible(False)
 
 
+# ---------------------------------------------------------------- página ---
 class ResumenWin10(QWidget):
     def __init__(self, conn: sqlite3.Connection | None = None, parent=None) -> None:
         super().__init__(parent)
+        self.docs = _documentos(conn)
+        self.filas: list[FilaResumen] = []
         self.setStyleSheet(f"background: {FONDO};")
-        caja = QVBoxLayout(self)
-        caja.setContentsMargins(0, 0, 0, 0)
-        caja.setSpacing(0)
 
-        # cabecera de 48 px: título 20 semibold + acción primaria
-        cabecera = QWidget()
-        cabecera.setObjectName("headerBar")
-        cabecera.setFixedHeight(48)
-        hb = QHBoxLayout(cabecera)
-        hb.setContentsMargins(16, 0, 12, 0)
-        hb.addWidget(_texto("Resumen mensual", 20, 600))
+        raiz = QVBoxLayout(self)
+        raiz.setContentsMargins(0, 0, 0, 0)
+        raiz.setSpacing(0)
+
+        # cabecera
+        barra = QWidget()
+        barra.setObjectName("headerBar")
+        barra.setFixedHeight(56)
+        barra.setStyleSheet(
+            f"QWidget#headerBar {{ background: {SUPERFICIE};"
+            f" border-bottom: 1px solid {BORDE}; }}"
+        )
+        hb = QHBoxLayout(barra)
+        hb.setContentsMargins(24, 8, 16, 8)
+        col = QVBoxLayout()
+        col.setSpacing(0)
+        col.addWidget(_texto("Resumen mensual", 20, 600))
+        self.subtitulo = _texto("Historial de reportes generados", 12, 400, TENUE)
+        col.addWidget(self.subtitulo)
+        hb.addLayout(col)
         hb.addStretch(1)
         cargar = QPushButton("Cargar mes")
-        cargar.setObjectName("primario")
-        cargar.setCursor(Qt.CursorShape.PointingHandCursor)
         cargar.setFixedHeight(32)
+        cargar.setCursor(Qt.CursorShape.PointingHandCursor)
         cargar.setStyleSheet(
             f"QPushButton {{ background: {ACENTO}; color: white; border: none;"
-            " border-radius: 0; padding: 0 18px; font-size: 13px;"
-            " font-weight: 600; }"
+            " padding: 0 18px; font-size: 13px; font-weight: 600; }"
             "QPushButton:hover { background: #106ebe; }"
         )
         hb.addWidget(cargar)
-        caja.addWidget(cabecera)
+        raiz.addWidget(barra)
 
-        # pestañas pivot: subrayado de acento
+        # pivot
         pivotes = QWidget()
         pivotes.setStyleSheet(
             f"QWidget {{ background: {SUPERFICIE};"
             f" border-bottom: 1px solid {BORDE}; }}"
         )
         pp = QHBoxLayout(pivotes)
-        pp.setContentsMargins(16, 0, 16, 0)
-        pp.setSpacing(24)
-        self.pivotes: dict[str, QPushButton] = {}
-        for texto in ("Historial", "Tabla", "Gráficos"):
-            b = QPushButton(texto)
-            b.setCursor(Qt.CursorShape.PointingHandCursor)
+        pp.setContentsMargins(24, 0, 24, 0)
+        pp.setSpacing(28)
+        self.botones_pivot: dict[str, QPushButton] = {}
+        for nombre in ("Historial", "Tabla", "Gráficos"):
+            b = QPushButton(nombre)
             b.setFlat(True)
-            b.clicked.connect(lambda _=False, t=texto: self._elegir_vista(t))
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _=False, n=nombre: self.mostrar_vista(n))
             pp.addWidget(b)
-            self.pivotes[texto] = b
+            self.botones_pivot[nombre] = b
         pp.addStretch(1)
-        caja.addWidget(pivotes)
-        self._elegir_vista("Historial")
+        raiz.addWidget(pivotes)
 
-        contenido = QWidget()
-        contenido.setStyleSheet(f"background: {FONDO};")
-        cv = QVBoxLayout(contenido)
+        # vistas
+        self.pila = QStackedWidget()
+        self.pila.addWidget(self._vista_historial())
+        self.pila.addWidget(self._vista_tabla())
+        self.pila.addWidget(self._vista_graficos())
+        raiz.addWidget(self.pila, 1)
+
+        self.mostrar_vista("Historial")
+        if self.docs:
+            self._elegir(self.docs[0])
+
+    # ------------------------------------------------------------- vistas --
+    def _vista_historial(self) -> QWidget:
+        contenedor = QWidget()
+        contenedor.setStyleSheet(f"background: {FONDO};")
+        cv = QVBoxLayout(contenedor)
         cv.setContentsMargins(24, 16, 24, 16)
-        cv.setSpacing(16)
+        cv.setSpacing(12)
 
-        grupos = _resumenes(conn)
-        if not grupos:
-            cv.addWidget(_texto("Todavía no hay resúmenes generados.", 15,
-                                400, MEDIO))
-        for estacion, filas in grupos.items():
-            cv.addWidget(GrupoEstacion(estacion, filas))
+        if not self.docs:
+            cv.addWidget(_texto("Todavía no hay resúmenes generados.", 15, 400, MEDIO))
+        grupos: dict[str, list[dict]] = {}
+        for doc in self.docs:
+            grupos.setdefault(doc["estacion"], []).append(doc)
+        for estacion, docs in grupos.items():
+            cab = QHBoxLayout()
+            cab.addWidget(_texto(estacion, 16, 600))
+            cab.addStretch(1)
+            cab.addWidget(_texto(f"{len(docs)} resúmenes", 12, 400, TENUE))
+            cv.addLayout(cab)
+            caja = QFrame()
+            caja.setStyleSheet(
+                f"QFrame {{ background: {SUPERFICIE};"
+                f" border: 1px solid {BORDE}; }}"
+            )
+            dentro = QVBoxLayout(caja)
+            dentro.setContentsMargins(0, 0, 0, 0)
+            dentro.setSpacing(0)
+            for i, doc in enumerate(docs):
+                fila = FilaResumen(doc, ultima=i == len(docs) - 1)
+                fila.elegida.connect(self._elegir)
+                self.filas.append(fila)
+                dentro.addWidget(fila)
+            cv.addWidget(caja)
         cv.addStretch(1)
-        total = sum(len(v) for v in grupos.values())
-        cv.addWidget(_texto(f"{total} resúmenes en {len(grupos)} "
-                            f"estación{'es' if len(grupos) != 1 else ''}",
-                            12, 400, TENUE))
-        caja.addWidget(contenido)
+        cv.addWidget(_texto(f"{len(self.docs)} resúmenes", 12, 400, TENUE))
 
-    def _elegir_vista(self, activa: str) -> None:
-        for texto, boton in getattr(self, "pivotes", {}).items():
-            on = texto == activa
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setFrameShape(QFrame.Shape.NoFrame)
+        area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        area.viewport().setStyleSheet("background: transparent;")
+        area.setWidget(contenedor)
+        return area
+
+    def _vista_tabla(self) -> QWidget:
+        contenedor = QWidget()
+        contenedor.setStyleSheet(f"background: {FONDO};")
+        cv = QVBoxLayout(contenedor)
+        cv.setContentsMargins(24, 16, 24, 16)
+        cv.setSpacing(8)
+        self.titulo_tabla = _texto("—", 15, 600)
+        cv.addWidget(self.titulo_tabla)
+        self.tabla = QTableWidget(0, len(COLUMNAS))
+        self.tabla.setHorizontalHeaderLabels([c[1] for c in COLUMNAS])
+        self.tabla.setAlternatingRowColors(True)
+        self.tabla.setSelectionBehavior(
+            QAbstractItemView.SelectionBehavior.SelectRows)
+        self.tabla.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.tabla.verticalHeader().setVisible(False)
+        self.tabla.setStyleSheet(
+            f"QTableWidget {{ background: {SUPERFICIE};"
+            f" border: 1px solid {BORDE}; gridline-color: #ededed;"
+            " alternate-background-color: #fafafa; font-size: 13px; }"
+            f"QHeaderView::section {{ background: {SUPERFICIE};"
+            f" border: none; border-bottom: 1px solid {BORDE};"
+            f" padding: 6px 8px; font-size: 12px; font-weight: 600;"
+            f" color: {MEDIO}; }}"
+            f"QTableWidget::item:selected {{ background: {SELECCION};"
+            " color: #1f1f1f; }"
+        )
+        cabecera = self.tabla.horizontalHeader()
+        cabecera.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        cv.addWidget(self.tabla, 1)
+        return contenedor
+
+    def _vista_graficos(self) -> QWidget:
+        contenedor = QWidget()
+        contenedor.setStyleSheet(f"background: {FONDO};")
+        cv = QVBoxLayout(contenedor)
+        cv.setContentsMargins(24, 16, 24, 16)
+        cv.setSpacing(8)
+        self.titulo_grafico = _texto("—", 15, 600)
+        cv.addWidget(self.titulo_grafico)
+        leyenda = QHBoxLayout()
+        leyenda.setSpacing(16)
+        for nombre, color in (("T máxima", ACENTO), ("T mínima", "#a6a6a6")):
+            punto = QLabel()
+            punto.setFixedSize(10, 10)
+            punto.setStyleSheet(f"background: {color}; border-radius: 5px;")
+            leyenda.addWidget(punto)
+            leyenda.addWidget(_texto(nombre, 12, 400, MEDIO))
+        leyenda.addStretch(1)
+        cv.addLayout(leyenda)
+        caja = QFrame()
+        caja.setStyleSheet(
+            f"QFrame {{ background: {SUPERFICIE};"
+            f" border: 1px solid {BORDE}; }}"
+        )
+        caja.setMinimumHeight(340)
+        cl = QVBoxLayout(caja)
+        cl.setContentsMargins(8, 8, 8, 8)
+        self.grafico = GraficoBarras()
+        cl.addWidget(self.grafico)
+        cv.addWidget(caja, 1)
+        return contenedor
+
+    # ------------------------------------------------------------ acciones --
+    def mostrar_vista(self, nombre: str) -> None:
+        indice = {"Historial": 0, "Tabla": 1, "Gráficos": 2}[nombre]
+        self.pila.setCurrentIndex(indice)
+        for etiqueta, boton in self.botones_pivot.items():
+            activa = etiqueta == nombre
             boton.setStyleSheet(
                 "QPushButton { border: none; background: transparent;"
-                f" color: {TEXTO if on else MEDIO};"
-                f" padding: 11px 2px {9 if on else 10}px 2px; font-size: 15px;"
-                f" font-weight: {600 if on else 400};"
-                + (f" border-bottom: 2px solid {ACENTO};" if on else "")
+                f" color: {TEXTO if activa else MEDIO};"
+                f" padding: 11px 2px {9 if activa else 10}px 2px;"
+                f" font-size: 15px; font-weight: {600 if activa else 400};"
+                + (f" border-bottom: 2px solid {ACENTO};" if activa else "")
                 + " }"
                 f"QPushButton:hover {{ color: {TEXTO}; }}"
             )
+
+    def _elegir(self, doc: dict) -> None:
+        """Selecciona un resumen: lo marca y lo carga en tabla y gráfica."""
+        for fila in self.filas:
+            fila.marcar(fila.doc is doc)
+        self.subtitulo.setText(
+            f"{doc['estacion']} · {doc['periodo']} · {len(doc['filas'])} días")
+        self.titulo_tabla.setText(f"{doc['estacion']} — {doc['periodo']}")
+        self.titulo_grafico.setText(
+            f"{doc['estacion']} — {doc['periodo']} · temperaturas por día")
+
+        self.tabla.setRowCount(len(doc["filas"]))
+        for r, fila in enumerate(doc["filas"]):
+            for c, (clave, _rotulo, _ancho) in enumerate(COLUMNAS):
+                valor = fila.get(clave, "")
+                item = QTableWidgetItem(str(valor) if valor not in (None, "")
+                                        else "—")
+                if c:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignRight
+                                          | Qt.AlignmentFlag.AlignVCenter)
+                self.tabla.setItem(r, c, item)
+        self.grafico.set_filas(doc["filas"])

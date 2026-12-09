@@ -56,8 +56,14 @@ PLANTILLA = """
     color: $texto;
 }
 
-QWidget { background-color: $fondo; }
-QMainWindow, QDialog { background-color: $fondo; }
+/* Sólo las superficies de ventana llevan fondo: si se pinta todo QWidget,
+   cada QLabel hereda el gris del escritorio y tapa la fila que lo contiene. */
+QMainWindow, QDialog, QScrollArea, QStackedWidget { background-color: $fondo; }
+
+/* La hoja base de oms_ui pinta TODO QWidget con el gris del escritorio; eso
+   hace que cada QLabel tape el fondo de la fila que lo contiene. Acá se
+   devuelve la transparencia a las etiquetas (las pastillas la pisan inline). */
+QLabel { background: transparent; border: none; }
 
 /* --- cabecera de la vista: título 20 semibold, acciones a la derecha --- */
 QWidget#headerBar {
