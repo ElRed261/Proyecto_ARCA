@@ -424,7 +424,7 @@ class SummaryPage(QWidget):
 
         title_box = QVBoxLayout()
         title_box.setSpacing(2)
-        title_box.addWidget(_label("Resumen Mensual SYNOP", size=26, weight=800))
+        title_box.addWidget(_label("Resumen Mensual SYNOP", size=34, weight=300))
         title_box.addWidget(_label(
             "Generación y visualización de resúmenes climáticos",
             size=14, weight=400, color=_SLATE,

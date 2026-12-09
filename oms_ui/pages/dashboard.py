@@ -134,8 +134,17 @@ class DashboardPage(QWidget):
         layout = QVBoxLayout(self)
         year, month, day = self.today_iso.split("-")
         self.date_label = QLabel(f"{day}/{month}/{year}")
+        from oms_ui.widgets import _qss as _wqss
+
+        self.date_label.setStyleSheet(_wqss(
+            "background: transparent; color: $suave; font-size: 13px;"
+        ))
         layout.addWidget(self.date_label)
         title = QLabel("Centro de operaciones")
+        title.setStyleSheet(_wqss(
+            "background: transparent; color: $texto;"
+            "font-size: 34px; font-weight: 300;"
+        ))
         layout.addWidget(title)
 
         self.lock_label = QLabel("")

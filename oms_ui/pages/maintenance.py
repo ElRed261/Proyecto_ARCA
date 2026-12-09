@@ -223,6 +223,7 @@ class MaintenancePage(QWidget):
 
         if self.can_edit:
             self.save_button = QPushButton("Guardar configuración")
+            self.save_button.setProperty("primary", "true")
             self.save_button.clicked.connect(self.save_profile)
             paths_layout.addWidget(self.save_button)
         else:

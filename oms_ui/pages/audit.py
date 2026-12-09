@@ -302,9 +302,9 @@ class _DayCell(QFrame):
         super().__init__(parent)
         self.setObjectName("dayCell")
         estilos = {
-            "con": "background: $ok_fondo; border: 1px solid $borde;",
-            "pendiente": "background: $error_suave; border: 1px solid $error_texto;",
-            "sin": "background: $panel_alt; border: 1px solid $borde;",
+            "con": "background: transparent; border: none;",
+            "pendiente": "background: transparent; border: none;",
+            "sin": "background: transparent; border: none;",
         }
         self.setStyleSheet(_qss(
             f"QFrame#dayCell {{ {estilos.get(estado, estilos['sin'])}"
@@ -315,18 +315,20 @@ class _DayCell(QFrame):
         col.setSpacing(0)
         tinta = {"con": "$texto", "pendiente": "$error_texto", "sin": "$tenue"}[estado]
         numero = QLabel(str(dia))
+        numero.setAlignment(Qt.AlignmentFlag.AlignCenter)
         numero.setStyleSheet(_qss(
-            f"color: {tinta}; font-size: 11px; font-weight: 600;"
+            f"color: {tinta}; font-size: 13px; font-weight: 600;"
             "background: transparent;"
         ))
         col.addWidget(numero)
-        col.addStretch(1)
         marca = QLabel(texto)
+        marca.setAlignment(Qt.AlignmentFlag.AlignCenter)
         marca.setStyleSheet(_qss(
             f"color: {tinta if estado != 'con' else '$ok_texto'};"
             "font-size: 10px; font-weight: 600; background: transparent;"
         ))
         col.addWidget(marca)
+        col.addStretch(1)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def mousePressEvent(self, event) -> None:  # noqa: N802 - API de Qt

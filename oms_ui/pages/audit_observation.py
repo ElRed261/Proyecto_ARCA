@@ -783,8 +783,9 @@ class AuditObservationPage(QWidget):
         for section_title, rows in SYNOP_SECTIONS:
             caption = QLabel(section_title)
             caption.setStyleSheet(_qss(
-                "color: $naranja_fuerte; font-size: 10px; font-weight: 600;"
-                "padding-top: 4px; background: transparent;"
+                "background: $rust; color: $sobre_acento;"
+                "font-size: 11px; font-weight: 600; padding: 4px 8px;"
+                "border: none; border-radius: 0;"
             ))
             column.addWidget(caption)
             # Rejilla de 7 columnas, la forma del mockup y del Sinóptico.
