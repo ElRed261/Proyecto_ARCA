@@ -4,7 +4,7 @@ description: "Trigger: cambiar un color, espaciado, tipografía o borde en OMS, 
 license: MIT
 metadata:
   author: elred261
-  version: "2.1"
+  version: "2.2"
 ---
 
 # OMS · Línea gráfica
