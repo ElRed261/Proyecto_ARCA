@@ -92,6 +92,7 @@ MDL2 = {
     "documento": "\ue8a5", "transformar": "\ue895", "ajustes": "\ue713",
     "chevron": "\ue76c", "carpeta": "\ue8b7", "calcular": "\ue8ef",
     "guardar": "\ue74e", "nube": "\ue9ca", "persona": "\ue77b",
+    "pagina": "\ue7c3",
     "editar": "\ue70f", "reloj": "\ue81c",
 }
 RUTA_FUENTE = "/home/stward/.local/share/oms-design/SegoeMDL2Assets.ttf"

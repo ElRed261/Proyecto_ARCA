@@ -188,14 +188,16 @@ QTableView::item { padding: 6px 8px; font-size: 13px; }
 /* --- campos: hairline, radio 4; el borde se acenta al enfocar --- */
 QLineEdit, QComboBox, QSpinBox, QDateEdit {
     background-color: $superficie;
-    border: 1px solid $borde;
+    border: 1px solid #cccccc;
     border-radius: 0;
     padding: 5px 8px;
     font-size: 13px;
     min-height: 22px;
 }
+/* Windows marca el foco con un borde inferior de 2 px, no con un halo */
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDateEdit:focus {
-    border: 1px solid ${acento_symbol};
+    border: 1px solid #cccccc;
+    border-bottom: 2px solid #0078d7;
 }
 QLineEdit:hover, QComboBox:hover, QSpinBox:hover { border-color: #c8c6c4; }
 
@@ -212,6 +214,31 @@ QTabBar::tab:selected {
     color: $texto;
     font-weight: 600;
     border-bottom: 2px solid ${acento_symbol};
+}
+
+/* --- scrollbars de Windows: finas, grises, sin radio --- */
+QScrollBar:vertical {
+    background: #f9f9f9; border: none; width: 12px;
+}
+QScrollBar::handle:vertical {
+    background: #cdcdcd; min-height: 32px; border-radius: 0;
+}
+QScrollBar::handle:vertical:hover { background: #a6a6a6; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px; background: none; border: none;
+}
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+    background: none; border: none;
+}
+QScrollBar:horizontal {
+    background: #f9f9f9; border: none; height: 12px;
+}
+QScrollBar::handle:horizontal {
+    background: #cdcdcd; min-width: 32px; border-radius: 0;
+}
+QScrollBar::handle:horizontal:hover { background: #a6a6a6; }
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0px; background: none; border: none;
 }
 
 /* --- barra de estado --- */

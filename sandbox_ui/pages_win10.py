@@ -385,7 +385,7 @@ class SinopticoWin10(QWidget):
         b.setCursor(Qt.CursorShape.PointingHandCursor)
         b.setToolTip("Guardar observación · Ctrl+S")
         b.setIcon(glifo("guardar", TEXTO, 22) or icono("documento", TEXTO, 20))
-        b.setIconSize(QSize(18, 18))
+        b.setIconSize(QSize(20, 20))
         b.setStyleSheet(
             f"QPushButton {{ background: {SUPERFICIE};"
             f" border: 1px solid {BORDE}; }}"
@@ -430,7 +430,7 @@ class SinopticoWin10(QWidget):
         self.observador.setStyleSheet(
             f"QLineEdit {{ background: {SUPERFICIE}; border: 1px solid {BORDE};"
             " padding: 4px 8px; font-size: 13px; }"
-            f"QLineEdit:focus {{ border: 1px solid {ACENTO}; }}"
+            f"QLineEdit:focus {{ border: 1px solid #cccccc; border-bottom: 2px solid #0078d7; }}"
         )
         self.observador.textEdited.connect(self._al_editar)
         meta.addWidget(rotulo)
@@ -484,7 +484,7 @@ class SinopticoWin10(QWidget):
                         f"QLineEdit {{ background: {SUPERFICIE};"
                         f" border: 1px solid {BORDE}; padding: 4px 6px;"
                         " font-size: 13px; }"
-                        f"QLineEdit:focus {{ border: 1px solid {ACENTO}; }}"
+                        f"QLineEdit:focus {{ border: 1px solid #cccccc; border-bottom: 2px solid #0078d7; }}"
                     )
                     celda.textEdited.connect(self._al_editar)
                     self._campos[(fila, c)] = celda
@@ -536,7 +536,7 @@ class SinopticoWin10(QWidget):
                 f"QLineEdit {{ background: {SUPERFICIE if editable else FONDO};"
                 f" border: 1px solid {BORDE}; font-size: 13px;"
                 " padding: 2px 6px; }"
-                f"QLineEdit:focus {{ border: 1px solid {ACENTO}; }}"
+                f"QLineEdit:focus {{ border: 1px solid #cccccc; border-bottom: 2px solid #0078d7; }}"
             )
             cg.addWidget(celda, fila, columna)
 
@@ -561,9 +561,9 @@ class SinopticoWin10(QWidget):
         return calc
 
     def _tarjeta_horas(self) -> QFrame:
-        card = tarjeta(margenes=(10, 8, 10, 10))
+        card = tarjeta(margenes=(8, 0, 8, 8))
         c = card.layout()
-        c.setSpacing(8)
+        c.setSpacing(6)
         c.addLayout(self._cabecera_tarjeta("HORAS DE OBSERVACIÓN"))
 
         g = QGridLayout()
@@ -584,9 +584,9 @@ class SinopticoWin10(QWidget):
     def _tarjeta_cli(self) -> QFrame:
         from sandbox_ui.iconos_win10 import glifo, icono
 
-        card = tarjeta(margenes=(10, 8, 10, 10))
+        card = tarjeta(margenes=(8, 0, 8, 8))
         c = card.layout()
-        c.setSpacing(8)
+        c.setSpacing(6)
         c.addLayout(self._cabecera_tarjeta("MÓDULOS CLI"))
 
         fila = QHBoxLayout()
@@ -594,9 +594,9 @@ class SinopticoWin10(QWidget):
         for numero in ("3074", "4074", "5074"):
             b = QToolButton()
             b.setText(numero)
-            b.setIcon(glifo("documento", MEDIO, 20)
-                      or icono("documento", MEDIO, 18))
-            b.setIconSize(QSize(18, 18))
+            b.setIcon(glifo("pagina", MEDIO, 24)
+                      or icono("documento", MEDIO, 20))
+            b.setIconSize(QSize(20, 20))
             b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
             b.setFixedHeight(58)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -613,14 +613,14 @@ class SinopticoWin10(QWidget):
 
     def _tarjeta_extra(self) -> QFrame:
         """NUBOSIDAD EXTRA: los dos grupos 8Ns sueltos del original."""
-        card = tarjeta(margenes=(10, 8, 10, 10))
+        card = tarjeta(margenes=(8, 0, 8, 8))
         c = card.layout()
         c.setSpacing(4)
         c.addLayout(self._cabecera_tarjeta("NUBOSIDAD EXTRA"))
 
         self.campos_extra: dict[str, QLineEdit] = {}
-        for clave, etiqueta in (("extra_8ns_1", "GRUPO EXTRA 1  8NS"),
-                                ("extra_8ns_2", "GRUPO EXTRA 2  8NS")):
+        for clave, etiqueta in (("extra_8ns_1", "8NsChshs"),
+                                ("extra_8ns_2", "8NsChshs")):
             lbl = QLabel(etiqueta)
             lbl.setStyleSheet(
                 f"font-size: 11px; font-weight: 600; color: {TENUE};"
@@ -634,30 +634,30 @@ class SinopticoWin10(QWidget):
                 f"QLineEdit {{ background: {SUPERFICIE};"
                 f" border: 1px solid {BORDE}; font-size: 13px;"
                 " padding: 2px 6px; }"
-                f"QLineEdit:focus {{ border: 1px solid {ACENTO}; }}"
+                f"QLineEdit:focus {{ border: 1px solid #cccccc; border-bottom: 2px solid #0078d7; }}"
             )
             entrada.textEdited.connect(self._al_editar)
             self.campos_extra[clave] = entrada
             c.addWidget(entrada)
 
-        pista = QLabel("Se habilita cuando la fila 10 completa sus 8Ns.")
-        pista.setWordWrap(True)
-        pista.setStyleSheet(
-            f"font-size: 10px; color: {TENUE};"
-            " background: transparent; border: none;"
-        )
-        c.addWidget(pista)
+        # Los dos grupos van siempre activos: no dependen de la fila 10.
         return card
 
     def _cabecera_tarjeta(self, titulo: str) -> QHBoxLayout:
+        """Banda de sección de Windows: fondo gris, mayúsculas espaciadas.
+
+        Antes era un punto de color + texto: eso es lenguaje web. Windows usa
+        una banda con hairline arriba y abajo.
+        """
+        banda = QLabel(titulo)
+        banda.setStyleSheet(
+            "font-size: 11px; font-weight: 600; color: #605e5c;"
+            " background: #f2f2f2; border-top: 1px solid #e6e6e6;"
+            " border-bottom: 1px solid #e6e6e6; padding: 4px 6px;"
+        )
         fila = QHBoxLayout()
-        fila.setSpacing(6)
-        punto = QLabel()
-        punto.setFixedSize(8, 8)
-        punto.setStyleSheet(f"background: {TENUE}; border-radius: 4px;")
-        fila.addWidget(punto)
-        fila.addWidget(texto(titulo, 11, 600, MEDIO))
-        fila.addStretch(1)
+        fila.setContentsMargins(-10, -8, -10, 0)
+        fila.addWidget(banda)
         return fila
 
     # ------------------------------------------------------------ acciones --
