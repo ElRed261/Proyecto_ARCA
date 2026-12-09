@@ -19,7 +19,7 @@ import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QPushButton, QStackedWidget, QVBoxLayout,
     QWidget,
@@ -167,10 +167,14 @@ class Espejo(QWidget):
 
         self.botones: dict[str, QPushButton] = {}
         self._iconos: dict[str, str] = {}
+        from sandbox_ui.iconos_win10 import ICONO_DE_MODULO, icono
+
         for indice, (nombre, _pagina) in enumerate(self._montadas(conn)):
-            icono = ("◉", "≋", "▤", "☑", "◫", "⇄", "⚙", "▥")[indice % 8]
-            self._iconos[nombre] = icono
-            boton = QPushButton(f"{icono}   {nombre}")
+            glifo = ICONO_DE_MODULO.get(nombre, "panel")
+            self._iconos[nombre] = glifo
+            boton = QPushButton(f"   {nombre}")
+            boton.setIcon(icono(glifo, "#605e5c", 20))
+            boton.setIconSize(QSize(20, 20))
             boton.setCheckable(True)
             boton.setCursor(Qt.CursorShape.PointingHandCursor)
             boton.setProperty("modulo", nombre)
@@ -254,7 +258,7 @@ class Espejo(QWidget):
 
     def _pintar_boton(self, boton: QPushButton, *, activo: bool) -> None:
         """Riel Windows 10: barra de acento de 3 px, sin pastilla de fondo."""
-        color, suave = self._color_de_modulo(boton.text().strip("◉≋▤☑◫⇄⚙▥ ").strip())
+        color, suave = self._color_de_modulo(boton.text().strip())
         boton.setStyleSheet(
             "QPushButton { text-align: left; border: none;"
             " border-left: 3px solid transparent; padding: 10px 10px 10px 15px;"
@@ -270,9 +274,11 @@ class Espejo(QWidget):
         self._colapsado = not self._colapsado
         self.riel.setFixedWidth(56 if self._colapsado else self._riel_ancho)
         self.boton_riel.setText("☰" if self._colapsado else "☰  Contraer")
+        from sandbox_ui.iconos_win10 import icono
+
         for nombre, boton in self.botones.items():
-            icono = self._iconos[nombre]
-            boton.setText(icono if self._colapsado else f"{icono}   {nombre}")
+            boton.setText("" if self._colapsado else f"   {nombre}")
+            boton.setIcon(icono(self._iconos[nombre], "#605e5c", 20))
             boton.setToolTip(nombre)
 
     def mostrar(self, nombre: str) -> None:

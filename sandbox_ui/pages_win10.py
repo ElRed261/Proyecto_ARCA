@@ -277,14 +277,25 @@ class PanelWin10(QWidget):
 
 # ----------------------------------------------------------- 02 Sinóptico --
 class SinopticoWin10(QWidget):
-    CAMPOS = [
-        ("Identificación", ["ii", "iRixhVV", "N CdDf2", "dd ff"]),
-        ("Presión", ["PPPPTT", "pppp", "apppp"]),
-        ("Temperatura", ["1snTTT", "2snTdTdTd", "3PjPjPj"]),
-        ("Humedad", ["8EcChEw", "UddUfUf"]),
-        ("Suelo y precipitación", ["6RRRtr", "7R24R24", "58/59P24"]),
-        ("Nubes y viento", ["8NhCLCMCH", "9GGgg", "dd ff"]),
+    """La MISMA forma del original: 16 filas x 7 columnas, con el rótulo del
+    grupo encima de cada fila de campos (oms_ui/pages/synoptic.py:854-916)."""
+
+    # (fila de encabezado, rótulos) — orden idéntico al formulario real
+    ENCABEZADOS = [
+        (0, [("MiMiMjMj", 1), ("YYGGIw", 1), ("IIiii", 1), ("Fecha", 4)]),
+        (2, [("IrIXHVV", 1), ("Nddff", 1), ("1snTTT", 1), ("2snTdTdTd", 1),
+             ("4PPPP", 1), ("5aPPP", 1), ("7wwW1W2", 1)]),
+        (4, [("8NhCLCMCH", 1), ("333", 1), ("0CSDLDMDH", 1),
+             ("1snTxTxTx", 1), ("2snTnTnTn", 1), ("3Ejjj", 1), ("5EEEjE", 1)]),
+        (6, [("5nFnFnFn", 1), ("56DLDMDH", 1), ("58/59P24P24P24", 1),
+             ("6RRRtr", 1), ("7R24R24R24R24", 1), ("8NsChshs", 1),
+             ("8NsChshs", 1)]),
+        (8, [("8NsChshs", 1), ("8NsChshs", 1)] + [("9SpSpSpSp", 1)] * 5),
+        (10, [("9SpSpSpSp", 1)] * 7),
+        (12, [("9SpSpSpSp", 1)] * 7),
+        (14, [("9SpSpSpSp", 1)] * 5 + [("555", 1), ("29UUU", 1)]),
     ]
+    FIJOS = {(1, 0): "AAXX", (5, 1): "333", (15, 5): "555"}
 
     def __init__(self, conn: sqlite3.Connection | None = None, station=None,
                  fecha=None, parent=None, **_) -> None:
@@ -299,7 +310,6 @@ class SinopticoWin10(QWidget):
         cv.setContentsMargins(24, 16, 24, 16)
         cv.setSpacing(16)
 
-        # horas: chips de 34 px, la activa en azul
         horas = QHBoxLayout()
         horas.setSpacing(8)
         for h in ("00Z", "03Z", "06Z", "09Z", "12Z", "15Z", "18Z", "21Z"):
@@ -321,32 +331,99 @@ class SinopticoWin10(QWidget):
         horas.addStretch(1)
         cv.addLayout(horas)
 
-        # grilla de grupos
-        card = tarjeta(margenes=(16, 16, 16, 16))
+        # --- grilla del formulario: 7 columnas equilibradas ---
+        obs = tarjeta(margenes=(16, 14, 16, 16))
         g = QGridLayout()
-        card.layout().addLayout(g)
-        g.setHorizontalSpacing(12)
-        g.setVerticalSpacing(10)
-        for r, (grupo, campos) in enumerate(self.CAMPOS):
-            etiqueta = QLabel(grupo)
-            etiqueta.setFixedWidth(210)
-            etiqueta.setStyleSheet(
-                f"font-size: 13px; font-weight: 600; color: {MEDIO};"
+        g.setHorizontalSpacing(8)
+        g.setVerticalSpacing(8)
+        for c in range(7):
+            g.setColumnStretch(c, 1)
+        obs.layout().addLayout(g)
+
+        for fila, celdas in self.ENCABEZADOS:
+            columna = 0
+            for rotulo, span in celdas:
+                lbl = QLabel(rotulo)
+                lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                lbl.setStyleSheet(
+                    f"font-size: 11px; font-weight: 600; color: {TENUE};"
+                    " background: transparent; border: none;"
+                )
+                g.addWidget(lbl, fila, columna, 1, span)
+                columna += span
+
+        # campos: uno por columna en cada fila impar
+        for fila in range(1, 16, 2):
+            for c in range(7):
+                if (fila, c) in ((1, 4), (1, 5), (1, 6)):
+                    continue  # los cubre la celda Fecha, que abarca 4 columnas
+                fijo = self.FIJOS.get((fila, c))
+                if fijo:
+                    celda = QLabel(fijo)
+                    celda.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                    celda.setFixedHeight(32)
+                    celda.setStyleSheet(
+                        f"font-size: 13px; font-weight: 600; color: {MEDIO};"
+                        f" background: {FONDO}; border: 1px solid {BORDE};"
+                        " border-radius: 4px;"
+                    )
+                elif (fila, c) in ((1, 2), (1, 3)):
+                    celda = QLabel("Central" if c == 2 else "27/03/2026")
+                    celda.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                    celda.setFixedHeight(32)
+                    celda.setStyleSheet(
+                        f"font-size: 13px; color: {TEXTO};"
+                        f" background: {SUPERFICIE}; border: 1px solid {BORDE};"
+                        " border-radius: 4px;"
+                    )
+                else:
+                    celda = QLineEdit()
+                    celda.setFixedHeight(32)
+                    celda.setStyleSheet(
+                        f"QLineEdit {{ background: {SUPERFICIE};"
+                        f" border: 1px solid {BORDE}; border-radius: 4px;"
+                        " padding: 4px 6px; font-size: 13px; }"
+                        f"QLineEdit:focus {{ border: 1px solid {ACENTO}; }}"
+                    )
+                g.addWidget(celda, fila, c, 1, 4 if (fila, c) == (1, 3) else 1)
+        cv.addWidget(obs)
+
+        # --- Cálculos de Estación (misma tarjeta del original) ---
+        calc = tarjeta(margenes=(16, 14, 16, 16))
+        cg = QGridLayout()
+        cg.setHorizontalSpacing(6)
+        cg.setVerticalSpacing(8)
+        for c in range(7):
+            cg.setColumnStretch(c, 1)
+        calc.layout().addLayout(cg)
+        cabeceras = ["Cálculos de Estación", "Presión de la Estación",
+                     "P 3 Horas", "P 24 Horas", "Máx. / Mín."]
+        cg.addWidget(texto("Cálculos de Estación", 15, 600), 0, 0, 1, 2)
+        for i, titulo in enumerate(cabeceras[1:], start=2):
+            lbl = QLabel(titulo)
+            lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            lbl.setStyleSheet(
+                f"font-size: 11px; font-weight: 600; color: {TENUE};"
                 " background: transparent; border: none;"
             )
-            g.addWidget(etiqueta, r, 0)
-            for c, campo in enumerate(campos):
-                entrada = QLineEdit()
-                entrada.setPlaceholderText(campo)
-                entrada.setFixedHeight(32)
-                entrada.setStyleSheet(
-                    f"QLineEdit {{ background: {SUPERFICIE};"
-                    f" border: 1px solid {BORDE}; border-radius: 4px;"
-                    " padding: 4px 8px; font-size: 13px; }"
-                    f"QLineEdit:focus {{ border: 1px solid {ACENTO}; }}"
-                )
-                g.addWidget(entrada, r, 1 + c)
-        cv.addWidget(card)
+            cg.addWidget(lbl, 0, i)
+        for r in range(1, 4):
+            for c in range(7):
+                celda = QLineEdit() if c != 0 else QLabel("—")
+                if isinstance(celda, QLineEdit):
+                    celda.setReadOnly(True)
+                    celda.setFixedHeight(30)
+                    celda.setStyleSheet(
+                        f"QLineEdit {{ background: {FONDO}; border: 1px solid {BORDE};"
+                        " border-radius: 4px; font-size: 13px; padding: 3px 6px; }"
+                    )
+                else:
+                    celda.setStyleSheet(
+                        f"font-size: 12px; color: {TENUE};"
+                        " background: transparent; border: none;"
+                    )
+                cg.addWidget(celda, r, c)
+        cv.addWidget(calc)
 
         cv.addWidget(etiqueta_seccion("Instrumentales (CLI)"))
         clis = QHBoxLayout()
