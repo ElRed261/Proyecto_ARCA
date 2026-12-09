@@ -1,123 +1,143 @@
 ---
 name: oms-win10-ui
-description: Trigger: interfaz Windows 10, kit Justinmind, Fluent, estilo de escritorio, iconos de línea, escala tipográfica Win10. Contrato visual de OMS en el lenguaje de Windows 10, con la forma de cada pantalla tomada de la app real.
+description: Trigger: interfaz Windows 10, kit Justinmind, diseño de escritorio, iconos MDL2, sandbox UI, "se ve web". Contrato exacto de Windows 10 para OMS, medido del kit oficial de Justinmind.
 ---
 
 # OMS · interfaz Windows 10
 
-Contrato para vestir OMS con el lenguaje de Windows 10. Nace de los kits que
-analizamos con Chromium headless y del código real de la app.
+Reglas **medidas del kit oficial** (`~/Descargas/wix rule/LIGHT.jpl` y
+`DARK.jpl`, 44 widgets UWP cada uno). No son recuerdos de Windows: son los
+valores del archivo. Si algo no está acá, se mide antes de inventarlo.
 
-**Regla que manda sobre todas:** la **forma** de cada pantalla sale de
-`oms_ui/pages/*.py`. Windows 10 aporta **color, tipografía, medidas y estados**,
-nunca la estructura. Una grilla de 16×7 sigue siendo de 16×7.
+**Regla que manda:** la **forma** de cada pantalla sale de `oms_ui/pages/*.py`.
+Windows 10 aporta color, tipografía, medidas y estados; nunca la estructura.
 
-## De dónde sale cada cosa
+## Lo que hace que se vea Windows y no web
 
-| Fuente | Qué aporta |
-|---|---|
-| [Windows 10 light theme](https://cloud.justinmind.com/usernote/prototype/44cd36cc045b3d94c53d384d7f935f3ea4f5f4394040c5880c0707ec0a697be2/index.html#/screens/ac4231be-683d-46e7-8b65-ad31697e6f4a) | escala tipográfica declarada (46/34/24/20/15/13/12) |
-| [Windows 10 icons](https://www.justinmind.com/usernote/tests/17386057/17386059/36106377/index.html#/screens/bb55beb3-c404-4797-95a3-998059616d10) | iconos de trazo fino, monocromos, rejilla de 24 |
-| [Kit Windows 10](https://www.justinmind.com/es/ui-kits/windows-10) | superficies blancas sobre gris, tarjetas sin borde grueso, menús con sombra |
-| [Charts](https://www.justinmind.com/usernote/tests/17386057/17386059/71963339/index.html#/screens/adacbbe2-11c7-4535-aa1f-bd393c24d4f6) | barras de extremos redondeados, progreso con el valor a la derecha |
-| Fluent / Microsoft Fabric | **descartado**: el dueño detesta esa UX (command bar, compound buttons, breadcrumbs) |
+Cuatro cosas, y las cuatro fallaban antes:
 
-Implementación viva: `sandbox_ui/theme_v5.py` (hoja), `sandbox_ui/pages_win10.py`
-(pantallas). Antes de escribir una pantalla nueva, leerlas.
+1. **Peso Light (300) en todo el texto** — Header, Title, Base, Caption, Pivot,
+   botones deshabilitados. Windows 10 es fino. Semibold sólo en el título de
+   un ListView. El peso 600 repartido por todos lados es lo que da aspecto web.
+2. **Bordes de 2 px en los controles** — TextBox `#7a7a7a`, botón `#cccccc`.
+   El hairline de 1 px es lenguaje web.
+3. **Negro puro `#000000`** como texto principal, no `#1f1f1f`.
+4. **Esquina recta (radio 0)** en todo, salvo el Toggle Switch (radio 100).
 
-## Tipografía
+## Tipografía (Segoe UI · peso real entre paréntesis)
 
-Escala cerrada, sin valores intermedios:
+| Rol | pt | px | Peso | Color claro |
+|---|---|---|---|---|
+| Header | 34,5 | 46 | Light (300) | `#000000` |
+| Subheader | 25,5 | 34 | Light (300) | `#000000` |
+| Title | 18 | 24 | Light (300) | `#000000` |
+| Subtitle alt | 15 | 20 | Light (300) | `#000000` |
+| Base | 11,25 | 15 | Light (300) | `#000000` |
+| Base alt | 11,25 | 15 | Normal (400) | `#000000` |
+| Caption | 9 | 12 | Light (300) | `#000000` |
+| Caption alt | 9,75 | 13 | Normal (400) | `#000000` |
+| **ListView título** | 11,25 | 15 | **Semibold (600)** | `#000000` |
+| **ListView detalle** | 9,75 | 13 | Normal (400) | **`#666666`** |
+| Pivot activo | 18 | 24 | Light (300) | `#000000` |
+| Pivot inactivo | 18 | 24 | Light (300) | **`#848484`** |
 
-| Rol | px | peso |
-|---|---|---|
-| Header | 46 | 300–400 |
-| Subheader | 34 | 300–400 |
-| Título de vista | 20 | 600 |
-| Subtítulo de sección | 16 | 600 |
-| Base | 15 | 400 |
-| Base fuerte | 15 | 600 |
-| Caption | 12 | 400 |
-| Caption alt | 13 | 400 |
-
-- Números en tablas y KPIs: **cifras tabulares** (`features {"tnum": true}` en
-  FigCraft; `QFont.setFeature("tnum")` en Qt) o las columnas no alinean.
-- Fuente: `Segoe UI` primero; en Linux cae a `Noto Sans` / `Cantarell`. No hay
-  sustituto métrico instalado (Selawik). No inventar una familia nueva.
-- Nunca dos tamaños que difieran en 1 px en la misma pantalla: eso aplana la
-  jerarquía y es la causa número uno del efecto «todo se ve igual».
+- En Linux no hay Segoe UI: se usa **Noto Sans** (tiene Light). La pila declara
+  Segoe UI primero para que en Windows salga exacta.
+- Cifras de tabla y KPI: features `tnum`, o las columnas no alinean.
 
 ## Color
 
 | Rol | Claro | Oscuro |
 |---|---|---|
 | Fondo de ventana | `#f3f3f3` | `#202020` |
-| Superficie / tarjeta | `#ffffff` | `#2b2b2b` |
-| Hairline | `#e1dfdd` | `#3d3d3d` |
-| Texto primario | `#1f1f1f` | `#ffffff` |
-| Texto secundario | `#605e5c` | `#c8c6c4` |
-| Texto terciario / icono | `#8a8886` | `#a19f9d` |
-| Acento | `#0078d4` | `#4cc2ff` |
-| Acento hover / pressed | `#106ebe` / `#005a9e` | — |
-| Éxito | `#107c10` sobre `#dff6dd` | ídem |
-| Error | `#a4262c` sobre `#fde7e9` | ídem |
+| Superficie / lista | `#ffffff` | `#000000` |
+| Texto principal | **`#000000`** | `#ffffff` |
+| Texto secundario | **`#666666`** | `#cfcfcf` |
+| Texto terciario / placeholder | `#848484` · `#676767` | `#9d9d9d` |
+| Acento (foco, selección, primario) | **`#1974d5`** | `#1974d5` |
+| Acento presionado | `#0a457f` | — |
+| Deshabilitado | texto `#a3a3a3` | — |
+| Barra de pestañas | `#e6e6e6` | `#1f1f1f` |
+| Menú contextual | `#f2f2f2` / borde `#cdcdcd` | — |
+| Menú contextual hover | **`#93c2e5`** | — |
 
-- El acento es **del módulo** (Panel y Sinóptico azul, Auditoría naranja
-  `#d83b01`, Resumen violeta `#8764b8`, Transformar ámbar `#ca5010`,
-  Configuración teal `#038387`). Windows 10 deja elegir el color de acento: acá
-  lo elige el módulo.
-- El acento se usa **sólo** en: acción primaria, ítem activo del riel, día
-  seleccionado, borde de foco. No en texto de cuerpo.
-- Éxito y error son **semánticos** (estado del dato), no decorativos.
-- Sin degradados. Sin sombras en tarjetas (sólo en menús flotantes).
+- Acento **del módulo** en la acción primaria y el ítem activo del riel:
+  Panel y Sinóptico `#1974d5`, Auditoría `#d83b01`, Resumen `#8764b8`,
+  Transformar `#ca5010`, Configuración `#038387`.
+- Sin degradados. Sin sombras en superficies; sólo en menús flotantes.
 
-## Medidas
+## Controles (medidas del kit)
 
-- Radios: **4** en controles, tarjetas y campos. Nunca 8, 12 ni pastillas.
-- Cabecera de vista: **56** px de alto (48 en ventanas chicas).
-- Riel: ítems de **40** px, barra de acento de **3** px a la izquierda del activo,
-  fondo del activo `#f0f6fc`, texto 600. Sin pastilla redondeada.
-- Campos: **32** px de alto, padding 4×8, borde `#e1dfdd`, foco en acento.
-- Botones: **32** px de alto; primario relleno de acento, secundario blanco con
-  hairline. Padding horizontal 16–18.
-- Filas de lista: **56** px (dos líneas) o **40** (una línea), hairline abajo.
-- Espaciado: 4 · 8 · 12 · 16 · 20 · 24. Márgenes de contenido: 24.
-- Rejilla de formularios: columnas iguales con `columnStretch(1)`, sin anchos fijos
-  salvo las etiquetas de grupo.
+| Control | Medida | Regla |
+|---|---|---|
+| **Botón estándar** | 121×32 | fondo `#cccccc`, borde `#cccccc` **2 px**, texto `#020202` |
+| hover | — | fondo `#999999`, borde `#999999` 2 px |
+| pressed | — | fondo `#cccccc`, borde `#7a7a7a` 2 px |
+| deshabilitado | 120×32 | fondo `#cccccc`, texto `#a3a3a3` Light |
+| **Botón primario** | 121×32 | fondo `#1974d5`, borde `#1974d5` 2 px, texto `#ffffff` |
+| pressed / disabled | — | borde `#0a457f` · fondo `#999999` texto `#000000` |
+| **TextBox** | 296×32 | fondo `#ffffff`, borde **`#7a7a7a` 2 px**, placeholder `#676767` |
+| TextBox foco | — | borde **`#1974d5` 2 px** |
+| **Combo Box** | 193×32 | borde `#999999` 2 px |
+| **Check Box** | 20×20 + 106×32 | glifo MDL2, marca en `#1974d5` |
+| **Toggle Switch** | **42×21**, radio **100** | on: fondo `#1974d5` · off: fondo `#ffffff` borde `#000000` 2 px |
+| **Progress Bar** | 296×**4** | 4 px de alto, sin radio |
+| **Menú contextual** | ítem 128×32 | texto `#000000`, hover `#93c2e5` |
+
+## Listas (ListView)
+
+| Variante | Alto | Contenido |
+|---|---|---|
+| Single line | **44** | título 15 px Semibold `#000000` |
+| Double line | **63** | título + 1 línea de detalle 13 px `#666666` |
+| Triple line | **81** | título + 2 líneas de detalle |
+
+- Fondo `#ffffff`, **padding izquierdo 15**, sin borde entre ítems: la
+  separación la hace el espaciado, no una línea.
+- Ítem seleccionado: fondo `#f0f6fc` + barra de acento de 3 px a la izquierda.
+
+## Navegación
+
+| Elemento | Medida | Regla |
+|---|---|---|
+| **Nav Pane** | ítem **330×48**, icono **16×16** | texto 15 px `#000000`, icono MDL2 `#333333` |
+| Nav Pane activo | — | fondo `#f0f6fc`, barra de acento 3 px |
+| **Pivot** | 92×32 | 24 px Light; activo `#000000`, inactivo `#848484`; sin subrayado |
+| **Tabs** | 58×68 | fondo `#e6e6e6`, texto 12 px `#5d5d5d` |
+| Command Bar | 68×60 / 68×48 / 48×24 | icono 20×20 |
 
 ## Iconos
 
-- Trazo de **1,5 px**, monocromo `#8a8886` (o el acento si el icono es la acción).
-- Rejilla de **24**; tamaños 16, 20 o 24. Un solo estilo en toda la app.
-- Prohibido mezclar glifos de fuente (`▭ ◉ ≋ ⇄`) con iconos dibujados: se ve
-  desparejo y cambia según la fuente instalada.
-- Si falta un icono, **dibujarlo** (`QPainter` o set SVG); no usar un carácter
-  Unicode que puede no existir en la fuente — así salieron los cuadrados vacíos
-  en los botones `‹ ›`.
+`FullMDL2Assets-Regular.ttf` (**Segoe MDL2 Assets**) viene en el kit. Códigos
+verificados: Home `E80F` · List `EA37` · Calendar `E787` · Page `E7C3` ·
+Sync `E895` · Settings `E713` · Save `E74E` · Folder `E8B7` · Calculator `E8EF`
+· History `E81C` · Cloud `E9CA` · Chevron `E76C`/`E76B`.
 
-## Estados
+- La fuente es **propietaria de Microsoft**: vive fuera del repo, en
+  `~/.local/share/oms-design/SegoeMDL2Assets.ttf`. Nunca se versiona.
+- Si no está, `sandbox_ui/iconos_win10.py` cae a iconos dibujados con QPainter.
+- Prohibido mezclar glifos Unicode con iconos dibujados.
 
-`hover` `#f7f7f7` · `pressed` `#ededed` · `selected` `#f0f6fc` con barra de
-acento · `focus` borde de acento de 1 px · `disabled` texto `#a19f9d` sobre
-`#f0f0f0`. Todo estado se declara por **propiedad + QSS**, nunca con
-`setStyleSheet` suelto en un widget.
+## Procedimiento
 
-## Procedimiento por pantalla
-
-1. Abrir la página real en `oms_ui/pages/` y **copiar su forma**: filas,
-   columnas, orden de grupos y rótulos. No rediseñar la estructura.
-2. Escribir la versión Win10 en `sandbox_ui/pages_win10.py` con los helpers del
-   módulo (`cabecera`, `tarjeta`, `fila_item`, `boton`, `texto`).
-3. Capturar con `QT_QPA_PLATFORM=offscreen` y **mirar la imagen**. Revisar
-   glifos faltantes, textos cortados y jerarquía.
+1. Copiar la **forma** de `oms_ui/pages/<pantalla>.py`.
+2. Vestirla con los valores de esta skill en `sandbox_ui/pages_win10.py`.
+3. Capturar (`QT_QPA_PLATFORM=offscreen`) y **mirar la imagen**.
 4. Corregir y volver a capturar antes de mostrarla.
 
-## Errores ya cometidos (no repetir)
+## Errores ya cometidos
 
-- Inventar la forma del Sinóptico con grupos como «Identificación / Presión /
-  Temperatura»: la forma real son **16 filas × 7 columnas** con el rótulo del
-  grupo encima de cada fila de campos.
-- Usar `except Exception: return` en la consulta de datos: escondió una columna
-  inexistente y la pantalla mintió («no hay resúmenes»). Si falla, imprimir.
-- Pastillas de fondo en el riel: es lenguaje web, no Windows.
-- `‹ ›` y otros glifos: salen como cuadrado vacío.
+- Peso 600 en todo → aspecto web. Windows 10 es Light.
+- Hairline de 1 px en controles → los controles de Windows llevan 2 px.
+- `#1f1f1f` como texto → Windows usa `#000000`.
+- Selector `QFrame {}` sin `objectName`: `QLabel` hereda de `QFrame` y recibe
+  los bordes de la fila.
+- `QFrame` sin `WA_StyledBackground`: el QSS no pinta su fondo.
+- La hoja base de `oms_ui` pinta **todo** `QWidget` con `$fondo`: en el sandbox
+  hay que devolver transparencia a `QLabel`.
+- El padding global de `QPushButton` (5 px 14 px) deja el texto de un botón
+  chico con ancho cero si el estilo en línea no pisa el padding.
+- `QWidget.mousePressEvent = lambda` no despacha: el override va en la clase o
+  se usa `Signal`.
+- `QCheckBox::indicator` no pinta la bola del toggle: widget propio con QPainter.
+- Ante una mancha de color: medir con `pixelColor()`, no razonar sobre el QSS.

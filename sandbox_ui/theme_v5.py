@@ -1,19 +1,13 @@
-"""Capa v5 — Windows 10: la base de diseño elegida por el dueño.
+"""Capa v5 — Windows 10, con los valores medidos del kit oficial de Justinmind.
 
-Fuentes (capturadas de los kits de Justinmind con Chromium headless):
-- K3 «Windows 10 light theme»: escala tipográfica declarada —
-  Header 46, Subheader 34, Title 24, Subtitle Alt 20, Base 15,
-  Caption Alt 13, Caption 12.
-- K4 «Windows 10 icons»: iconos de línea de 1,5 px, monocromos, rejilla de 24.
-- K2 «Charts»: barras de extremos redondeados y filas de progreso con el valor
-  alineado a la derecha.
-- K5 «Kit Windows 10»: superficies blancas sobre gris, tarjetas sin borde
-  grueso, menús con sombra, pestañas pivot con subrayado.
-- K1 (Fluent) DESCARTADO por el dueño: «detesto la UX de Microsoft».
+Fuente de verdad: `~/Descargas/wix rule/LIGHT.jpl` y `DARK.jpl` (44 widgets UWP
+cada uno). Reglas y tablas en `.agents/skills/oms-win10-ui/SKILL.md`.
 
-La fuente de Windows (Segoe UI) no existe en Linux y no hay sustituto métrico
-instalado (Selawik): se usa una pila con Segoe primero, para que en Windows salga
-exacta, y después las disponibles.
+Lo que define el look de Windows 10 y no de web:
+- peso **Light (300)** en casi todo el texto
+- bordes de **2 px** en los controles (`#7a7a7a` TextBox, `#cccccc` botón)
+- negro puro `#000000` como texto principal
+- esquina recta (radio 0) salvo el Toggle Switch
 """
 
 from __future__ import annotations
@@ -22,155 +16,122 @@ from string import Template
 
 from oms_ui import theme
 
-# Tokens de Windows 10 (light)
+# --- tokens del kit -------------------------------------------------------
 WIN10 = {
     "claro": {
-        "fondo": "#f3f3f3",          # fondo de ventana
-        "superficie": "#ffffff",     # tarjetas y paneles
-        "panel": "#ffffff",
-        "borde": "#e1dfdd",          # hairline de Windows
-        "texto": "#1f1f1f",          # casi negro
-        "medio": "#605e5c",          # secundario
-        "tenue": "#8a8886",          # terciario / iconos
-        "acento_symbol": "#1974d5",  # azul del kit (bordes de foco y seleccion)
+        "fondo": "#f3f3f3",
+        "superficie": "#ffffff",
+        "texto": "#000000",
+        "medio": "#666666",
+        "tenue": "#848484",
+        "borde": "#cccccc",
+        "borde_campo": "#7a7a7a",
+        "acento_kit": "#1974d5",
+        "pestana": "#e6e6e6",
+        "menu": "#f2f2f2",
     },
     "oscuro": {
         "fondo": "#202020",
-        "superficie": "#2b2b2b",
-        "panel": "#2b2b2b",
-        "borde": "#3d3d3d",
+        "superficie": "#000000",
         "texto": "#ffffff",
-        "medio": "#c8c6c4",
-        "tenue": "#a19f9d",
-        "acento_symbol": "#4cc2ff",
+        "medio": "#cfcfcf",
+        "tenue": "#9d9d9d",
+        "borde": "#3d3d3d",
+        "borde_campo": "#8a8a8a",
+        "acento_kit": "#1974d5",
+        "pestana": "#1f1f1f",
+        "menu": "#2b2b2b",
     },
 }
 
-ESCALA = {"header": 30, "subheader": 22, "title": 20, "subtitle": 16,
-          "base": 15, "caption": 12}
+# pesos del kit: 200 (Light) casi todo, 600 sólo en el título del ListView
+PESOS = {"light": 300, "normal": 400, "semibold": 600}
 
 PLANTILLA = """
+/* ---- tipografía: Windows 10 es Light. El peso 600 es sólo del ListView ---- */
 * {
-    font-family: "Segoe UI", "Selawik", "Noto Sans", "Cantarell", sans-serif;
-    font-size: ${base}px;
+    font-family: "Segoe UI", "Noto Sans", "Cantarell", sans-serif;
+    font-size: 15px;
+    font-weight: ${light};
     color: $texto;
 }
-
-/* Sólo las superficies de ventana llevan fondo: si se pinta todo QWidget,
-   cada QLabel hereda el gris del escritorio y tapa la fila que lo contiene. */
 QMainWindow, QDialog, QScrollArea, QStackedWidget { background-color: $fondo; }
 
-/* La hoja base de oms_ui pinta TODO QWidget con el gris del escritorio; eso
-   hace que cada QLabel tape el fondo de la fila que lo contiene. Acá se
-   devuelve la transparencia a las etiquetas (las pastillas la pisan inline). */
+/* La hoja base de oms_ui pinta TODO QWidget con el gris del escritorio: eso
+   hace que cada QLabel tape el fondo de la fila que lo contiene. */
 QLabel { background: transparent; border: none; }
 
-/* --- cabecera de la vista: título 20 semibold, acciones a la derecha --- */
+/* ---- cabecera de vista: Title 24 px Light ---- */
 QWidget#headerBar {
     background-color: $superficie;
     border: none;
     border-bottom: 1px solid $borde;
-    min-height: 48px;
-    max-height: 48px;
+    min-height: 56px;
+    max-height: 56px;
 }
-QWidget#headerBar QLabel#titulo {
-    font-size: ${title}px;
-    font-weight: 600;
-    color: $texto;
-    padding-left: 14px;
+QWidget#headerBar QLabel#titulo { font-size: 24px; font-weight: ${light}; }
+QWidget#headerBar QLabel#subtitulo {
+    font-size: 13px; font-weight: ${light}; color: $medio;
 }
-QWidget#headerBar QPushButton {
-    border: none;
-    background: transparent;
-    padding: 4px 10px;
-    border-radius: 0;
-    font-size: 13px;
-    color: $medio;
-}
-QWidget#headerBar QPushButton:hover { background-color: #f0f0f0; color: $texto; }
 
-/* --- acción primaria: acento plano, radio 4, 32 px de alto --- */
-QPushButton#primario {
-    background-color: ${acento_symbol};
-    color: #ffffff;
-    border: none;
-    border-radius: 0;
-    padding: 6px 18px;
-    font-size: 13px;
-    font-weight: 600;
-    min-height: 20px;
-}
-QPushButton#primario:hover { background-color: #106ebe; }
-QPushButton#primario:pressed { background-color: #005a9e; }
-QPushButton#primario:disabled { background-color: #f0f0f0; color: #a19f9d; }
-
-/* --- acción secundaria: superficie clara, hairline, radio 4 --- */
+/* ---- botón estándar del kit: #cccccc con borde de 2 px ---- */
 QPushButton {
-    background-color: $superficie;
-    border: 1px solid $borde;
+    background-color: #cccccc;
+    border: 2px solid #cccccc;
     border-radius: 0;
-    padding: 5px 14px;
-    font-size: 13px;
-    color: $texto;
-}
-QPushButton:hover { background-color: #f7f7f7; }
-QPushButton:pressed { background-color: #ededed; }
-
-/* --- riel de navegación: barra de acento de 3 px, sin pastilla --- */
-QWidget#riel { background-color: $superficie; border-right: 1px solid $borde; }
-QWidget#riel QPushButton {
-    border: none;
-    background: transparent;
-    border-radius: 0;
-    padding: 11px 12px 11px 18px;
-    font-size: 14px;
-    text-align: left;
-    color: $texto;
-}
-QWidget#riel QPushButton:hover { background-color: #f3f3f3; }
-QWidget#riel QPushButton[active="true"] {
-    background-color: #f0f6fc;
-    border-left: 3px solid ${acento_symbol};
-    padding-left: 15px;
-    font-weight: 600;
-}
-
-/* --- pestañas pivot: subrayado de acento, no botón --- */
-QPushButton#pivot {
-    border: none;
-    background: transparent;
-    border-radius: 0;
-    padding: 10px 2px 8px 2px;
+    padding: 0 18px;
+    min-height: 28px;
+    max-height: 32px;
     font-size: 15px;
-    color: $medio;
+    font-weight: ${normal};
+    color: #020202;
 }
-QPushButton#pivot:hover { color: $texto; }
-QPushButton#pivot[active="true"] {
-    color: $texto;
-    font-weight: 600;
-    border-bottom: 2px solid ${acento_symbol};
+QPushButton:hover { background-color: #999999; border-color: #999999; }
+QPushButton:pressed { background-color: #cccccc; border-color: #7a7a7a; }
+QPushButton:disabled {
+    background-color: #cccccc; border-color: #cccccc;
+    color: #a3a3a3; font-weight: ${light};
 }
 
-/* --- tarjetas: blanco, hairline de 1 px, radio 4 --- */
-QFrame#card {
+/* ---- botón primario: acento con borde de 2 px ---- */
+QPushButton#primario {
+    background-color: ${acento_kit};
+    border: 2px solid ${acento_kit};
+    color: #ffffff;
+    font-weight: ${normal};
+}
+QPushButton#primario:hover { background-color: #106ebe; border-color: #106ebe; }
+QPushButton#primario:pressed { background-color: ${acento_kit}; border-color: #0a457f; }
+QPushButton#primario:disabled {
+    background-color: #999999; border-color: #999999; color: #000000;
+}
+
+/* ---- campos: borde de 2 px, #7a7a7a; el foco lo lleva el acento ---- */
+QLineEdit, QComboBox, QSpinBox, QDateEdit, QPlainTextEdit {
     background-color: $superficie;
-    border: 1px solid $borde;
+    border: 2px solid $borde_campo;
     border-radius: 0;
+    padding: 0 8px;
+    min-height: 28px;
+    max-height: 32px;
+    font-size: 15px;
+    font-weight: ${normal};
+    color: $texto;
 }
-QFrame#fila {
-    background-color: transparent;
-    border: none;
-    border-bottom: 1px solid $borde;
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDateEdit:focus {
+    border: 2px solid ${acento_kit};
 }
-QFrame#fila:hover { background-color: #f7f7f7; }
+QLineEdit::placeholder { color: #676767; }
 
-/* --- tablas: compactas, encabezado 12 gris, filas de 32 --- */
+/* ---- paneles: blanco, sin borde (la separación la hace el espacio) ---- */
+QFrame#card { background-color: $superficie; border: none; }
+
+/* ---- tablas ---- */
 QTableView, QTreeView, QListView {
     background-color: $superficie;
-    border: 1px solid $borde;
-    border-radius: 0;
-    gridline-color: $borde;
-    selection-background-color: #cce8ff;
+    border: none;
+    gridline-color: #e6e6e6;
+    selection-background-color: #f0f6fc;
     selection-color: $texto;
     alternate-background-color: #fafafa;
 }
@@ -179,47 +140,25 @@ QHeaderView::section {
     border: none;
     border-bottom: 1px solid $borde;
     padding: 6px 8px;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: ${normal};
     color: $medio;
 }
-QTableView::item { padding: 6px 8px; font-size: 13px; }
+QTableView::item { padding: 6px 8px; font-size: 15px; font-weight: ${light}; }
 
-/* --- campos: hairline, radio 4; el borde se acenta al enfocar --- */
-QLineEdit, QComboBox, QSpinBox, QDateEdit {
-    background-color: $superficie;
-    border: 1px solid #cccccc;
-    border-radius: 0;
-    padding: 5px 8px;
-    font-size: 13px;
-    min-height: 22px;
-}
-/* Windows marca el foco con un borde inferior de 2 px, no con un halo */
-QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDateEdit:focus {
-    border: 1px solid #cccccc;
-    border-bottom: 2px solid #0078d7;
-}
-QLineEdit:hover, QComboBox:hover, QSpinBox:hover { border-color: #c8c6c4; }
-
-/* --- pestañas de módulo (QTabWidget) --- */
+/* ---- barra de pestañas del kit: #e6e6e6 ---- */
 QTabBar::tab {
-    background: transparent;
+    background: $pestana;
     border: none;
-    border-bottom: 2px solid transparent;
     padding: 8px 14px;
-    font-size: 13px;
-    color: $medio;
+    font-size: 12px;
+    font-weight: ${light};
+    color: #5d5d5d;
 }
-QTabBar::tab:selected {
-    color: $texto;
-    font-weight: 600;
-    border-bottom: 2px solid ${acento_symbol};
-}
+QTabBar::tab:selected { background: $superficie; color: $texto; }
 
-/* --- scrollbars de Windows: finas, grises, sin radio --- */
-QScrollBar:vertical {
-    background: #f9f9f9; border: none; width: 12px;
-}
+/* ---- scrollbars de Windows: finas, grises, sin radio ---- */
+QScrollBar:vertical { background: #f9f9f9; border: none; width: 12px; }
 QScrollBar::handle:vertical {
     background: #cdcdcd; min-height: 32px; border-radius: 0;
 }
@@ -230,9 +169,7 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
     background: none; border: none;
 }
-QScrollBar:horizontal {
-    background: #f9f9f9; border: none; height: 12px;
-}
+QScrollBar:horizontal { background: #f9f9f9; border: none; height: 12px; }
 QScrollBar::handle:horizontal {
     background: #cdcdcd; min-width: 32px; border-radius: 0;
 }
@@ -241,17 +178,26 @@ QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
     width: 0px; background: none; border: none;
 }
 
-/* --- barra de estado --- */
+/* ---- menú contextual del kit: #f2f2f2 con hover #93c2e5 ---- */
+QMenu {
+    background-color: $menu;
+    border: 1px solid #cdcdcd;
+    padding: 2px;
+}
+QMenu::item { padding: 6px 24px 6px 12px; font-size: 15px; color: $texto; }
+QMenu::item:selected { background-color: #93c2e5; color: #000000; }
+
 QStatusBar {
     background-color: $superficie;
     border-top: 1px solid $borde;
     font-size: 12px;
+    font-weight: ${light};
     color: $tenue;
 }
 QToolTip {
     background-color: $superficie;
     color: $texto;
-    border: 1px solid $borde;
+    border: 1px solid #cdcdcd;
     padding: 4px 8px;
     font-size: 12px;
 }
@@ -260,17 +206,17 @@ QToolTip {
 
 def _paleta(tema: str | None) -> dict[str, str]:
     pal = theme.palette(tema)
-    oscuro = pal.get("fondo", "").lstrip("#")[0] in "0123"
+    oscuro = pal.get("fondo", "").lstrip("#")[:1] in "0123"
     pal.update(WIN10["oscuro" if oscuro else "claro"])
-    pal.update({k: str(v) for k, v in ESCALA.items()})
+    pal.update({k: str(v) for k, v in PESOS.items()})
     return pal
 
 
 def hoja_v5(tema: str | None = None) -> str:
-    """Hoja de estilo de la capa Windows 10."""
+    """Hoja de estilo de la capa Windows 10, con los valores del kit."""
     return Template(PLANTILLA).substitute(_paleta(tema))
 
 
 def tokens_win10(tema: str | None = None) -> dict[str, str]:
-    """Tokens resueltos, para usarlos desde Python (gráficas, PDF, iconos)."""
+    """Tokens resueltos para usarlos desde Python (gráficas, PDF, iconos)."""
     return _paleta(tema)

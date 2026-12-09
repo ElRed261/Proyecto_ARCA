@@ -178,9 +178,10 @@ class Espejo(QWidget):
             clave = ICONO_DE_MODULO.get(nombre, "panel")
             self._iconos[nombre] = clave
             boton = QPushButton(f"   {nombre}")
-            boton.setIcon(glifo(clave, "#1f1f1f", 22)
-                            or icono(clave, "#1f1f1f", 20))
-            boton.setIconSize(QSize(20, 20))
+            boton.setFixedHeight(48)          # Nav Pane del kit: 48 px
+            boton.setIcon(glifo(clave, "#333333", 16)
+                            or icono(clave, "#333333", 16))
+            boton.setIconSize(QSize(16, 16))
             boton.setCheckable(True)
             boton.setCursor(Qt.CursorShape.PointingHandCursor)
             boton.setProperty("modulo", nombre)
@@ -269,12 +270,12 @@ class Espejo(QWidget):
         color, suave = self._color_de_modulo(boton.text().strip())
         boton.setStyleSheet(
             "QPushButton { text-align: left; border: none;"
-            " border-left: 3px solid transparent; padding: 10px 10px 10px 15px;"
-            " border-radius: 0; font-size: 14px; font-weight: 400;"
-            " color: #1f1f1f; background: transparent; }"
+            " border-left: 3px solid transparent; padding: 0 10px 0 15px;"
+            " border-radius: 0; font-size: 15px; font-weight: 400;"
+            " color: #000000; background: transparent; }"
             "QPushButton:hover { background: #f3f3f3; }"
-            f"QPushButton:checked {{ background: #f0f6fc; font-weight: 600;"
-            f" border-left: 3px solid {color}; color: #1f1f1f; }}"
+            f"QPushButton:checked {{ background: #f0f6fc; font-weight: 400;"
+            f" border-left: 3px solid {color}; color: #000000; }}"
         )
 
     def alternar_riel(self) -> None:
@@ -287,8 +288,9 @@ class Espejo(QWidget):
         for nombre, boton in self.botones.items():
             boton.setText("" if self._colapsado else f"   {nombre}")
             clave = self._iconos[nombre]
-            boton.setIcon(glifo(clave, "#1f1f1f", 22)
-                            or icono(clave, "#1f1f1f", 20))
+            boton.setIcon(glifo(clave, "#333333", 16)
+                            or icono(clave, "#333333", 16))
+            boton.setIconSize(QSize(16, 16))
             boton.setToolTip(nombre)
 
     def mostrar(self, nombre: str) -> None:
