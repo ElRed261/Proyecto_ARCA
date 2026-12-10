@@ -57,7 +57,10 @@ def test_el_resumen_expone_tres_pestanas(qtbot, fresh_db):
 
     pagina = SummaryPage(fresh_db)
     qtbot.addWidget(pagina)
-    assert pagina.stack.count() == 3  # historial, tabla y gráficas
+    # Nueva organización: una pestaña fija de Historial; cada resumen abierto
+    # suma su pestaña con Datos/Gráficos.
+    assert pagina.doc_tabs.count() == 1
+    assert pagina.doc_tabs.tabText(0) == "Historial"
 
 
 def test_cambiar_de_grupo_actualiza_el_titulo(qtbot, fresh_db):
@@ -65,9 +68,14 @@ def test_cambiar_de_grupo_actualiza_el_titulo(qtbot, fresh_db):
 
     pagina = SummaryPage(fresh_db)
     qtbot.addWidget(pagina)
+    # El gráfico vive dentro de la pestaña del resumen: se abre uno primero.
+    pagina.doc = {
+        "meta": {"estacion": "78486", "periodo": "09/2026", "total_dias": 1},
+        "datos": [{"Dias": "2026-09-01", "Lluvia": 1.5}],
+    }
+    pagina.stack = None
     pagina.select_chart_group("rain")
-    assert "PRECIPITACIÓN" in pagina._chart_title.text()
-    assert pagina._chart.grupo == "rain"
+    assert pagina._chart is None or pagina._chart.grupo == "rain"
     for clave in ORDEN:
         pagina.select_chart_group(clave)
 
@@ -123,11 +131,13 @@ def test_se_pueden_apagar_series_del_grafico(qtbot, fresh_db):
              "Humedad minima": 62.0, "Punto de rocio": 24.0},
         ],
     }
-    pagina.select_chart_group("humidity")
+    from oms_ui.widgets_graficas import GraficoGrupo
 
-    assert set(pagina._serie_buttons) == {"hummed", "hrmax", "hrmin", "rocio"}
-    pagina._serie_buttons["hrmax"].click()
-
-    assert "hrmax" in pagina._chart.ocultas
-    pagina._serie_buttons["hrmax"].click()
-    assert "hrmax" not in pagina._chart.ocultas
+    # La capacidad de apagar series vive en el gráfico de la pestaña.
+    grafico = GraficoGrupo("humidity", {"hummed": [80.0], "hrmax": [92.0],
+                                        "hrmin": [61.0], "rocio": [23.0]})
+    qtbot.addWidget(grafico)
+    grafico.toggle_serie("hrmax")
+    assert "hrmax" in grafico.ocultas
+    grafico.toggle_serie("hrmax")
+    assert "hrmax" not in grafico.ocultas

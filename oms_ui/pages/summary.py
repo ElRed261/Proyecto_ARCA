@@ -300,6 +300,7 @@ class SummaryPage(QWidget):
         self.conn = conn
         self.doc: dict[str, Any] | None = None
         self.stack = None  # stack del documento activo (pestaña abierta)
+        self._chart = None  # gráfico del documento activo
         self._corrections: dict[int, int] = {}
         self.history_entries: list[dict[str, Any]] = []
         self.history_cards: list[QWidget] = []
@@ -813,6 +814,8 @@ class SummaryPage(QWidget):
             return
         self._chart_group = grupo
         config = GRUPOS[grupo]
+        if getattr(self, "_chart", None) is None:
+            return
         self._chart.grupo = grupo
         self._chart.datos = self.chart_series()
         hay_series = bool(self._chart.datos)
@@ -1283,6 +1286,12 @@ class SummaryPage(QWidget):
         for clave in ORDEN:
             combo.addItem(GRUPOS[clave]["titulo"], clave)
         gl.addWidget(combo)
+
+        # Casillas de series: apagar/encender lo que se dibuja.
+        fila_series = QHBoxLayout()
+        fila_series.setSpacing(12)
+        gl.addLayout(fila_series)
+        casillas: dict[str, QCheckBox] = {}
         grafico = GraficoGrupo("temp", {})
         gl.addWidget(grafico, 1)
         stack.addWidget(graficos)
@@ -1301,13 +1310,45 @@ class SummaryPage(QWidget):
                 serie: datos_por_clave.get(serie, [])
                 for serie in GRUPOS[clave]["series"]
             }
-            gl.removeWidget(grafico)
-            grafico.deleteLater()
+            # Rehacer casillas del grupo
+            while fila_series.count():
+                item = fila_series.takeAt(0)
+                w = item.widget()
+                if w is not None:
+                    w.setParent(None)
+                    w.deleteLater()
+            casillas.clear()
+            for clave_serie in GRUPOS[clave]["series"]:
+                check = QCheckBox(clave_serie)
+                check.setChecked(True)
+                check.stateChanged.connect(
+                    lambda _st, c=clave_serie: _alternar(c)
+                )
+                fila_series.addWidget(check)
+                casillas[clave_serie] = check
+            fila_series.addStretch(1)
+
+            ocultas = set(getattr(grafico_ref[0], "ocultas", set()))
+            gl.removeWidget(grafico_ref[0])
+            grafico_ref[0].deleteLater()
             nuevo = GraficoGrupo(clave, datos)
+            nuevo.ocultas = ocultas & set(datos)
             gl.addWidget(nuevo, 1)
             grafico_ref[0] = nuevo
+            self._chart = nuevo
+            for clave_serie, check in casillas.items():
+                check.setChecked(clave_serie not in nuevo.ocultas)
+
+        def _alternar(clave_serie: str) -> None:
+            grafico_actual = grafico_ref[0]
+            if clave_serie in grafico_actual.ocultas:
+                grafico_actual.ocultas.discard(clave_serie)
+            else:
+                grafico_actual.ocultas.add(clave_serie)
+            grafico_actual.update()
 
         grafico_ref = [grafico]
+        self._chart = grafico
         combo.currentIndexChanged.connect(
             lambda _i: pintar_grupo(combo.currentData())
         )
