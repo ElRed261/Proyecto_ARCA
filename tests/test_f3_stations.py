@@ -134,3 +134,54 @@ def test_assigned_station_kv_roundtrip(tmp_path):
     assert app_config.get(conn, "assigned_station") == "78451"
     app_config.set(conn, "assigned_station", "78485")
     assert app_config.get(conn, "assigned_station") == "78485"
+
+
+# ------------------------------------------------ borrado con confirmación
+
+
+def test_el_boton_eliminar_pide_confirmacion_con_espera(qtbot, tmp_path):
+    """El borrado no puede ser un clic: 5 s de espera con cuenta visible."""
+    from oms_ui.pages.stations_admin import (
+        ConfirmarEliminacionDialog,
+        StationsAdminPage,
+    )
+
+    conn = make_db(tmp_path)
+    pagina = StationsAdminPage(conn)
+    qtbot.addWidget(pagina)
+    assert pagina.delete_button.text().startswith("Eliminar")
+
+    dialogo = ConfirmarEliminacionDialog("VACIA", "Estación sin nombre", pagina)
+    qtbot.addWidget(dialogo)
+    assert dialogo.segundos_restantes == 5
+    assert dialogo.delete_button.isEnabled() is False
+    assert "5" in dialogo.delete_button.text()
+    # el código y el nombre van resaltados en rojo
+    from oms_ui import theme
+
+    rojo = theme.palette_actual()["error_texto"]
+    from PySide6.QtWidgets import QLabel
+
+    mensaje = next(
+        w.text() for w in dialogo.findChildren(QLabel)
+        if "seguro" in w.text()
+    )
+    assert "VACIA" in mensaje and "Estación sin nombre" in mensaje
+    assert mensaje.count(rojo) == 2
+
+
+def test_la_espera_habilita_el_boton_y_borra_la_estacion_vacia(qtbot, tmp_path):
+    from oms_ui.pages.stations_admin import ConfirmarEliminacionDialog
+
+    conn = make_db(tmp_path)
+    stations.create_station(
+        conn, id="VACIA", name="", provincia="", latitud=0.0, longitud=0.0,
+        elevacion=0.0, ch=0.0,
+    )
+    dialogo = ConfirmarEliminacionDialog("VACIA", "—", espera=0)
+    qtbot.addWidget(dialogo)
+    assert dialogo.delete_button.isEnabled() is True
+    assert dialogo.delete_button.text() == "Eliminar"
+
+    stations.delete_station(conn, "VACIA")
+    assert stations_repo.get_station(conn, "VACIA") is None

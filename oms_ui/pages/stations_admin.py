@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import sqlite3
 
+from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import (
     QCheckBox,
+    QDialog,
     QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
+    QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
@@ -25,6 +28,123 @@ from PySide6.QtWidgets import (
 
 from oms_core.db.repositories import stations as stations_repo
 from oms_core.services import stations
+from oms_ui import theme as theme_mod
+
+
+def _qss(plantilla: str) -> str:
+    """Resuelve una plantilla QSS con la paleta del tema aplicado."""
+    from string import Template
+
+    return Template(plantilla).substitute(theme_mod.palette_actual())
+
+
+class ConfirmarEliminacionDialog(QDialog):
+    """Confirmación de borrado de una estación, con espera obligatoria.
+
+    El botón Eliminar arranca deshabilitado y una cuenta de ``ESPERA_SEGUNDOS``
+    lo habilita: el borrado de una estación es irreversible y el dueño pidió
+    que no se pueda hacer de un clic. El código y el nombre van en rojo para
+    que se lea qué se está borrando.
+    """
+
+    ESPERA_SEGUNDOS = 5
+
+    def __init__(
+        self,
+        station_id: str,
+        station_name: str,
+        parent: QWidget | None = None,
+        espera: int | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Eliminar estación")
+        self.setModal(True)
+        self.setMinimumWidth(480)
+        self._restante = self.ESPERA_SEGUNDOS if espera is None else espera
+        paleta = theme_mod.palette_actual()
+
+        col = QVBoxLayout(self)
+        col.setContentsMargins(24, 20, 24, 18)
+        col.setSpacing(14)
+
+        titulo = QLabel("Eliminar estación")
+        titulo.setStyleSheet(_qss(
+            "background: transparent; color: $texto;"
+            "font-size: 24px; font-weight: 300;"
+        ))
+        col.addWidget(titulo)
+
+        mensaje = QLabel(
+            "¿Estás seguro de que quieres eliminar la estación "
+            f"<b style='color:{paleta['error_texto']}'>{station_id}</b>"
+            " — "
+            f"<b style='color:{paleta['error_texto']}'>{station_name}</b>?"
+        )
+        mensaje.setTextFormat(Qt.TextFormat.RichText)
+        mensaje.setWordWrap(True)
+        mensaje.setStyleSheet(_qss(
+            "background: transparent; color: $texto; font-size: 15px;"
+        ))
+        col.addWidget(mensaje)
+
+        aviso = QLabel(
+            "Esta acción no se puede deshacer. Si la estación tiene "
+            "observaciones o resúmenes guardados, el sistema no permitirá "
+            "eliminarla."
+        )
+        aviso.setWordWrap(True)
+        aviso.setStyleSheet(_qss(
+            "background: transparent; color: $suave; font-size: 12px;"
+        ))
+        col.addWidget(aviso)
+        col.addSpacing(4)
+
+        fila = QHBoxLayout()
+        fila.setSpacing(8)
+        fila.addStretch(1)
+        self.cancel_button = QPushButton("Cancelar")
+        self.cancel_button.clicked.connect(self.reject)
+        fila.addWidget(self.cancel_button)
+
+        self.delete_button = QPushButton()
+        self.delete_button.setObjectName("eliminarEstacion")
+        self.delete_button.setEnabled(self._restante <= 0)
+        self.delete_button.clicked.connect(self.accept)
+        fila.addWidget(self.delete_button)
+        col.addLayout(fila)
+        self._pintar_boton()
+
+        self._timer: QTimer | None = None
+        if self._restante > 0:
+            self._timer = QTimer(self)
+            self._timer.setInterval(1000)
+            self._timer.timeout.connect(self._tick)
+            self._timer.start()
+
+    # ---------------------------------------------------------------- cuenta
+
+    def _pintar_boton(self) -> None:
+        habilitado = self._restante <= 0
+        texto = "Eliminar" if habilitado else f"Eliminar ({self._restante})"
+        self.delete_button.setText(texto)
+        self.delete_button.setEnabled(habilitado)
+        self.delete_button.setStyleSheet(_qss(
+            "QPushButton { background: $error_fuerte; color: $sobre_acento;"
+            " border: none; border-radius: 0; padding: 0 18px;"
+            " min-height: 32px; font-size: 13px; font-weight: 600; }"
+            "QPushButton:hover { background: $error; }"
+            "QPushButton:disabled { background: $borde; color: $tenue; }"
+        ))
+
+    def _tick(self) -> None:
+        self._restante = max(0, self._restante - 1)
+        self._pintar_boton()
+        if self._restante <= 0 and self._timer is not None:
+            self._timer.stop()
+
+    @property
+    def segundos_restantes(self) -> int:
+        return self._restante
 
 _COLUMNS = ("ID", "Nombre", "Provincia", "Latitud", "Longitud", "Elevación", "Ch", "Activa")
 
@@ -66,14 +186,20 @@ class StationsAdminPage(QWidget):
         self.create_button = QPushButton("Crear")
         self.update_button = QPushButton("Guardar cambios")
         self.deactivate_button = QPushButton("Desactivar")
+        self.delete_button = QPushButton("Eliminar…")
+        self.delete_button.setToolTip(
+            "Eliminar la estación seleccionada (pide confirmación)"
+        )
         self.create_button.clicked.connect(self.create_clicked)
         self.update_button.clicked.connect(self.update_clicked)
         self.deactivate_button.clicked.connect(self.deactivate_clicked)
+        self.delete_button.clicked.connect(self.delete_clicked)
 
         buttons = QHBoxLayout()
         buttons.addWidget(self.create_button)
         buttons.addWidget(self.update_button)
         buttons.addWidget(self.deactivate_button)
+        buttons.addWidget(self.delete_button)
 
         layout = QVBoxLayout(self)
         layout.addWidget(self.table)
@@ -186,6 +312,31 @@ class StationsAdminPage(QWidget):
             stations.update_station(self._conn, id=self.id_edit.text().strip(), **self._form_fields())
         except sqlite3.Error as exc:
             QMessageBox.warning(self, "Estación", f"No se pudo actualizar la estación:\n{exc}")
+            return
+        self.refresh()
+
+    def delete_clicked(self) -> None:
+        """Borra la estación elegida tras la confirmación con espera."""
+        station_id = self.selected_station_id()
+        if not station_id:
+            QMessageBox.information(
+                self, "Eliminar estación",
+                "Seleccione en la tabla la estación que quiere eliminar.",
+            )
+            return
+        estacion = stations_repo.get_station(self._conn, station_id)
+        nombre = estacion.name if estacion is not None else station_id
+        dialogo = ConfirmarEliminacionDialog(station_id, nombre, self)
+        if dialogo.exec() != QDialog.DialogCode.Accepted:
+            return
+        try:
+            stations.delete_station(self._conn, station_id)
+        except sqlite3.IntegrityError:
+            QMessageBox.warning(
+                self, "Eliminar estación",
+                "No se puede eliminar: la estación tiene observaciones, "
+                "resúmenes o correcciones asociadas. Desactívela en su lugar.",
+            )
             return
         self.refresh()
 
