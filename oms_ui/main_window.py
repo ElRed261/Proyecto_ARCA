@@ -269,6 +269,13 @@ class MainWindow(QMainWindow):
         rail.mousePressEvent = lambda _event: self.toggle_rail()
 
         self._logout_button = QPushButton("Salir")
+        self._logout_button.setProperty("rail", "nav")
+        self._logout_button.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        self._logout_button.setFixedHeight(48)
+        self._logout_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._logout_button.setToolTip("Salir")
         self._logout_button.clicked.connect(self.logout_requested.emit)
         layout.addWidget(self._logout_button)
 
@@ -320,7 +327,14 @@ class MainWindow(QMainWindow):
                 )
             )
         if hasattr(self, "_logout_button"):
-            self._logout_button.setText("⏻" if collapsed else "Salir")
+            _icono_salir = rail_icon("log-out", paleta["suave"], 16)
+            if _icono_salir.pixmap(16, 16).isNull():
+                self._logout_button.setText("⏻" if collapsed else "Salir")
+                self._logout_button.setIcon(QIcon())
+            else:
+                self._logout_button.setText("" if collapsed else "Salir")
+                self._logout_button.setIcon(_icono_salir)
+                self._logout_button.setIconSize(QSize(16, 16))
             self._logout_button.setToolTip("Salir")
         self._refresh_rail_selection()
 

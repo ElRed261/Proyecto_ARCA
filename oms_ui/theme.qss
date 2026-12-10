@@ -507,7 +507,7 @@ QPushButton[rail="nav"] {
     border-radius: 0;
     text-align: left;
     padding: 0 15px;
-    font-weight: 400;
+    font-weight: 300;
     color: $texto;
     background: transparent;
 }

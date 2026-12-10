@@ -275,11 +275,6 @@ class DashboardPage(QWidget):
         textos.addWidget(subtitulo)
         cabecera.addLayout(textos)
         cabecera.addStretch(1)
-        self.date_label = QLabel(f"{day}/{month}/{year}")
-        self.date_label.setStyleSheet(_qss(
-            "background: transparent; color: $suave; font-size: 13px;"
-        ))
-        cabecera.addWidget(self.date_label)
         layout.addLayout(cabecera)
 
         self.lock_label = QLabel("")
@@ -369,10 +364,10 @@ class DashboardPage(QWidget):
             resumenes = 0
         kpis = QHBoxLayout()
         kpis.setSpacing(16)
-        for valor, rotulo, detalle in (
+        for valor, rotulo, detalle, rol_detalle in (
             (str(len(codes)), "Estaciones activas",
-             f"{total_hoy}/{total_posible} horas registradas hoy"),
-            (str(resumenes or 0), "Resúmenes generados", "este mes"),
+             f"{total_hoy}/{total_posible} horas registradas hoy", "$ok"),
+            (str(resumenes or 0), "Resúmenes generados", "este mes", "$suave"),
         ):
             caja = _tile(cuerpo)
             c = QVBoxLayout(caja)
@@ -392,7 +387,7 @@ class DashboardPage(QWidget):
             c.addWidget(val)
             det = QLabel(detalle)
             det.setStyleSheet(_qss(
-                "background: transparent; border: none; color: $suave;"
+                f"background: transparent; border: none; color: {rol_detalle};"
                 "font-size: 12px;"
             ))
             c.addWidget(det)
