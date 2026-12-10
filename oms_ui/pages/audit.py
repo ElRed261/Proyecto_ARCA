@@ -452,9 +452,12 @@ class AuditPage(QWidget):
         titles.addWidget(self.subtitle_label)
         header.addLayout(titles, 1)
 
-        self.report_button = QPushButton("  Reporte General de Errores")
+        from oms_ui.widgets import boton_cabecera
+
+        self.report_button = boton_cabecera(
+            "Reporte General de Errores", primario=True, rol="rust"
+        )
         self.report_button.setObjectName("reportButton")
-        self.report_button.setProperty("accent", "orange")
         self.report_button.clicked.connect(self._open_report)
         header.addWidget(self.report_button, 0, Qt.AlignmentFlag.AlignVCenter)
         outer.addLayout(header)

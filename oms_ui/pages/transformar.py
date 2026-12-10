@@ -209,7 +209,11 @@ class TransformarPage(QWidget):
         acciones.setSpacing(14)
         self.overwrite = QCheckBox("Sobrescribir los días que ya existen")
         self.overwrite.setStyleSheet(_qss("color: $texto; font-weight: 600;"))
-        self.run_button = QPushButton("Analizar")
+        from oms_ui.widgets import boton_cabecera
+
+        self.run_button = boton_cabecera(
+            "Analizar", primario=True, rol="verde"
+        )
         self.run_button.setObjectName("tPrimary")
         self.run_button.clicked.connect(self._on_transform)
         cabecera.addWidget(self.run_button, 0, Qt.AlignmentFlag.AlignTop)

@@ -572,16 +572,22 @@ class AuditObservationPage(QWidget):
         right.setSpacing(6)
         acciones = QHBoxLayout()
         acciones.setSpacing(6)
-        self.pending_button = QPushButton("Siguiente pendiente · 0")
+        from oms_ui.widgets import boton_cabecera
+
+        self.pending_button = boton_cabecera(
+            "Siguiente pendiente · 0", primario=True, rol="rust"
+        )
         self.pending_button.setObjectName("pendingButton")
         self.pending_button.clicked.connect(self._siguiente_pendiente)
         acciones.addWidget(self.pending_button)
-        self.export_button = QPushButton("  Guardar correcciones")
+        self.export_button = boton_cabecera(
+            "Guardar correcciones", primario=True, rol="rust"
+        )
         self.export_button.setObjectName("saveButton")
         self.export_button.setIcon(lucide_icon("save", _qss("$texto"), 15))
         self.export_button.clicked.connect(self.export_corrected)
         acciones.addWidget(self.export_button)
-        self.close_button = QPushButton("Terminar auditoría")
+        self.close_button = boton_cabecera("Terminar auditoría")
         self.close_button.setObjectName("ghost")
         self.close_button.clicked.connect(self.toggle_audit_day)
         acciones.addWidget(self.close_button)

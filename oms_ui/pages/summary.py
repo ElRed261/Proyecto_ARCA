@@ -328,8 +328,11 @@ class SummaryPage(QWidget):
         self.generate_button.setStyleSheet(_qss(_filled_qss()))
         self.generate_button.setFixedHeight(42)
 
-        self.manual_button = QPushButton("Generar Manual")
-        self.manual_button.setStyleSheet(_qss(_filled_qss()))
+        from oms_ui.widgets import boton_cabecera
+
+        self.manual_button = boton_cabecera(
+            "Generar Manual", primario=True, rol="violeta"
+        )
 
         self.history_tab_button = QPushButton("Historial")
         self.table_tab_button = QPushButton("Tabla")

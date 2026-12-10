@@ -4,7 +4,7 @@ description: "Trigger: cambiar un color, espaciado, tipografía o borde en OMS, 
 license: MIT
 metadata:
   author: elred261
-  version: "2.3"
+  version: "2.4"
 ---
 
 # OMS · Línea gráfica
@@ -209,6 +209,31 @@ falta: medidores de completitud del día, carga de planillas, avance de auditor�
 | Relleno | acento del módulo |
 | Texto | apagado (`textVisible(False)`); el valor va en un `Caption` al lado |
 | Ancho | el del contenedor; nunca más de 296 px en una tarjeta |
+
+## Botones de cabecera (estándar único)
+
+Toda acción que vive arriba a la derecha de un módulo usa **el mismo botón**:
+`oms_ui.widgets.boton_cabecera(texto, primario, rol)`. No se estila a mano en
+cada página; si un botón se ve distinto, es un defecto.
+
+| Pieza | Regla |
+|---|---|
+| Alto | **32 px fijos** (medida del kit), nunca `min-height` suelto |
+| Relleno | `padding: 0 18px` |
+| Tipografía | **Base 15 px, peso normal 400** (no Semibold: el botón no es un título) |
+| Esquina | radio 0 |
+| Primario | relleno del **acento del módulo** con texto blanco, + hover y presionado propios |
+| Secundario | botón estándar del kit: fondo `#cccccc`, borde 2 px `#7a7a7a`, hover más claro |
+| Icono | no se dibuja icono en las acciones de cabecera (el sandbox no lo pone) |
+| Alineación | `AlignVCenter` con el bloque título+subtítulo, dentro del margen `(32, 24, 32, 12)` |
+
+Acentos válidos del primario (`_ACENTOS_BOTON`): `acento` (Sinóptico), `teal`
+(Configuración y Seguridad), `rust` (Auditoría y su hoja), `verde` (Transformar),
+`violeta` (Resumen).
+
+Errores que ya se cometieron: `padding: 10px 18px` con peso 600 y 13 px
+(Resumen), `9px 16px` con peso 600 (Auditoría), altura 42 (Generar Manual) —
+todos se veían como botones distintos aunque estuvieran en la misma fila.
 
 ## Listas (ListView)
 

@@ -13,7 +13,9 @@ from __future__ import annotations
 
 from PySide6.QtGui import QColor, QPainter, QPalette
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QFrame, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QComboBox, QFrame, QLabel, QPushButton, QVBoxLayout, QWidget,
+)
 
 #: object name the popup container gets so its rule only targets the popup.
 POPUP_OBJECT_NAME = "omsComboPopup"
@@ -109,5 +111,56 @@ def encabezado_con_franja(texto: str, rol_color: str,
     return holder
 
 
-__all__ = ["POPUP_CONTAINER_QSS", "POPUP_OBJECT_NAME", "Franja",
-           "StyledComboBox", "encabezado_con_franja"]
+#: Alto del botón de cabecera (medida del kit: 32 px).
+ALTO_BOTON_CABECERA = 32
+
+#: Acento -> (base, hover, presionado) para los estados del primario.
+_ACENTOS_BOTON = {
+    "acento": ("acento", "acento_hover", "azul_oscuro_presionado"),
+    "azul_oscuro": ("azul_oscuro", "azul_oscuro_hover", "azul_oscuro_presionado"),
+    "teal": ("teal", "teal_hover", "teal_presionado"),
+    "rust": ("rust", "naranja_alt", "naranja_fuerte"),
+    "verde": ("verde", "verde_hover", "verde_presionado"),
+    "violeta": ("violeta", "violeta", "violeta_presionado"),
+}
+
+
+def boton_cabecera(texto: str, primario: bool = False,
+                   rol: str = "acento") -> QPushButton:
+    """Acción de cabecera con el estándar del kit, igual en todos los módulos.
+
+    32 px de alto, esquina recta, relleno ``0 18px``, tipografía Base 15 px
+    peso normal y estados propios. El primario lleva el acento de su módulo;
+    el secundario es el botón estándar (gris con borde de 2 px).
+    """
+    from oms_ui import theme as _theme
+
+    base, hover, presionado = _ACENTOS_BOTON.get(rol, _ACENTOS_BOTON["acento"])
+    boton = QPushButton(texto)
+    boton.setCursor(Qt.CursorShape.PointingHandCursor)
+    boton.setFixedHeight(ALTO_BOTON_CABECERA)
+    if primario:
+        boton.setProperty("primary", "true")
+        boton.setStyleSheet(_qss(
+            f"QPushButton {{ background: ${base}; color: $sobre_acento;"
+            " border: none; border-radius: 0; padding: 0 18px;"
+            " font-size: 15px; font-weight: 400; }"
+            f"QPushButton:hover {{ background: ${hover}; }}"
+            f"QPushButton:pressed {{ background: ${presionado}; }}"
+            "QPushButton:disabled { background: $borde; color: $tenue; }"
+        ))
+    else:
+        boton.setStyleSheet(_qss(
+            "QPushButton { background: $borde; color: $texto;"
+            " border: 2px solid $borde_boton; border-radius: 0;"
+            " padding: 0 18px; font-size: 15px; font-weight: 400; }"
+            "QPushButton:hover { background: $boton_hover; }"
+            "QPushButton:pressed { background: $borde; border-color: $texto; }"
+        ))
+    _ = _theme.palette_actual()  # valida que la paleta esté aplicada
+    return boton
+
+
+__all__ = ["ALTO_BOTON_CABECERA", "POPUP_CONTAINER_QSS", "POPUP_OBJECT_NAME",
+           "Franja", "StyledComboBox", "boton_cabecera",
+           "encabezado_con_franja"]

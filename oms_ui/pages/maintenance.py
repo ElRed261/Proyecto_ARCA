@@ -241,8 +241,11 @@ class MaintenancePage(QWidget):
         cabecera.addLayout(textos)
         cabecera.addStretch(1)
         if self.can_edit:
-            self.save_button = QPushButton("Guardar")
-            self.save_button.setProperty("primary", "true")
+            from oms_ui.widgets import boton_cabecera
+
+            self.save_button = boton_cabecera(
+                "Guardar", primario=True, rol="azul_oscuro"
+            )
             self.save_button.clicked.connect(self.save_profile)
             cabecera.addWidget(self.save_button, 0, Qt.AlignmentFlag.AlignTop)
         else:
