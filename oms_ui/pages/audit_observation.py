@@ -853,8 +853,12 @@ class AuditObservationPage(QWidget):
                     ))
                     bh.addWidget(lbl, 1)
                 column.addWidget(banda)
+                # Columnas = campos de la banda: un grupo de 6 no deja un
+                # hueco muerto a la derecha (proporción de Windows).
                 column.addWidget(
-                    self._rows_grid((tanda,), columns=7, rotulos=False)
+                    self._rows_grid(
+                        (tanda,), columns=len(tanda), rotulos=False
+                    )
                 )
         return card
 

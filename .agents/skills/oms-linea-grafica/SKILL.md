@@ -250,6 +250,8 @@ Resumen tenía una caja vacía de 1320×570.
 - `QStackedWidget` toma el **alto mínimo de la página más alta** (una tabla):
   si la tarjeta debe pegarse a su contenido, hay que fijar el alto del stack o
   alinear su contenido arriba.
+- Una grilla de **7 columnas fijas** con un grupo de 6 campos deja un hueco
+  muerto a la derecha: las columnas de la banda son **tantas como sus campos**.
 
 ## Botones de cabecera (estándar único)
 
