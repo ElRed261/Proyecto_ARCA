@@ -521,8 +521,14 @@ class AuditPage(QWidget):
 
         fila = QHBoxLayout()
         fila.setSpacing(20)
-        fila.addWidget(self._calendario(resumen), 1)
-        fila.addWidget(self._station_list(stations), 0)
+        # AlignTop: cada tarjeta conserva su alto de contenido; así la leyenda
+        # del calendario no se sale de su caja.
+        fila.addWidget(
+            self._calendario(resumen), 1, Qt.AlignmentFlag.AlignTop
+        )
+        fila.addWidget(
+            self._station_list(stations), 0, Qt.AlignmentFlag.AlignTop
+        )
         columna = QVBoxLayout()
         columna.setSpacing(20)
         columna.addLayout(fila)
@@ -572,6 +578,13 @@ class AuditPage(QWidget):
             "border-bottom: 2px solid $rust; padding-bottom: 5px;"
         ))
         col.addWidget(cabecera)
+        # Contenedor con scroll propio: la tarjeta no crece con la cantidad
+        # de estaciones, así el calendario y los hallazgos caben en pantalla.
+        host = QWidget()
+        host.setStyleSheet("background: transparent; border: none;")
+        host_l = QVBoxLayout(host)
+        host_l.setContentsMargins(0, 0, 0, 0)
+        host_l.setSpacing(2)
         for station in stations:
             codigo = str(station.get("code") or "")
             nombre = station.get("name") or codigo
@@ -592,9 +605,20 @@ class AuditPage(QWidget):
             fila.clicked.connect(
                 lambda _checked=False, c=codigo: self._on_station_clicked(c)
             )
-            col.addWidget(fila)
+            host_l.addWidget(fila)
             self.station_cards.append(fila)
-        col.addStretch(1)
+        host_l.addStretch(1)
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setFrameShape(QFrame.Shape.NoFrame)
+        area.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        area.setWidget(host)
+        # Alto del área de estaciones = alto del calendario (misma línea base).
+        area.setFixedHeight(256)
+        col.addWidget(area)
         return lista
 
     def _hallazgos(self, resumen: dict) -> QWidget:
