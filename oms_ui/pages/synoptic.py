@@ -1800,8 +1800,16 @@ class SynopticPage(QWidget):
 
     def _load_hour_into_fields(self) -> None:
         for key, widget in self.field_widgets.items():
+            valor = self.hour_value(self.active_hour, key)
+            # B: YYGGiw se muestra ya compuesto (día + hora + iw) cuando la hora
+            # no lo trae; el observador puede corregirlo a mano y su valor manda.
+            if key == "meteo_2_1" and not str(valor or "").strip():
+                valor = synoptic_service.yyggiw_derivado(
+                    self.fecha_iso, self.active_hour,
+                    synoptic_service.iw_de_estacion(self._conn, self.station_id or ""),
+                )
             widget.blockSignals(True)
-            widget.setText(self.hour_value(self.active_hour, key))
+            widget.setText(valor)
             widget.blockSignals(False)
         # the observer is per hour, so it repaints with the rest of the hour
         self._paint_observer()

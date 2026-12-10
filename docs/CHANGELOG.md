@@ -5,6 +5,15 @@ Formato libre por fases; el detalle completo con commits está en
 
 ## [0.x-migración] — en desarrollo (no release)
 
+### Grupo `YYGGiw` completado solo
+- El grupo se guardaba **vacío en el 93,8 %** de las horas del corpus y cada
+  hora vacía generaba una marca automática en Auditoría (`meteo_2_1` era el
+  campo más marcado: 12 de 71 marcas).
+- Ahora se compone al guardar y se muestra en la grilla: **YY** (día) + **GG**
+  (hora del turno) + **iw** (dígito configurable por estación, `synop/iw/<id>`
+  en `app_config`, por defecto `1`). Nunca pisa un valor escrito.
+- `synoptic.yyggiw_derivado`, `iw_de_estacion`, `definir_iw_de_estacion`.
+
 ### Auditoría: días que sólo estaban en disco
 - `load_observation_with_audit` leía **sólo** `summary_logs`, mientras el
   calendario contaba disco **y** base: 3.846 días se listaban y abrían vacíos

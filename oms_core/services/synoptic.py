@@ -420,6 +420,68 @@ def _to_float(value: object) -> float | None:
     return None if math.isnan(number) else number
 
 
+#: Tipo de instrumento de viento (`iw`) por defecto cuando la estación no
+#: tiene uno configurado. Es el último dígito del grupo `YYGGiw`.
+IW_POR_DEFECTO = "1"
+
+#: Prefijo de la clave de `app_config` donde vive el `iw` de cada estación.
+_IW_CLAVE = "synop/iw/"
+
+
+def iw_de_estacion(conn: sqlite3.Connection, station: str) -> str:
+    """Dígito `iw` configurado para la estación (uno solo, 0-9)."""
+    from oms_core.db.repositories import app_config
+
+    try:
+        valor = app_config.get(conn, f"{_IW_CLAVE}{station}")
+    except Exception:  # noqa: BLE001 - sin configuración se usa el default
+        return IW_POR_DEFECTO
+    texto = str(valor or "").strip()
+    return texto if len(texto) == 1 and texto.isdigit() else IW_POR_DEFECTO
+
+
+def definir_iw_de_estacion(
+    conn: sqlite3.Connection, station: str, iw: str
+) -> None:
+    """Configura el `iw` de una estación (0-9). Valida antes de escribir."""
+    from oms_core.db.repositories import app_config
+
+    texto = str(iw or "").strip()
+    if len(texto) != 1 or not texto.isdigit():
+        raise ValueError(f"el iw debe ser un dígito 0-9, no {iw!r}")
+    app_config.set(conn, f"{_IW_CLAVE}{validate_station(station)}", texto)
+
+
+def yyggiw_derivado(fecha: str, hora: str, iw: str) -> str:
+    """`YYGGiw` a partir de la fecha, la hora sinóptica y el `iw`.
+
+    No se inventa nada que el formulario no sepa: el día y la hora salen de la
+    observación y el `iw` es el instrumento configurado para la estación.
+    """
+    _, _, dia = validate_fecha(fecha)
+    if hora not in HOURS:
+        return ""
+    gg = hora[:2]
+    if not (gg.isdigit() and len(str(iw)) == 1 and str(iw).isdigit()):
+        return ""
+    return f"{dia:02d}{gg}{iw}"
+
+
+def rellenar_yyggiw(
+    conn: sqlite3.Connection, station: str, fecha: str, hora: str, data: dict
+) -> dict:
+    """Completa `meteo_2_1` (YYGGiw) cuando viene vacío. Nunca pisa un valor."""
+    actual = str(data.get("meteo_2_1") or "").strip()
+    if actual:
+        return data
+    valor = yyggiw_derivado(fecha, hora, iw_de_estacion(conn, station))
+    if not valor:
+        return data
+    relleno = dict(data)
+    relleno["meteo_2_1"] = valor
+    return relleno
+
+
 def save_hour(
     conn: sqlite3.Connection,
     station: str,
@@ -445,6 +507,9 @@ def save_hour(
         raise SaveError(f"'{hora}' no es una hora sinóptica", hour=hora)
     if not isinstance(data, dict):
         raise SaveError("los datos de la hora deben ser un objeto", hour=hora)
+    # B: el grupo YYGGiw es derivable (día + hora + iw de la estación). Se
+    # completa sólo cuando viene vacío; un valor escrito manda.
+    data = rellenar_yyggiw(conn, station, fecha, hora, data)
     _validate_groups(data, hora)
 
     # resolve station fallback ch (oracle correctness for presión NMM)
