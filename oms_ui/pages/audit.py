@@ -322,8 +322,8 @@ class _DayCell(QFrame):
         self.setStyleSheet("background: transparent; border: none;")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         col = QVBoxLayout(self)
-        col.setContentsMargins(1, 6, 1, 6)
-        col.setSpacing(2)
+        col.setContentsMargins(1, 2, 1, 2)
+        col.setSpacing(0)
         numero = QLabel(str(dia))
         numero.setFixedSize(34, 34)
         numero.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -692,6 +692,7 @@ class AuditPage(QWidget):
         """Título del calendario: el período abre el selector; ‹ › cambian el mes."""
         fila = QHBoxLayout()
         fila.setSpacing(8)
+        fila.setContentsMargins(0, 0, 0, 0)
         self.month_button = QPushButton(self._mes_texto())
         self.month_button.setObjectName("monthPicker")
         self.month_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -708,7 +709,7 @@ class AuditPage(QWidget):
         for simbolo, delta, attr in (("‹", -1, "month_prev_button"),
                                      ("›", 1, "month_next_button")):
             boton = QPushButton(simbolo)
-            boton.setFixedSize(32, 32)
+            boton.setFixedSize(28, 28)
             boton.setCursor(Qt.CursorShape.PointingHandCursor)
             boton.setStyleSheet(_qss(
                 "QPushButton { background: transparent; border: none;"
@@ -797,8 +798,8 @@ class AuditPage(QWidget):
             "background: $panel; border: none; border-radius: 0;"
         ))
         col = QVBoxLayout(caja)
-        col.setContentsMargins(20, 16, 20, 16)
-        col.setSpacing(12)
+        col.setContentsMargins(20, 12, 20, 12)
+        col.setSpacing(4)
         col.addLayout(self._fila_mes())
 
         letras = QGridLayout()
@@ -806,6 +807,7 @@ class AuditPage(QWidget):
         letras.setSpacing(0)
         for j, nombre in enumerate(("L", "M", "X", "J", "V", "S", "D")):
             cabecera = QLabel(nombre)
+            cabecera.setFixedHeight(18)
             cabecera.setAlignment(Qt.AlignmentFlag.AlignCenter)
             cabecera.setStyleSheet(_qss(
                 "background: transparent; color: $suave;"
@@ -843,6 +845,9 @@ class AuditPage(QWidget):
             grid.addWidget(celda, posicion // 7, posicion % 7)
             self.day_rows.append(celda)
         col.addLayout(grid)
+        # Sin este stretch el alto sobrante se reparte entre las filas y el
+        # calendario parece estirado (huecos gigantes entre numeros).
+        col.addStretch(1)
 
         leyenda = QHBoxLayout()
         leyenda.setSpacing(6)
