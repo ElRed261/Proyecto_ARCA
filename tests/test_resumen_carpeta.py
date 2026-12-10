@@ -127,16 +127,21 @@ def test_graficos_visibles_al_abrir_un_resumen_del_historial(tmp_path, conn, qtb
 
     vista = pagina.SummaryPage(conn)
     qtbot.addWidget(vista)
-    # Sin documento: la pestaña existe pero no se puede usar.
-    assert not vista.charts_tab_button.isEnabled()
+    # Sin documento abierto no hay ventana de resumen.
+    assert vista.doc is None
+    assert not vista._doc_windows
 
     vista.open_history_entry(0)
 
     assert vista.doc is not None
-    assert vista.charts_tab_button.isVisibleTo(vista), (
-        "las gráficas tienen que poder abrirse"
-    )
-    assert vista.charts_tab_button.isEnabled()
+    # Las gráficas viven en la ventana del resumen, con vistas Datos/Gráficos.
+    assert vista._doc_windows, "el resumen se abre en su ventana"
+    from PySide6.QtWidgets import QPushButton
+
+    textos = {
+        b.text() for b in vista._doc_windows[0].findChildren(QPushButton)
+    }
+    assert {"Datos", "Gráficos"} <= textos
     assert vista.chart_series(), "y además tienen que tener datos"
 
 
