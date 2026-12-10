@@ -301,6 +301,8 @@ class SummaryPage(QWidget):
         self.doc: dict[str, Any] | None = None
         self.stack = None  # stack del documento activo (pestaña abierta)
         self._chart = None  # gráfico del documento activo
+        self._historial_completo: list[dict[str, Any]] = []
+        self._doc_windows: list[QWidget] = []
         self._corrections: dict[int, int] = {}
         self.history_entries: list[dict[str, Any]] = []
         self.history_cards: list[QWidget] = []
@@ -431,9 +433,11 @@ class SummaryPage(QWidget):
         self.month_combo.currentTextChanged.connect(self._on_filtro_cambiado)
         self.year_combo.currentTextChanged.connect(self._on_filtro_cambiado)
 
-        self.history_tab_button.clicked.connect(lambda: self._switch_tab(_TAB_HISTORY))
-        self.table_tab_button.clicked.connect(lambda: self._switch_tab(_TAB_TABLE))
-        self.charts_tab_button.clicked.connect(lambda: self._switch_tab(_TAB_CHARTS))
+        # Los pivotes de la cabecera quedaron fuera: las vistas se cambian en
+        # la ventana de cada resumen, así que no se conectan.
+        for boton in (self.history_tab_button, self.table_tab_button,
+                      self.charts_tab_button):
+            boton.hide()
 
     def _build_header(self) -> QHBoxLayout:
         row = QHBoxLayout()
@@ -559,12 +563,16 @@ class SummaryPage(QWidget):
                 widget.setParent(None)
                 widget.deleteLater()
         self._station_rows = {}
-        codigos = sorted({e["station"] for e in self.history_entries})
-        if not codigos and self.selected_station_summary:
-            codigos = [self.selected_station_summary]
-        if self.selected_station_summary not in codigos and codigos:
-            self.selected_station_summary = codigos[0]
-        for codigo in codigos:
+        # Los nombres se resuelven ANTES de pintar: sin esto la lista caía al
+        # código de la estación.
+        self._nombres_estacion()
+        # Clave = el id con el que el historial guarda la estación.
+        nombres = list(dict.fromkeys(
+            e["station"] for e in self._historial_completo
+        ))
+        if not nombres and self.selected_station_summary:
+            nombres = [self.selected_station_summary]
+        for codigo in nombres:
             activa = codigo == self.selected_station_summary
             fila = QFrame()
             fila.setObjectName("filaEstacionResumen")
@@ -589,8 +597,15 @@ class SummaryPage(QWidget):
             h.addWidget(punto, 0, Qt.AlignmentFlag.AlignVCenter)
             textos = QVBoxLayout()
             textos.setSpacing(1)
-            textos.addWidget(_label(self._station_name(codigo), size=15, weight=600))
-            textos.addWidget(_label(codigo, size=12, weight=400, color=_SLATE))
+            textos.addWidget(_label(
+                self._station_name(codigo), size=15, weight=600
+            ))
+            cuantos = sum(1 for e in self._historial_completo
+                          if e["station"] == codigo)
+            textos.addWidget(_label(
+                f"{cuantos} resumen" + ("" if cuantos == 1 else "es"),
+                size=12, weight=400, color=_SLATE,
+            ))
             h.addLayout(textos, 1)
             fila.mousePressEvent = (
                 lambda _e, c=codigo: self._elegir_estacion_resumen(c)
@@ -674,6 +689,14 @@ class SummaryPage(QWidget):
         layout.setSpacing(0)
 
         layout.addSpacing(2)
+        self.history_title = _label("RESÚMENES RECIENTES", size=11, weight=600)
+        self.history_title.setStyleSheet(_qss(
+            "background: transparent; color: $texto; font-size: 11px;"
+            " font-weight: 600;"
+            "border-bottom: 2px solid $violeta; padding-bottom: 5px;"
+        ))
+        layout.addWidget(self.history_title)
+        layout.addSpacing(8)
 
         self.empty_state = QFrame()
         self.empty_state.setObjectName("empty")
@@ -1029,10 +1052,11 @@ class SummaryPage(QWidget):
         Antes se ocultaba Gráficos y no había forma de llegar a las gráficas de
         un resumen abierto desde el historial.
         """
+        # Las vistas se cambian dentro de la ventana de cada resumen: estos
+        # pivotes de cabecera ya no se muestran nunca.
+        for boton in (self.table_tab_button, self.charts_tab_button):
+            boton.hide()
         has_doc = self.doc is not None
-        self.table_tab_button.setVisible(has_doc)
-        self.charts_tab_button.setVisible(True)
-        self.charts_tab_button.setEnabled(has_doc)
         if (
             not has_doc and self.stack is not None
             and self.stack.currentIndex() != _TAB_HISTORY
@@ -1233,8 +1257,19 @@ class SummaryPage(QWidget):
             doc, correcciones
         )
         titulo = f"{entry['period']} · {entry['station_name']}"
-        self.doc_tabs.addTab(pagina, titulo)
-        self.doc_tabs.setCurrentWidget(pagina)
+        # Ventana flotante: cada resumen se abre aparte, con sus vistas.
+        from PySide6.QtWidgets import QDialog
+
+        ventana = QDialog(self)
+        ventana.setWindowTitle(f"Resumen {titulo}")
+        ventana.setWindowModality(Qt.WindowModality.NonModal)
+        ventana.setWindowFlag(Qt.WindowType.Window, True)
+        caja = QVBoxLayout(ventana)
+        caja.setContentsMargins(20, 16, 20, 16)
+        caja.addWidget(pagina)
+        ventana.resize(1080, 700)
+        ventana.show()
+        self._doc_windows.append(ventana)
         # Alias del documento activo (contrato que usan los tests y el export).
         self.stack = stack
         self.table = tabla
@@ -1318,8 +1353,8 @@ class SummaryPage(QWidget):
                     w.setParent(None)
                     w.deleteLater()
             casillas.clear()
-            for clave_serie in GRUPOS[clave]["series"]:
-                check = QCheckBox(clave_serie)
+            for _forma, etiqueta, clave_serie, _rol in GRUPOS[clave]["series"]:
+                check = QCheckBox(etiqueta)
                 check.setChecked(True)
                 check.stateChanged.connect(
                     lambda _st, c=clave_serie: _alternar(c)
@@ -1397,15 +1432,17 @@ class SummaryPage(QWidget):
 
     def refresh_history(self) -> None:
         self._update_subtitle()
-        todos = list(summary_service.list_history(self.conn))
+        self._historial_completo = list(summary_service.list_history(self.conn))
         filtrados = [
-            e for e in todos
-            if not self.selected_station_summary
-            or e["station"] == self.selected_station_summary
+            e for e in self._historial_completo
+            if self.selected_station_summary
+            and e["station"] == self.selected_station_summary
         ]
-        # Si el filtro deja la vista vacía pero hay historial, se muestra todo:
-        # nunca una pantalla en blanco con datos guardados.
-        self.history_entries = filtrados or todos
+        # Sin estación elegida se muestran los RECIENTES (no todo agrupado).
+        self.history_entries = (
+            filtrados[:12] if filtrados
+            else self._historial_completo[:12]
+        )
         self._pintar_estaciones()
         while self.history_layout.count():
             item = self.history_layout.takeAt(0)
@@ -1415,6 +1452,11 @@ class SummaryPage(QWidget):
                 widget.deleteLater()
         self.history_cards = []
         self._nombres_estacion()
+        if hasattr(self, "history_title"):
+            self.history_title.setText(
+                f"RESÚMENES DE {self._station_name(self.selected_station_summary)}".upper()
+                if self.selected_station_summary else "RESÚMENES RECIENTES"
+            )
         estacion_previa: str | None = None
         for index, entry in enumerate(self.history_entries):
             if entry["station"] != estacion_previa:

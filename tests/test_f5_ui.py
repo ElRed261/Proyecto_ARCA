@@ -176,10 +176,11 @@ def test_el_resumen_abre_su_pestana_con_datos_y_graficos(page, qtbot):
     assert page.doc_tabs.count() == 1  # generar no abre pestaña
 
     page.open_history_entry(0)
-    assert page.doc_tabs.count() == 2  # el resumen abierto, en su pestaña
+    # El resumen se abre en una ventana flotante con sus dos vistas.
+    assert len(page._doc_windows) == 1
     from PySide6.QtWidgets import QPushButton
     textos = {
-        b.text() for b in page.doc_tabs.currentWidget().findChildren(QPushButton)
+        b.text() for b in page._doc_windows[0].findChildren(QPushButton)
     }
     assert {"Datos", "Gráficos"} <= textos
 
