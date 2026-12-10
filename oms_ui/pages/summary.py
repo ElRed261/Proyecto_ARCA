@@ -1293,7 +1293,10 @@ class SummaryPage(QWidget):
         self.doc = doc_previo
 
         pagina = QWidget()
-        pagina.setStyleSheet("background: transparent; border: none;")
+        pagina.setObjectName("ventanaResumen")
+        pagina.setStyleSheet(_qss(
+            "QWidget#ventanaResumen { background: transparent; border: none; }"
+        ))
         col = QVBoxLayout(pagina)
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(12)
@@ -1329,8 +1332,9 @@ class SummaryPage(QWidget):
         # Excel en Datos; PDF en Gráficos (cada uno donde tiene sentido).
         fila_datos = QHBoxLayout()
         fila_datos.addStretch(1)
-        boton_excel = QPushButton("Exportar Excel")
-        boton_excel.setCursor(Qt.CursorShape.PointingHandCursor)
+        from oms_ui.widgets import boton_cabecera
+
+        boton_excel = boton_cabecera("Exportar Excel")
         boton_excel.clicked.connect(lambda: exportar(doc, "excel"))
         fila_datos.addWidget(boton_excel)
 
@@ -1354,8 +1358,7 @@ class SummaryPage(QWidget):
         fila_series.setSpacing(12)
         fila_pdf = QHBoxLayout()
         fila_pdf.addStretch(1)
-        boton_pdf = QPushButton("Exportar PDF")
-        boton_pdf.setCursor(Qt.CursorShape.PointingHandCursor)
+        boton_pdf = boton_cabecera("Exportar PDF")
         boton_pdf.clicked.connect(lambda: exportar(doc, "pdf"))
         fila_pdf.addWidget(boton_pdf)
         centro.addLayout(fila_pdf)
