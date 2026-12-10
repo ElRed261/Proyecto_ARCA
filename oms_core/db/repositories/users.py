@@ -60,7 +60,7 @@ def list_users(conn: sqlite3.Connection, *, include_inactive: bool = False) -> l
     sql = _ROW
     if not include_inactive:
         sql += " WHERE is_active = 1"
-    sql += " ORDER BY id"
+    sql += " ORDER BY rowid"  # orden de alta: lo nuevo queda al final
     return [_from_row(row) for row in conn.execute(sql)]
 
 
@@ -72,6 +72,12 @@ def count_users(conn: sqlite3.Connection) -> int:
 
 def set_user_active(conn: sqlite3.Connection, user_id: int, active: bool) -> None:
     conn.execute("UPDATE users SET is_active = ? WHERE id = ?", (1 if active else 0, user_id))
+    conn.commit()
+
+
+def delete_user(conn: sqlite3.Connection, user_id: int) -> None:
+    """Hard delete of a user (admin UI). Raises IntegrityError if referenced."""
+    conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
     conn.commit()
 
 

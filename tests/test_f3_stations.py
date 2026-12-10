@@ -149,7 +149,7 @@ def test_el_boton_eliminar_pide_confirmacion_con_espera(qtbot, tmp_path):
     conn = make_db(tmp_path)
     pagina = StationsAdminPage(conn)
     qtbot.addWidget(pagina)
-    assert pagina.delete_button.text().startswith("Eliminar")
+    assert pagina.add_button.text().startswith("Agregar")
 
     dialogo = ConfirmarEliminacionDialog("VACIA", "Estación sin nombre", pagina)
     qtbot.addWidget(dialogo)

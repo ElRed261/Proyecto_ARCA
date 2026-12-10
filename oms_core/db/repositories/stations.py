@@ -48,7 +48,7 @@ def list_stations(conn: sqlite3.Connection, *, include_inactive: bool = False) -
     sql = _ROW
     if not include_inactive:
         sql += " WHERE is_active = 1"
-    sql += " ORDER BY id"
+    sql += " ORDER BY rowid"  # orden de alta: lo nuevo queda al final
     return [_from_row(row) for row in conn.execute(sql)]
 
 
