@@ -96,8 +96,8 @@ Línea propuesta, **de sólo lectura en su primera versión**:
 - La escritura queda fuera: hoy el escritorio es la vía con validación,
   versionado y auditoría.
 
-Estudio completo (alcance, endpoints, decisiones abiertas y estimación) en
-`docs/servicios/` cuando se documente; hoy vive en la conversación de diseño.
+Estudio completo —alcance, endpoints, decisiones abiertas y fases— en
+[`docs/API_REST.md`](docs/API_REST.md).
 
 ### BUFR (FM-94) de las observaciones
 
