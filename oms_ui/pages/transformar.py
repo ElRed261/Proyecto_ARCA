@@ -166,6 +166,7 @@ class TransformarPage(QWidget):
         page.addLayout(cabecera)
 
         zona = _DropZone()
+        zona.setMaximumWidth(760)
         zona.setObjectName("tDrop")
         zona.setAcceptDrops(True)
         zona.setStyleSheet(_qss(

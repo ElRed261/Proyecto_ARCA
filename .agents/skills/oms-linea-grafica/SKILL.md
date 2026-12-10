@@ -4,7 +4,7 @@ description: "Trigger: cambiar un color, espaciado, tipografía o borde en OMS, 
 license: MIT
 metadata:
   author: elred261
-  version: "2.4"
+  version: "2.5"
 ---
 
 # OMS · Línea gráfica
@@ -209,6 +209,37 @@ falta: medidores de completitud del día, carga de planillas, avance de auditor�
 | Relleno | acento del módulo |
 | Texto | apagado (`textVisible(False)`); el valor va en un `Caption` al lado |
 | Ancho | el del contenedor; nunca más de 296 px en una tarjeta |
+
+## Proporciones (medidas de Windows, no inventadas)
+
+Windows no reparte los controles por todo el ancho: agrupa en una **grilla de
+8 epx** (4 / 8 / 12 / 16 / 24 / 32 / 48) y **limita el contenido de lectura**.
+Fuentes: *Content layout and spacing* (Microsoft Learn), *Layout* (Win32 UX
+guide: «no estirar el contenido de un panel de control más allá de ~600 rel px»)
+y la plantilla de `CalendarView` (celda de día **40×40**, margen 1, grilla 6×7).
+
+| Pieza | Medida |
+|---|---|
+| Separación entre áreas | 12-16 epx (nunca 24+ dentro de una tarjeta) |
+| Margen de página | `32, 24, 32, 16` en ventanas grandes |
+| **Ancho máximo de formularios, listas de ajuste y contenido de lectura** | **760 px**; el resto queda en blanco a la derecha |
+| Celda del calendario | **40×40** con 1 px de margen, radio 20 |
+| Tarjeta del calendario | 7 × 42 + 32 de padding = **326 px** (no se estira) |
+| Columna lateral de estaciones | 272 px fija |
+| Alto de fila de lista | 48 simple, 56 dos líneas, 64 tres líneas |
+| Alto de control | 32 (botón, combo, campo) |
+| Icono | 16 en el riel, 20 en cabeceras, 32 en listas |
+
+Reglas que se derivan:
+- **Una sola tarjeta ancha por página como máximo**; si hay dos columnas, la
+  derecha es fija y la izquierda se acota.
+- Los bloques de contenido **no** usan `stretch` a lo ancho: se alinean a la
+  izquierda con su ancho máximo y el espacio sobrante queda en blanco.
+- Nada de elementos con `setFixedWidth` arbitrario: cada ancho sale de esta
+  tabla o del ancho de su texto medido con `QFontMetrics`.
+
+Errores cometidos: el calendario ocupaba ~1050 px (celdas de 130) y los
+hallazgos se estiraban a 1340; Configuración y Transformar llenaban 1400 px.
 
 ## Botones de cabecera (estándar único)
 
