@@ -1325,7 +1325,7 @@ class SummaryPage(QWidget):
         tabla.horizontalHeader().setStretchLastSection(True)
         tabla.horizontalHeader().setFixedHeight(34)
         tabla.setHorizontalScrollMode(QTableView.ScrollMode.ScrollPerPixel)
-        tabla.setVerticalHeader().setDefaultSectionSize(28)
+        tabla.verticalHeader().setDefaultSectionSize(28)
         stack.addWidget(tabla)
 
         # ---- Gráficos: variables a la derecha ----------------------------
