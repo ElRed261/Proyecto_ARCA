@@ -253,7 +253,7 @@ class MaintenancePage(QWidget):
         self._nav.addItems(["General", "Datos", "Sincronización"])
         self._nav.setStyleSheet(_qss(
             "QListWidget#configNav { background: transparent; border: none;"
-            " outline: none; font-size: 15px; }"
+            " font-size: 15px; }"
             "QListWidget#configNav::item { padding: 8px 12px; border: none; }"
             "QListWidget#configNav::item:selected { background: $panel;"
             " color: $texto; font-weight: 600; }"
