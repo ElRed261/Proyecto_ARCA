@@ -71,6 +71,45 @@ comportamiento; ese sistema queda como oráculo de verificación.
 
 ---
 
+## Hoja de ruta
+
+Trabajo identificado y **todavía no implementado**. Se anota acá para no perderlo.
+
+### API REST de los datos corregidos
+
+Se quiere exponer el dato ya validado —resúmenes mensuales, observaciones por
+hora, correcciones y marcas de auditoría— mediante una **API REST**, para que
+otros sistemas lo consuman de forma estandarizada en lugar de leer la base
+SQLite o parsear los JSON a mano.
+
+Lo que ya está a favor: la lógica vive en `oms_core/services/`, sin dependencia
+de la interfaz, y la base guarda `sha256` por documento y un historial de
+versiones (`document_versions`), que sirven de `ETag` y de trazabilidad.
+
+Línea propuesta, **de sólo lectura en su primera versión**:
+
+- FastAPI + Pydantic sobre los servicios existentes, con OpenAPI y JSON Schema
+  publicados junto a cada versión (es lo que «estandarizado» significa acá).
+- Endpoints versionados `/v1`: estaciones, resúmenes por estación y período,
+  documento diario, correcciones, marcas y versiones.
+- Autenticación por API key reutilizando usuarios y roles de la base.
+- La escritura queda fuera: hoy el escritorio es la vía con validación,
+  versionado y auditoría.
+
+Estudio completo (alcance, endpoints, decisiones abiertas y estimación) en
+`docs/servicios/` cuando se documente; hoy vive en la conversación de diseño.
+
+### BUFR (FM-94) de las observaciones
+
+Se quiere poder emitir las observaciones del programa también como **BUFR**, el
+formato binario de la OMM para transmisión. Verificado que es viable: el
+documento v3 ya guarda los grupos SYNOP crudos (`YYGGiw`, `IrIXHVV`, `Nddff`…)
+junto con las coordenadas y la altura de cada estación, que es exactamente lo
+que la plantilla necesita. La plantilla de referencia es **`3 07 080`
+(`synopLand`)**, y los mensajes se validan contra el validador de ECMWF.
+
+---
+
 ## Requisitos
 
 - Python **3.13 o superior** (el desarrollo y el piloto corren sobre 3.14, con la
