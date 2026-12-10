@@ -13,6 +13,9 @@ Formato libre por fases; el detalle completo con commits está en
   (hora del turno) + **iw** (dígito configurable por estación, `synop/iw/<id>`
   en `app_config`, por defecto `1`). Nunca pisa un valor escrito.
 - `synoptic.yyggiw_derivado`, `iw_de_estacion`, `definir_iw_de_estacion`.
+- En la grilla se ofrece como **placeholder** cuando la hora está vacía (mismo
+  patrón que la sugerencia de `7wwW1W2`): el campo sigue vacío hasta que se
+  guarda, y ahí el servicio lo completa. Un valor ya guardado manda.
 
 ### Auditoría: días que sólo estaban en disco
 - `load_observation_with_audit` leía **sólo** `summary_logs`, mientras el

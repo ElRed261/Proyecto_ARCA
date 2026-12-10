@@ -1801,16 +1801,25 @@ class SynopticPage(QWidget):
     def _load_hour_into_fields(self) -> None:
         for key, widget in self.field_widgets.items():
             valor = self.hour_value(self.active_hour, key)
-            # B: YYGGiw se muestra ya compuesto (día + hora + iw) cuando la hora
-            # no lo trae; el observador puede corregirlo a mano y su valor manda.
-            if key == "meteo_2_1" and not str(valor or "").strip():
-                valor = synoptic_service.yyggiw_derivado(
-                    self.fecha_iso, self.active_hour,
-                    synoptic_service.iw_de_estacion(self._conn, self.station_id or ""),
-                )
             widget.blockSignals(True)
             widget.setText(valor)
             widget.blockSignals(False)
+            # B: cuando la hora no trae YYGGiw, el grupo compuesto se ofrece como
+            # sugerencia (placeholder), no como valor: el campo sigue vacío
+            # hasta que el observador lo acepte, y el guardado lo completa. Mismo
+            # patrón que la sugerencia de 7wwW1W2.
+            if key == "meteo_2_1":
+                sugerencia = (
+                    synoptic_service.yyggiw_derivado(
+                        self.fecha_iso, self.active_hour,
+                        synoptic_service.iw_de_estacion(
+                            self._conn, self.station_id or ""),
+                    )
+                    if not str(valor or "").strip()
+                    else ""
+                )
+                widget.setPlaceholderText(
+                    sugerencia or _PLACEHOLDERS.get("meteo_2_1", "YYGG Iw"))
         # the observer is per hour, so it repaints with the rest of the hour
         self._paint_observer()
 
