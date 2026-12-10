@@ -321,13 +321,11 @@ class _DayCell(QFrame):
         self.texto = texto
         self.setStyleSheet("background: transparent; border: none;")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        # Windows: CalendarViewDayItem MinWidth/MinHeight 40 y margen 1.
-        self.setFixedSize(42, 50)
         col = QVBoxLayout(self)
-        col.setContentsMargins(1, 4, 1, 4)
+        col.setContentsMargins(1, 6, 1, 6)
         col.setSpacing(2)
         numero = QLabel(str(dia))
-        numero.setFixedSize(40, 40)
+        numero.setFixedSize(34, 34)
         numero.setAlignment(Qt.AlignmentFlag.AlignCenter)
         numero.setToolTip(texto)
         if estado == "pendiente":
@@ -339,7 +337,7 @@ class _DayCell(QFrame):
         borde = "border: 2px solid $rust;" if hoy else "border: none;"
         numero.setStyleSheet(_qss(
             f"QLabel {{ background: transparent; color: {tinta}; {borde}"
-            "border-radius: 20px; font-size: 15px; font-weight: 600; }"
+            "border-radius: 17px; font-size: 15px; font-weight: 600; }"
             "QLabel:hover { background: $pestana; }"
         ))
         col.addWidget(numero, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -523,20 +521,14 @@ class AuditPage(QWidget):
 
         fila = QHBoxLayout()
         fila.setSpacing(20)
-        fila.addWidget(self._calendario(resumen), 0)
+        fila.addWidget(self._calendario(resumen), 1)
         fila.addWidget(self._station_list(stations), 0)
-        fila.addStretch(1)
-        # El contenido de lectura no se estira como una sábana: Windows limita
-        # el área a ~600-700 epx y deja el resto en blanco.
         columna = QVBoxLayout()
-        columna.setSpacing(16)
+        columna.setSpacing(20)
         columna.addLayout(fila)
-        self._hallazgos_box = self._hallazgos(resumen)
-        self._hallazgos_box.setMaximumWidth(7 * 42 + 2 * 16 + 20 + 272)
-        columna.addWidget(self._hallazgos_box)
+        columna.addWidget(self._hallazgos(resumen))
         columna.addStretch(1)
-        self.panel_layout.addLayout(columna)
-        self.panel_layout.addStretch(1)
+        self.panel_layout.addLayout(columna, 1)
 
     def _asegurar_periodo(self) -> None:
         """Período por defecto: el mes con datos más reciente de la estación.
@@ -804,10 +796,8 @@ class AuditPage(QWidget):
         caja.setStyleSheet(_qss(
             "background: $panel; border: none; border-radius: 0;"
         ))
-        # 7 celdas de 42 + padding: el ancho del CalendarView de Windows.
-        caja.setFixedWidth(7 * 42 + 2 * 16)
         col = QVBoxLayout(caja)
-        col.setContentsMargins(16, 16, 16, 16)
+        col.setContentsMargins(20, 16, 20, 16)
         col.setSpacing(12)
         col.addLayout(self._fila_mes())
 
@@ -816,7 +806,6 @@ class AuditPage(QWidget):
         letras.setSpacing(0)
         for j, nombre in enumerate(("L", "M", "X", "J", "V", "S", "D")):
             cabecera = QLabel(nombre)
-            cabecera.setFixedWidth(42)
             cabecera.setAlignment(Qt.AlignmentFlag.AlignCenter)
             cabecera.setStyleSheet(_qss(
                 "background: transparent; color: $suave;"
@@ -853,7 +842,6 @@ class AuditPage(QWidget):
             )
             grid.addWidget(celda, posicion // 7, posicion % 7)
             self.day_rows.append(celda)
-        grid.setAlignment(Qt.AlignmentFlag.AlignLeft)
         col.addLayout(grid)
 
         leyenda = QHBoxLayout()

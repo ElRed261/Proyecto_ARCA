@@ -222,10 +222,10 @@ y la plantilla de `CalendarView` (celda de día **40×40**, margen 1, grilla 6×
 |---|---|
 | Separación entre áreas | 12-16 epx (nunca 24+ dentro de una tarjeta) |
 | Margen de página | `32, 24, 32, 16` en ventanas grandes |
-| **Ancho máximo de formularios, listas de ajuste y contenido de lectura** | **760 px**; el resto queda en blanco a la derecha |
-| Celda del calendario | **40×40** con 1 px de margen, radio 20 |
-| Tarjeta del calendario | 7 × 42 + 32 de padding = **326 px** (no se estira) |
-| Columna lateral de estaciones | 272 px fija |
+| Columna flexible (calendario, listas, formularios) | ocupa el ancho disponible, con `stretch` — **así está en el sandbox** |
+| Columna lateral (estaciones, horas, CLI) | ancho fijo (272 / 232) |
+| Celda del calendario | número de **34×34**, radio 17, celda que estira |
+| Separación entre tarjetas | 20 px |
 | Alto de fila de lista | 48 simple, 56 dos líneas, 64 tres líneas |
 | Alto de control | 32 (botón, combo, campo) |
 | Icono | 16 en el riel, 20 en cabeceras, 32 en listas |
@@ -233,17 +233,19 @@ y la plantilla de `CalendarView` (celda de día **40×40**, margen 1, grilla 6×
 Reglas que se derivan:
 - **Una sola tarjeta ancha por página como máximo**; si hay dos columnas, la
   derecha es fija y la izquierda se acota.
-- Los bloques de contenido **no** usan `stretch` a lo ancho: se alinean a la
-  izquierda con su ancho máximo y el espacio sobrante queda en blanco.
+- Los bloques de contenido **sí** usan `stretch`: el sandbox ocupa el ancho de
+  la página. Acotar a 760 lo que el sandbox dibuja ancho fue un error corregido.
 - El **Panel no lista estaciones**: sus secciones son KPI, Módulos y Actividad
   reciente, y una línea de sincronización. Las estaciones se eligen en el combo
   del Sinóptico.
 - Nada de elementos con `setFixedWidth` arbitrario: cada ancho sale de esta
   tabla o del ancho de su texto medido con `QFontMetrics`.
 
-Errores cometidos: el calendario ocupaba ~1050 px (celdas de 130) y los
-hallazgos se estiraban a 1340; Configuración y Transformar llenaban 1400 px;
-Resumen tenía una caja vacía de 1320×570.
+Errores cometidos: Resumen tenía una caja vacía de 1320×570 (debía ser una
+caja compacta de ~550×210 pegada arriba), y **acotar a 760 el calendario, la
+configuración y transformar**: el sandbox los dibuja a todo el ancho, así que
+quedaban estrechos y pegados a la izquierda. La proporción se mide **contra la
+captura del sandbox**, no contra una idea propia de Windows.
 
 **Trampas de layout que rompen la proporción** (todas ya vistas):
 - `addWidget(w, 0, Qt.AlignLeft)` **centra en vertical**: hay que sumar

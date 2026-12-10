@@ -407,17 +407,7 @@ class SummaryPage(QWidget):
         page.setContentsMargins(32, 24, 32, 32)
         page.setSpacing(20)
         page.addLayout(self._build_header())
-        tarjeta = self._build_card()
-        tarjeta.setMaximumWidth(760)
-        # Alto pegado a su contenido: la tarjeta no se estira con la ventana.
-        tarjeta.setSizePolicy(
-            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
-        )
-        # AlignLeft solo centra en vertical: hay que pedir AlignTop tambien.
-        page.addWidget(
-            tarjeta, 0,
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
-        )
+        page.addWidget(self._build_card())
         page.addStretch(1)
 
         scroll.setWidget(content)
