@@ -164,19 +164,24 @@ def test_summary_speaks_the_image_verbatim(page):
     assert page.include_corrections.text() == "Incluir correcciones (overlay)"
 
 
-def test_tabla_pill_needs_a_document(page, qtbot):
-    """The image shows only 'Historial'; the table pill appears with a doc."""
-    # isHidden() is the local flag: isVisible() lies when the page
-    # itself was never shown (offscreen tests).
-    assert page.table_tab_button.isHidden()
+def test_el_resumen_abre_su_pestana_con_datos_y_graficos(page, qtbot):
+    """Nueva organización: estaciones a la izquierda, historial a la derecha y
+    cada resumen abierto en su propia pestaña con Datos y Gráficos."""
+    assert page.doc_tabs.count() == 1  # sólo Historial
     page.station_combo.setCurrentText("Estación Central")
     page.month_combo.setCurrentIndex(4)
     page.year_combo.setCurrentText("2025")
     qtbot.mouseClick(page.generate_button, Qt.LeftButton)
-    assert not page.table_tab_button.isHidden()
-    assert page.stack.currentIndex() == 1  # the oracle opens the table
-    qtbot.mouseClick(page.history_tab_button, Qt.LeftButton)
-    assert page.stack.currentIndex() == 0
+    assert page.doc is not None
+    assert page.doc_tabs.count() == 1  # generar no abre pestaña
+
+    page.open_history_entry(0)
+    assert page.doc_tabs.count() == 2  # el resumen abierto, en su pestaña
+    from PySide6.QtWidgets import QPushButton
+    textos = {
+        b.text() for b in page.doc_tabs.currentWidget().findChildren(QPushButton)
+    }
+    assert {"Datos", "Gráficos"} <= textos
 
 
 def test_empty_state_yields_to_cards(page, qtbot):

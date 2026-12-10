@@ -46,7 +46,9 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizePolicy,
+    QComboBox,
     QStackedWidget,
+    QTabWidget,
     QTableView,
     QVBoxLayout,
     QWidget,
@@ -297,6 +299,7 @@ class SummaryPage(QWidget):
         super().__init__(parent)
         self.conn = conn
         self.doc: dict[str, Any] | None = None
+        self.stack = None  # stack del documento activo (pestaña abierta)
         self._corrections: dict[int, int] = {}
         self.history_entries: list[dict[str, Any]] = []
         self.history_cards: list[QWidget] = []
@@ -342,6 +345,9 @@ class SummaryPage(QWidget):
         )
         for button in self._tab_buttons:
             button.setCursor(Qt.CursorShape.PointingHandCursor)
+            # Los pivotes viven ahora dentro de la pestaña de cada resumen;
+            # en la cabecera quedaban duplicados.
+            button.setVisible(False)
 
         self.export_button = QPushButton("Exportar Excel")
         self.export_button.setIcon(lucide_icon("download", _qss("$superficie"), 16))
@@ -485,19 +491,117 @@ class SummaryPage(QWidget):
         self._panel_auto = self._build_panel()
         self._panel_auto.setVisible(False)
         layout.addWidget(self.status_label)
-        layout.addSpacing(24)
-        self.stack = QStackedWidget()
-        self.stack.addWidget(self._build_history_view())   # _TAB_HISTORY
-        self.stack.addWidget(self._build_table_view())     # _TAB_TABLE
-        self.stack.addWidget(self._build_charts_view())    # _TAB_CHARTS
-        # _TAB_CHARTS lands in T3; the pill stays hidden until then.
-        self.charts_tab_button.setVisible(False)
-        # El stack no empuja la tarjeta a todo el alto: se pega a su contenido.
-        self.stack.setSizePolicy(
-            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
-        )
-        layout.addWidget(self.stack)
+        layout.addSpacing(8)
+
+        cuerpo = QHBoxLayout()
+        cuerpo.setSpacing(20)
+        # Columna de estaciones, como en Auditoría.
+        cuerpo.addWidget(self._station_list(), 0)
+        # A la derecha, todo el espacio: historial de la estación y los
+        # resúmenes abiertos, cada uno en su pestaña.
+        self.doc_tabs = QTabWidget()
+        self.doc_tabs.setDocumentMode(True)
+        self.doc_tabs.setStyleSheet(_qss(
+            "QTabWidget::pane { border: none; background: transparent; }"
+            "QTabBar::tab { background: $pestana; color: $suave; border: none;"
+            " border-radius: 0; padding: 8px 16px; font-size: 13px;"
+            " font-weight: 300; }"
+            "QTabBar::tab:selected { background: $superficie; color: $texto;"
+            " font-weight: 600; }"
+        ))
+        self.doc_tabs.currentChanged.connect(self._on_tab_changed)
+        self.history_page = self._build_history_view()
+        self.doc_tabs.addTab(self.history_page, "Historial")
+        cuerpo.addWidget(self.doc_tabs, 1)
+        layout.addLayout(cuerpo)
         return card
+
+    # -- estaciones (columna izquierda) ---------------------------------
+
+    def _station_list(self) -> QWidget:
+        """Estaciones con historial, en columna fija como Auditoría."""
+        lista = QFrame()
+        lista.setObjectName("summaryStations")
+        lista.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        lista.setFixedWidth(272)
+        lista.setStyleSheet(_qss(
+            "QFrame#summaryStations { background: $panel; border: none;"
+            " border-radius: 0; }"
+        ))
+        col = QVBoxLayout(lista)
+        col.setContentsMargins(14, 12, 14, 14)
+        col.setSpacing(8)
+        cabecera = _label("ESTACIONES", size=11, weight=600)
+        cabecera.setStyleSheet(_qss(
+            "background: transparent; color: $texto; font-size: 11px;"
+            " font-weight: 600;"
+            "border-bottom: 2px solid $violeta; padding-bottom: 5px;"
+        ))
+        col.addWidget(cabecera)
+        self._stations_host = QWidget()
+        self._stations_host.setStyleSheet("background: transparent; border: none;")
+        self._stations_layout = QVBoxLayout(self._stations_host)
+        self._stations_layout.setContentsMargins(0, 0, 0, 0)
+        self._stations_layout.setSpacing(2)
+        col.addWidget(self._stations_host)
+        col.addStretch(1)
+        self._station_rows: dict[str, QFrame] = {}
+        self.selected_station_summary: str | None = None
+        return lista
+
+    def _pintar_estaciones(self) -> None:
+        """Una fila por estación con historial (o todas si no hay historial)."""
+        while self._stations_layout.count():
+            item = self._stations_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
+        self._station_rows = {}
+        codigos = sorted({e["station"] for e in self.history_entries})
+        if not codigos and self.selected_station_summary:
+            codigos = [self.selected_station_summary]
+        if self.selected_station_summary not in codigos and codigos:
+            self.selected_station_summary = codigos[0]
+        for codigo in codigos:
+            activa = codigo == self.selected_station_summary
+            fila = QFrame()
+            fila.setObjectName("filaEstacionResumen")
+            fila.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            fila.setFixedHeight(52)
+            fila.setCursor(Qt.CursorShape.PointingHandCursor)
+            fila.setStyleSheet(_qss(
+                "QFrame#filaEstacionResumen { background: $superficie;"
+                " border: none; }"
+                "QFrame#filaEstacionResumen:hover { background: $pestana; }"
+            ))
+            h = QHBoxLayout(fila)
+            h.setContentsMargins(12, 0, 12, 0)
+            h.setSpacing(10)
+            punto = QLabel()
+            punto.setFixedSize(8, 8)
+            punto.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            punto.setStyleSheet(_qss(
+                f"background: {'$violeta' if activa else '$tenue'};"
+                " border: none; border-radius: 4px;"
+            ))
+            h.addWidget(punto, 0, Qt.AlignmentFlag.AlignVCenter)
+            textos = QVBoxLayout()
+            textos.setSpacing(1)
+            textos.addWidget(_label(self._station_name(codigo), size=15, weight=600))
+            textos.addWidget(_label(codigo, size=12, weight=400, color=_SLATE))
+            h.addLayout(textos, 1)
+            fila.mousePressEvent = (
+                lambda _e, c=codigo: self._elegir_estacion_resumen(c)
+            )
+            self._stations_layout.addWidget(fila)
+            self._station_rows[codigo] = fila
+
+    def _elegir_estacion_resumen(self, codigo: str) -> None:
+        self.selected_station_summary = codigo
+        self._pintar_estaciones()
+        self.refresh_history()
+        self.doc_tabs.setCurrentWidget(self.history_page)
 
     def _build_panel(self) -> QFrame:
         panel = QFrame()
@@ -909,7 +1013,8 @@ class SummaryPage(QWidget):
     # ------------------------------------------------------------ tab state
 
     def _switch_tab(self, index: int) -> None:
-        self.stack.setCurrentIndex(index)
+        if self.stack is not None:
+            self.stack.setCurrentIndex(index)
         if index == _TAB_CHARTS:
             self.select_chart_group(getattr(self, "_chart_group", "temp"))
         for position, button in enumerate(self._tab_buttons):
@@ -925,7 +1030,10 @@ class SummaryPage(QWidget):
         self.table_tab_button.setVisible(has_doc)
         self.charts_tab_button.setVisible(True)
         self.charts_tab_button.setEnabled(has_doc)
-        if not has_doc and self.stack.currentIndex() != _TAB_HISTORY:
+        if (
+            not has_doc and self.stack is not None
+            and self.stack.currentIndex() != _TAB_HISTORY
+        ):
             self._switch_tab(_TAB_HISTORY)
 
     # ------------------------------------------------------------ handlers
@@ -1099,25 +1207,134 @@ class SummaryPage(QWidget):
         self._status("Resumen enviado a la papelera exitosamente")
 
     def open_history_entry(self, index: int) -> None:
-        """Open the N-th history card (what clicking a card does)."""
+        """Abre el resumen en una pestaña nueva con Datos y Gráficos."""
         if not 0 <= index < len(self.history_entries):
             return
         entry = self.history_entries[index]
-        self.doc = summary_service.load_doc(
+        doc = summary_service.load_doc(
             self.conn, entry["station"], entry["year"], entry["month"])
-        if self.doc is None:
+        if doc is None:
             return
         overlay = self.include_corrections.isChecked()
-        self._corrections = (
+        correcciones = (
             summary_service.corrections_by_day(
                 self.conn, entry["station"], entry["year"], entry["month"])
             if overlay else {}
         )
-        self.model.set_document(self.doc, self._corrections)
+        self.doc = doc
+        self._corrections = correcciones
+        self.model.set_document(doc, correcciones)
         self._refresh_meta()
-        self._status(f"Resumen cargado: {entry['station']} · {entry['period']}")
+
+        pagina, stack, tabla, modelo, combo, grafico = self._doc_tab(
+            doc, correcciones
+        )
+        titulo = f"{entry['period']} · {entry['station_name']}"
+        self.doc_tabs.addTab(pagina, titulo)
+        self.doc_tabs.setCurrentWidget(pagina)
+        # Alias del documento activo (contrato que usan los tests y el export).
+        self.stack = stack
+        self.table = tabla
+        self.model = modelo
+        self._chart_combo = combo
+        self._chart_widget = grafico
+        self.tab_doc_page = pagina
         self._sync_tab_visibility()
-        self._switch_tab(_TAB_TABLE)
+        self._status(f"Resumen cargado: {entry['station']} · {entry['period']}")
+
+    def _doc_tab(self, doc: dict, correcciones: dict):
+        """Pestaña de un resumen: pivotes Datos / Gráficos."""
+        from oms_ui.widgets_graficas import GRUPOS, ORDEN, GraficoGrupo
+
+        pagina = QWidget()
+        pagina.setStyleSheet("background: transparent; border: none;")
+        col = QVBoxLayout(pagina)
+        col.setContentsMargins(0, 12, 0, 0)
+        col.setSpacing(12)
+
+        pivotes = QHBoxLayout()
+        pivotes.setSpacing(6)
+        datos_btn = QPushButton("Datos")
+        graficos_btn = QPushButton("Gráficos")
+        for boton in (datos_btn, graficos_btn):
+            boton.setCursor(Qt.CursorShape.PointingHandCursor)
+            boton.setStyleSheet(_qss(_pill_qss(False)))
+            pivotes.addWidget(boton)
+        pivotes.addStretch(1)
+        col.addLayout(pivotes)
+
+        stack = QStackedWidget()
+
+        tabla = QTableView()
+        modelo = SummaryTableModel()
+        modelo.set_document(doc, correcciones)
+        tabla.setModel(modelo)
+        tabla.setAlternatingRowColors(True)
+        tabla.horizontalHeader().setDefaultAlignment(
+            Qt.AlignmentFlag.AlignCenter
+        )
+        stack.addWidget(tabla)
+
+        graficos = QWidget()
+        gl = QVBoxLayout(graficos)
+        gl.setContentsMargins(0, 0, 0, 0)
+        gl.setSpacing(8)
+        combo = QComboBox()
+        for clave in ORDEN:
+            combo.addItem(GRUPOS[clave]["titulo"], clave)
+        gl.addWidget(combo)
+        grafico = GraficoGrupo("temp", {})
+        gl.addWidget(grafico, 1)
+        stack.addWidget(graficos)
+
+        datos_por_clave = {
+            clave: [
+                fila.get(clave) for fila in (doc.get("datos") or [])
+                if fila.get(clave) is not None
+            ]
+            for grupo in GRUPOS.values()
+            for clave in grupo["series"]
+        }
+
+        def pintar_grupo(clave: str) -> None:
+            datos = {
+                serie: datos_por_clave.get(serie, [])
+                for serie in GRUPOS[clave]["series"]
+            }
+            gl.removeWidget(grafico)
+            grafico.deleteLater()
+            nuevo = GraficoGrupo(clave, datos)
+            gl.addWidget(nuevo, 1)
+            grafico_ref[0] = nuevo
+
+        grafico_ref = [grafico]
+        combo.currentIndexChanged.connect(
+            lambda _i: pintar_grupo(combo.currentData())
+        )
+
+        def ver_datos() -> None:
+            stack.setCurrentIndex(0)
+            datos_btn.setStyleSheet(_qss(_pill_qss(True)))
+            graficos_btn.setStyleSheet(_qss(_pill_qss(False)))
+
+        def ver_graficos() -> None:
+            stack.setCurrentIndex(1)
+            datos_btn.setStyleSheet(_qss(_pill_qss(False)))
+            graficos_btn.setStyleSheet(_qss(_pill_qss(True)))
+            pintar_grupo(combo.currentData() or ORDEN[0])
+
+        datos_btn.clicked.connect(ver_datos)
+        graficos_btn.clicked.connect(ver_graficos)
+        ver_datos()
+
+        col.addWidget(stack, 1)
+        return pagina, stack, tabla, modelo, combo, grafico
+
+    def _on_tab_changed(self, indice: int) -> None:
+        """La pestaña de Historial no tiene documento activo."""
+        pagina = self.doc_tabs.widget(indice)
+        if pagina is self.history_page:
+            return
 
     # -------------------------------------------------------------- helpers
 
@@ -1139,7 +1356,16 @@ class SummaryPage(QWidget):
 
     def refresh_history(self) -> None:
         self._update_subtitle()
-        self.history_entries = list(summary_service.list_history(self.conn))
+        todos = list(summary_service.list_history(self.conn))
+        filtrados = [
+            e for e in todos
+            if not self.selected_station_summary
+            or e["station"] == self.selected_station_summary
+        ]
+        # Si el filtro deja la vista vacía pero hay historial, se muestra todo:
+        # nunca una pantalla en blanco con datos guardados.
+        self.history_entries = filtrados or todos
+        self._pintar_estaciones()
         while self.history_layout.count():
             item = self.history_layout.takeAt(0)
             widget = item.widget()
@@ -1176,7 +1402,7 @@ class SummaryPage(QWidget):
         card.setFixedHeight(81)  # ListView triple linea del kit
         card.setStyleSheet(_qss(
             "QFrame#historyCard { background-color: $superficie;"
-            " border: none; border-radius: 0; }}"
+            " border: none; border-radius: 0; }"
             "QFrame#historyCard:hover { background-color: $acento_fondo; }"
         ))
         card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -1226,6 +1452,9 @@ class SummaryPage(QWidget):
 
     def _refresh_meta(self) -> None:
         meta = (self.doc or {}).get("meta") or {}
+        if not hasattr(self, "meta_title"):
+            # Las pestañas de documento no llevan la cabecera de metadatos.
+            return
         self.meta_title.setText(str(meta.get("estacion", "")))
         self.meta_detail.setText(
             f"Período: {meta.get('periodo', '')}   ·   "
