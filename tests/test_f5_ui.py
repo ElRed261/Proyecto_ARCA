@@ -146,13 +146,13 @@ def test_summary_speaks_the_image_verbatim(page):
     """Title, subtitle, panel heading and the empty state copy are the
     owner's strings, character for character (image = brief)."""
     texts = _texts(page)
-    assert "Resumen Mensual SYNOP" in texts
-    assert "Generación y visualización de resúmenes climáticos" in texts
+    assert "Resumen mensual" in texts  # titulo del sandbox
+    assert any("·" in t for t in texts)  # subtitulo estacion · periodo
     # El panel de carga automática se retiró por decisión del dueño: el resumen
     # se construye desde la carpeta de observaciones que él elige, no desde un
     # selector de estación y período.
     assert "CARGA AUTOMÁTICA POR ESTACIÓN Y PERÍODO" not in texts
-    assert "Historial de Reportes Guardados" in texts
+    assert "Historial de Reportes Guardados" not in texts  # sandbox: lista directa
     assert "No hay resúmenes" in texts
     assert (
         "Selecciona una estación y un período arriba para generar tu "

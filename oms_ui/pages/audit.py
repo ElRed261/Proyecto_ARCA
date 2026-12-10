@@ -258,7 +258,7 @@ class _StationRow(QFrame):
     clicked = Signal()
 
     def __init__(self, nombre: str, codigo: str, activa: bool,
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, estado: str = "sin") -> None:
         super().__init__(parent)
         self.setObjectName("stationRowActive" if activa else "stationRow")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -268,15 +268,16 @@ class _StationRow(QFrame):
             ("QFrame#stationRow { background: $superficie; border: none; }"
              "QFrame#stationRow:hover { background: $acento_fondo; }")
         ))
+        self.setFixedHeight(52)
         col = QHBoxLayout(self)
         col.setContentsMargins(12, 0, 12, 0)
         col.setSpacing(10)
         punto = QLabel()
         punto.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         punto.setFixedSize(8, 8)
+        _rol_punto = {"con": "$ok", "pendiente": "$error_texto"}.get(estado, "$tenue")
         punto.setStyleSheet(_qss(
-            "background: $rust;" if activa else "background: $tenue;"
-            "border: none; border-radius: 4px;"
+            f"background: {_rol_punto}; border: none; border-radius: 4px;"
         ))
         col.addWidget(punto, 0, Qt.AlignmentFlag.AlignVCenter)
         texto = QVBoxLayout()
@@ -562,7 +563,7 @@ class AuditPage(QWidget):
         col = QVBoxLayout(lista)
         col.setContentsMargins(14, 12, 14, 14)
         col.setSpacing(8)
-        cabecera = _label_cabecera(f"ESTACIONES · {len(stations)}")
+        cabecera = _label_cabecera("ESTACIONES")
         cabecera.setStyleSheet(_qss(
             "background: transparent; color: $texto; font-size: 11px;"
             "font-weight: 600;"
@@ -573,7 +574,19 @@ class AuditPage(QWidget):
             codigo = str(station.get("code") or "")
             nombre = station.get("name") or codigo
             activa = codigo == self.selected_station
-            fila = _StationRow(nombre, codigo, activa)
+            try:
+                _res = audit_service.station_month_summary(
+                    self.base_dir, self.conn, codigo,
+                    self.selected_year or str(datetime.date.today().year),
+                    self.selected_month or f"{datetime.date.today().month:02d}",
+                )
+                estado = (
+                    "pendiente" if _res["pendientes"]
+                    else "con" if _res["dias_con_datos"] else "sin"
+                )
+            except Exception:  # noqa: BLE001 - el punto degrada a sin datos
+                estado = "sin"
+            fila = _StationRow(nombre, codigo, activa, estado=estado)
             fila.clicked.connect(
                 lambda _checked=False, c=codigo: self._on_station_clicked(c)
             )
@@ -583,7 +596,8 @@ class AuditPage(QWidget):
         return lista
 
     def _hallazgos(self, resumen: dict) -> QWidget:
-        """Tarjeta de hallazgos del mes: los conteos del resumen, en tiles."""
+        """Hallazgos del mes como en el sandbox: filas punto/campo/nota/valor
+        con los conteos reales del resumen del mes."""
         panel = QFrame()
         panel.setObjectName("auditCard")
         panel.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -593,23 +607,69 @@ class AuditPage(QWidget):
         col = QVBoxLayout(panel)
         col.setContentsMargins(14, 12, 14, 14)
         col.setSpacing(8)
-        cabecera = _label_cabecera("HALLAZGOS DEL MES")
+        ultimo = resumen.get("ultimo") or ""
+        titulo = (
+            f"HALLAZGOS DEL DÍA {int(ultimo[8:10])}" if len(ultimo) >= 10
+            else "HALLAZGOS DEL MES"
+        )
+        cabecera = _label_cabecera(titulo)
         cabecera.setStyleSheet(_qss(
             "background: transparent; color: $texto; font-size: 11px;"
             "font-weight: 600;"
             "border-bottom: 2px solid $rust; padding-bottom: 5px;"
         ))
         col.addWidget(cabecera)
-        tarjetas = QHBoxLayout()
-        tarjetas.setSpacing(10)
-        for titulo, valor in (
-            ("PENDIENTES", str(resumen["pendientes"])),
-            ("POR APROBAR", str(resumen["por_aprobar"])),
-            ("DÍAS CON DATOS", str(resumen["dias_con_datos"])),
-            ("ÚLTIMO DÍA", self._fecha_corta(resumen["ultimo"])),
-        ):
-            tarjetas.addWidget(_tarjeta_conteo(titulo, valor), 1)
-        col.addLayout(tarjetas)
+        pendientes = int(resumen["pendientes"])
+        por_aprobar = int(resumen["por_aprobar"])
+        filas = (
+            ("$error_texto" if pendientes else "$ok", "Marcas sin corregir",
+             "errores abiertos en el mes", str(pendientes)),
+            ("$ok", "Correcciones por aprobar",
+             "en espera de revisión", str(por_aprobar)),
+            ("$ok", "Días con datos",
+             f"en {self._mes_texto().lower()}", str(resumen["dias_con_datos"])),
+            ("$tenue", "Último día con dato",
+             "observación registrada más reciente",
+             self._fecha_corta(resumen["ultimo"])),
+        )
+        for rol, campo, nota, valor in filas:
+            fila = QFrame()
+            fila.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            fila.setStyleSheet(_qss(
+                "background: $superficie; border: none; border-radius: 0;"
+            ))
+            h = QHBoxLayout(fila)
+            h.setContentsMargins(12, 8, 12, 8)
+            h.setSpacing(10)
+            punto = QLabel()
+            punto.setFixedSize(7, 7)
+            punto.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            punto.setStyleSheet(_qss(
+                f"background: {rol}; border: none; border-radius: 3px;"
+            ))
+            h.addWidget(punto, 0, Qt.AlignmentFlag.AlignVCenter)
+            textos = QVBoxLayout()
+            textos.setSpacing(1)
+            t = QLabel(campo)
+            t.setStyleSheet(_qss(
+                "background: transparent; border: none; color: $texto;"
+                "font-size: 15px; font-weight: 600;"
+            ))
+            textos.addWidget(t)
+            d = QLabel(nota)
+            d.setStyleSheet(_qss(
+                "background: transparent; border: none; color: $suave;"
+                "font-size: 12px;"
+            ))
+            textos.addWidget(d)
+            h.addLayout(textos, 1)
+            v = QLabel(valor)
+            v.setStyleSheet(_qss(
+                "background: transparent; border: none; color: $suave;"
+                "font-size: 13px;"
+            ))
+            h.addWidget(v, 0, Qt.AlignmentFlag.AlignVCenter)
+            col.addWidget(fila)
         return panel
 
     def _periodo_texto(self) -> str:

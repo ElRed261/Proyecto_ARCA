@@ -114,13 +114,13 @@ def _pill_qss(active: bool) -> str:
     el texto principal, inactivo en el terciario, sin subrayado)."""
     if active:
         return (
-            "QPushButton { background-color: transparent; color: $texto;"
-            " border: none; padding: 6px 10px; font-size: 20px;"
-            " font-weight: 300; }"
+            "QPushButton { background-color: transparent; color: $violeta;"
+            " border: none; border-bottom: 2px solid $violeta;"
+            " padding: 6px 10px; font-size: 17px; font-weight: 600; }"
         )
     return (
-        "QPushButton { background-color: transparent; color: $tenue;"
-        " border: none; padding: 6px 10px; font-size: 20px;"
+        "QPushButton { background-color: transparent; color: $suave;"
+        " border: none; padding: 6px 10px; font-size: 17px;"
         " font-weight: 300; }"
         "QPushButton:hover { color: $texto; }"
     )
@@ -329,11 +329,10 @@ class SummaryPage(QWidget):
         self.generate_button.setFixedHeight(42)
 
         self.manual_button = QPushButton("Generar Manual")
-        self.manual_button.setIcon(lucide_icon("plus", _qss("$superficie"), 16))
         self.manual_button.setStyleSheet(_qss(_filled_qss()))
 
         self.history_tab_button = QPushButton("Historial")
-        self.table_tab_button = QPushButton("Tabla de Datos")
+        self.table_tab_button = QPushButton("Tabla")
         self.charts_tab_button = QPushButton("Gráficos")
         self._tab_buttons = (
             self.history_tab_button, self.table_tab_button, self.charts_tab_button,
@@ -415,6 +414,10 @@ class SummaryPage(QWidget):
         self.manual_button.clicked.connect(self.on_generate_manual)
         self.export_button.clicked.connect(self.on_export)
 
+        self.station_combo.currentTextChanged.connect(lambda _t: self._update_subtitle())
+        self.month_combo.currentTextChanged.connect(lambda _t: self._update_subtitle())
+        self.year_combo.currentTextChanged.connect(lambda _t: self._update_subtitle())
+
         self.history_tab_button.clicked.connect(lambda: self._switch_tab(_TAB_HISTORY))
         self.table_tab_button.clicked.connect(lambda: self._switch_tab(_TAB_TABLE))
         self.charts_tab_button.clicked.connect(lambda: self._switch_tab(_TAB_CHARTS))
@@ -425,11 +428,10 @@ class SummaryPage(QWidget):
 
         title_box = QVBoxLayout()
         title_box.setSpacing(2)
-        title_box.addWidget(_label("Resumen Mensual SYNOP", size=34, weight=300))
-        title_box.addWidget(_label(
-            "Generación y visualización de resúmenes climáticos",
-            size=13, weight=400, color=_SLATE,
-        ))
+        title_box.addWidget(_label("Resumen mensual", size=34, weight=300))
+        self.subtitle_label = _label("", size=13, weight=400, color=_SLATE)
+        title_box.addWidget(self.subtitle_label)
+        self._update_subtitle()
         row.addLayout(title_box)
         row.addStretch(1)
 
@@ -439,6 +441,21 @@ class SummaryPage(QWidget):
         row.addSpacing(4)
         row.addWidget(self.manual_button)
         return row
+
+    def _update_subtitle(self) -> None:
+        """Subtitulo del sandbox: estacion · periodo (· dias si hay documento)."""
+        if not hasattr(self, "subtitle_label"):
+            return
+        estacion = self.station_combo.currentText().strip()
+        periodo = (
+            f"{self.month_combo.currentText()} {self.year_combo.currentText()}"
+        ).strip()
+        texto = f"{estacion} · {periodo}".strip(" ·")
+        if self.doc:
+            dias = len(self.doc.get("datos") or [])
+            if dias:
+                texto += f" · {dias} días"
+        self.subtitle_label.setText(texto)
 
     def _build_card(self) -> QFrame:
         card = QFrame()
@@ -535,12 +552,7 @@ class SummaryPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
-        section = QHBoxLayout()
-        section.setSpacing(10)
-        section.addWidget(_label("Historial de Reportes Guardados", size=20, weight=300))
-        section.addStretch(1)
-        layout.addLayout(section)
-        layout.addSpacing(14)
+        layout.addSpacing(2)
 
         self.empty_state = QFrame()
         self.empty_state.setObjectName("empty")
@@ -570,7 +582,7 @@ class SummaryPage(QWidget):
         empty.addStretch(1)
 
         self.history_box = QWidget()
-        self.history_box.setStyleSheet(_qss("background-color: $panel;"))
+        self.history_box.setStyleSheet(_qss("background-color: $superficie;"))
         self.history_layout = QVBoxLayout(self.history_box)
         self.history_layout.setContentsMargins(12, 12, 12, 12)
         self.history_layout.setSpacing(4)
@@ -1108,6 +1120,7 @@ class SummaryPage(QWidget):
         return getattr(self, "_station_names", {}).get(station_id, station_id)
 
     def refresh_history(self) -> None:
+        self._update_subtitle()
         self.history_entries = list(summary_service.list_history(self.conn))
         while self.history_layout.count():
             item = self.history_layout.takeAt(0)
