@@ -37,7 +37,7 @@ Interfaz real, no maquetas: las imágenes salen de las páginas del programa
 <p align="center">
   <img src="docs/screenshots/audit.png" alt="Auditoría de una observación" width="100%">
   <br/>
-  <sub><b>Auditoría de una observación</b> — cada campo marcable, el historial de marcas del turno y la cola de pendientes del día.</sub>
+  <sub><b>Auditoría</b> — calendario del mes con el estado de cada día (con observación, con marcas, sin datos), estaciones del período y los hallazgos del día elegido.</sub>
 </p>
 
 <p align="center">
