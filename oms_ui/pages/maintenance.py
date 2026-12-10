@@ -30,6 +30,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QFrame,
     QFileDialog,
     QGroupBox,
     QHBoxLayout,
@@ -38,6 +39,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QProgressBar,
     QPushButton,
+    QStackedWidget,
     QScrollArea,
     QSpinBox,
     QVBoxLayout,
@@ -50,6 +52,13 @@ from oms_core.services import audit as audit_service
 from oms_core.services import sync as sync_service
 from oms_core.services.sync_thread import SyncWorker
 from oms_ui import theme as theme_mod
+
+def _qss(plantilla: str) -> str:
+    """Resuelve una plantilla QSS con la paleta del tema aplicado."""
+    from string import Template
+
+    return Template(plantilla).substitute(theme_mod.palette_actual())
+
 
 #: Retention choices for the backups card (0 = not set).
 _BACKUPS_MAX_DAYS = 3650
@@ -116,15 +125,35 @@ def db_path_of(conn: sqlite3.Connection, explicit: str | Path | None = None) -> 
     return None
 
 
-class PathCard(QGroupBox):
-    """One editable root with probe + explore buttons (oracle PathCard)."""
+class PathCard(QFrame):
+    """Una raiz editable como fila de ajuste del sandbox: titulo en
+    negrita, descripcion tenue, campo y acciones Probar/Explorar."""
 
     def __init__(self, title: str, hint: str, parent: QWidget | None = None) -> None:
-        super().__init__(title, parent)
+        super().__init__(parent)
+        self.setObjectName("pathCard")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setStyleSheet(_qss(
+            "QFrame#pathCard { background: transparent; border: none;"
+            " border-bottom: 1px solid $borde; border-radius: 0;"
+            " padding-bottom: 10px; }"
+        ))
         self.field_name = ""
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 8, 0, 10)
+        layout.setSpacing(4)
+        titulo = QLabel(title)
+        titulo.setStyleSheet(_qss(
+            "background: transparent; border: none; color: $texto;"
+            "font-size: 15px; font-weight: 600;"
+        ))
+        layout.addWidget(titulo)
         self.hint_label = QLabel(hint)
         self.hint_label.setWordWrap(True)
+        self.hint_label.setStyleSheet(_qss(
+            "background: transparent; border: none; color: $suave;"
+            "font-size: 12px;"
+        ))
         layout.addWidget(self.hint_label)
         self.edit = QLineEdit()
         self.edit.setPlaceholderText("/ruta/de/guardado")
@@ -136,6 +165,9 @@ class PathCard(QGroupBox):
         self.explore_button.clicked.connect(self.explore)
         self.result_label = QLabel("")
         self.result_label.setTextFormat(Qt.RichText)
+        self.result_label.setStyleSheet(_qss(
+            "background: transparent; border: none;"
+        ))
         row.addWidget(self.probe_button)
         row.addWidget(self.explore_button)
         row.addWidget(self.result_label, 1)
@@ -176,15 +208,105 @@ class MaintenancePage(QWidget):
         self.can_edit = access.can_access(role, "admin")
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(32, 20, 32, 12)
+        layout.setSpacing(14)
+
+        # ---- cabecera integrada del sandbox ------------------------------
+        cabecera = QHBoxLayout()
+        cabecera.setSpacing(12)
+        textos = QVBoxLayout()
+        textos.setSpacing(0)
+        titulo = QLabel("Configuración")
+        titulo.setStyleSheet(_qss(
+            "background: transparent; color: $texto;"
+            "font-size: 34px; font-weight: 300;"
+        ))
+        textos.addWidget(titulo)
+        subtitulo = QLabel("Preferencias y rutas de datos")
+        subtitulo.setStyleSheet(_qss(
+            "background: transparent; color: $suave; font-size: 13px;"
+        ))
+        textos.addWidget(subtitulo)
+        cabecera.addLayout(textos)
+        cabecera.addStretch(1)
+        if self.can_edit:
+            self.save_button = QPushButton("Guardar")
+            self.save_button.setProperty("primary", "true")
+            self.save_button.clicked.connect(self.save_profile)
+            cabecera.addWidget(self.save_button, 0, Qt.AlignmentFlag.AlignTop)
+        else:
+            self.save_button = None
+        layout.addLayout(cabecera)
+
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         content = QWidget()
-        content_layout = QVBoxLayout(content)
+        content_layout = QHBoxLayout(content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(28)
 
-        # ---- paths -----------------------------------------------------
-        paths_box = QGroupBox("Rutas de guardado")
-        paths_layout = QVBoxLayout(paths_box)
+        # ---- navegacion lateral (patron del sandbox) -----------------------
+        self._nav = QListWidget()
+        self._nav.setObjectName("configNav")
+        self._nav.setFixedWidth(176)
+        self._nav.addItems(["General", "Datos", "Sincronización"])
+        self._nav.setStyleSheet(_qss(
+            "QListWidget#configNav { background: transparent; border: none;"
+            " outline: none; font-size: 15px; }"
+            "QListWidget#configNav::item { padding: 8px 12px; border: none; }"
+            "QListWidget#configNav::item:selected { background: $panel;"
+            " color: $texto; font-weight: 600; }"
+            "QListWidget#configNav::item:hover { background: $pestana; }"
+        ))
+        self._nav.setCurrentRow(0)
+        content_layout.addWidget(self._nav, 0, Qt.AlignmentFlag.AlignTop)
+
+        self._stack = QStackedWidget()
+
+        def _seccion(titulo_txt: str) -> tuple[QWidget, QVBoxLayout]:
+            pagina = QWidget()
+            pagina.setStyleSheet("background: transparent; border: none;")
+            col = QVBoxLayout(pagina)
+            col.setContentsMargins(0, 0, 0, 0)
+            col.setSpacing(14)
+            head = QLabel(titulo_txt)
+            head.setStyleSheet(_qss(
+                "background: transparent; border: none; color: $texto;"
+                "font-size: 20px; font-weight: 300;"
+            ))
+            col.addWidget(head)
+            return pagina, col
+
+        # ---- General: apariencia ---------------------------------------
+        pagina_general, col_general = _seccion("General")
+        tema_titulo = QLabel("Tema")
+        tema_titulo.setStyleSheet(_qss(
+            "background: transparent; border: none; color: $texto;"
+            "font-size: 15px; font-weight: 600;"
+        ))
+        col_general.addWidget(tema_titulo)
+        fila_tema = QHBoxLayout()
+        self.theme_combo = QComboBox()
+        for clave in theme_mod.THEMES:
+            self.theme_combo.addItem(theme_mod.ETIQUETAS[clave], clave)
+        actual = theme_mod.current_theme()
+        self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(actual)))
+        self.theme_combo.currentIndexChanged.connect(self._on_theme_changed)
+        fila_tema.addWidget(self.theme_combo)
+        self.theme_label = QLabel(f"Activo: {theme_mod.ETIQUETAS[actual]}")
+        self.theme_label.setStyleSheet(_qss(
+            "background: transparent; border: none; color: $suave;"
+            "font-size: 12px;"
+        ))
+        fila_tema.addWidget(self.theme_label)
+        fila_tema.addStretch(1)
+        col_general.addLayout(fila_tema)
+        col_general.addStretch(1)
+        self._stack.addWidget(pagina_general)
+
+        # ---- Datos: rutas, estructura, respaldos y migracion legacy -----
+        pagina_datos, col_datos = _seccion("Datos")
         self.cards: dict[str, PathCard] = {}
         for field_name, title, hint in (
             (
@@ -209,58 +331,67 @@ class MaintenancePage(QWidget):
             card.probe_button.setEnabled(self.can_edit)
             card.explore_button.setEnabled(self.can_edit)
             self.cards[field_name] = card
-            paths_layout.addWidget(card)
+            col_datos.addWidget(card)
 
-        paths_layout.addWidget(self._build_layout_box())
+        col_datos.addWidget(self._build_layout_box())
 
         backups_row = QHBoxLayout()
-        backups_row.addWidget(QLabel("Backups: antigüedad máxima (días, 0 = sin definir)"))
+        textos_backups = QVBoxLayout()
+        textos_backups.setSpacing(1)
+        backups_titulo = QLabel("Antigüedad máxima de respaldos")
+        backups_titulo.setStyleSheet(_qss(
+            "background: transparent; border: none; color: $texto;"
+            "font-size: 15px; font-weight: 600;"
+        ))
+        textos_backups.addWidget(backups_titulo)
+        backups_desc = QLabel("En días, 0 = sin definir")
+        backups_desc.setStyleSheet(_qss(
+            "background: transparent; border: none; color: $suave;"
+            "font-size: 12px;"
+        ))
+        textos_backups.addWidget(backups_desc)
+        backups_row.addLayout(textos_backups, 1)
         self.backups_spin = QSpinBox()
         self.backups_spin.setRange(0, _BACKUPS_MAX_DAYS)
         self.backups_spin.setEnabled(self.can_edit)
         backups_row.addWidget(self.backups_spin)
-        paths_layout.addLayout(backups_row)
+        col_datos.addLayout(backups_row)
 
-        if self.can_edit:
-            self.save_button = QPushButton("Guardar configuración")
-            self.save_button.setProperty("primary", "true")
-            self.save_button.clicked.connect(self.save_profile)
-            paths_layout.addWidget(self.save_button)
-        else:
-            note = QLabel("Solo un administrador puede modificar las rutas.")
-            paths_layout.addWidget(note)
-            self.save_button = None
+        if not self.can_edit:
+            col_datos.addWidget(
+                QLabel("Solo un administrador puede modificar las rutas.")
+            )
         self.save_label = QLabel("")
-        paths_layout.addWidget(self.save_label)
-        content_layout.addWidget(paths_box)
+        col_datos.addWidget(self.save_label)
 
-        # ---- apariencia (todos los roles) -------------------------------
-        appearance_box = QGroupBox("Apariencia")
-        appearance_layout = QHBoxLayout(appearance_box)
-        appearance_layout.addWidget(QLabel("Tema"))
-        self.theme_combo = QComboBox()
-        for clave in theme_mod.THEMES:
-            self.theme_combo.addItem(theme_mod.ETIQUETAS[clave], clave)
-        actual = theme_mod.current_theme()
-        self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(actual)))
-        self.theme_combo.currentIndexChanged.connect(self._on_theme_changed)
-        appearance_layout.addWidget(self.theme_combo)
-        self.theme_label = QLabel(f"Activo: {theme_mod.ETIQUETAS[actual]}")
-        appearance_layout.addWidget(self.theme_label)
-        appearance_layout.addStretch(1)
-        content_layout.addWidget(appearance_box)
+        # ---- migracion legacy (admin only) ------------------------------
+        if self.can_edit:
+            self.migrate_button = QPushButton("Migrar carpetas de meses legacy (one-shot)")
+            self.migrate_button.clicked.connect(self.migrate_legacy)
+            col_datos.addWidget(self.migrate_button)
+            self.migrate_label = QLabel("")
+            self.migrate_label.setWordWrap(True)
+            col_datos.addWidget(self.migrate_label)
+        else:
+            self.migrate_button = None
+            self.migrate_label = None
+        col_datos.addStretch(1)
+        self._stack.addWidget(pagina_datos)
 
-        # ---- sync panel (every role) -----------------------------------
-        sync_box = QGroupBox("Sincronización")
-        sync_layout = QVBoxLayout(sync_box)
+        # ---- Sincronizacion ----------------------------------------------
+        pagina_sync, col_sync = _seccion("Sincronización")
         self.pending_label = QLabel("Pendientes de enviar: …")
-        sync_layout.addWidget(self.pending_label)
+        self.pending_label.setStyleSheet(_qss(
+            "background: transparent; border: none; color: $texto;"
+            "font-size: 15px; font-weight: 600;"
+        ))
+        col_sync.addWidget(self.pending_label)
         self.last_error_label = QLabel("")
         self.last_error_label.setWordWrap(True)
-        sync_layout.addWidget(self.last_error_label)
+        col_sync.addWidget(self.last_error_label)
         self.error_list = QListWidget()
         self.error_list.setMaximumHeight(90)
-        sync_layout.addWidget(self.error_list)
+        col_sync.addWidget(self.error_list)
         retry_row = QHBoxLayout()
         self.retry_button = QPushButton("Reintentar ahora")
         self.retry_button.clicked.connect(self.retry_now)
@@ -269,24 +400,15 @@ class MaintenancePage(QWidget):
         self.progress_bar.setValue(0)
         retry_row.addWidget(self.retry_button)
         retry_row.addWidget(self.progress_bar, 1)
-        sync_layout.addLayout(retry_row)
+        col_sync.addLayout(retry_row)
         self.sync_status_label = QLabel("")
         self.sync_status_label.setWordWrap(True)
-        sync_layout.addWidget(self.sync_status_label)
-        content_layout.addWidget(sync_box)
+        col_sync.addWidget(self.sync_status_label)
+        col_sync.addStretch(1)
+        self._stack.addWidget(pagina_sync)
 
-        # ---- legacy migration (admin only) ------------------------------
-        if self.can_edit:
-            self.migrate_button = QPushButton("Migrar carpetas de meses legacy (one-shot)")
-            self.migrate_button.clicked.connect(self.migrate_legacy)
-            content_layout.addWidget(self.migrate_button)
-            self.migrate_label = QLabel("")
-            self.migrate_label.setWordWrap(True)
-            content_layout.addWidget(self.migrate_label)
-        else:
-            self.migrate_button = None
-            self.migrate_label = None
-
+        self._nav.currentRowChanged.connect(self._stack.setCurrentIndex)
+        content_layout.addWidget(self._stack, 1)
         content_layout.addStretch(1)
         scroll.setWidget(content)
         layout.addWidget(scroll, 1)
