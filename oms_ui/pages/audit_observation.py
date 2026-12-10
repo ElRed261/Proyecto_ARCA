@@ -584,7 +584,9 @@ class AuditObservationPage(QWidget):
             "Guardar correcciones", primario=True, rol="rust"
         )
         self.export_button.setObjectName("saveButton")
-        self.export_button.setIcon(lucide_icon("save", _qss("$texto"), 15))
+        self.export_button.setIcon(
+            lucide_icon("save", _qss("$sobre_acento"), 15)
+        )
         self.export_button.clicked.connect(self.export_corrected)
         acciones.addWidget(self.export_button)
         self.close_button = boton_cabecera("Terminar auditoría")
@@ -712,6 +714,7 @@ class AuditObservationPage(QWidget):
 
         right = QVBoxLayout()
         right.setSpacing(12)
+        right.addWidget(self._cli_card())
         right.addWidget(self._state_card())
         right.addWidget(self._marks_card(), 1)
         body.addLayout(right, 1)
@@ -799,18 +802,6 @@ class AuditObservationPage(QWidget):
             "border-bottom: 2px solid $rust; padding-bottom: 5px;"
         ))
         column.addWidget(rotulo)
-        fila_peek = QHBoxLayout()
-        for module in ("3074", "4074", "5074"):
-            button = QPushButton(f"CLI {module}")
-            button.setObjectName("cliButton")
-            button.setMinimumWidth(92)
-            button.clicked.connect(
-                lambda _=False, m=module: self.show_cli_reference(m)
-            )
-            fila_peek.addWidget(button)
-            self.cli_buttons[module] = button
-        fila_peek.addStretch(1)
-        column.addLayout(fila_peek)
         # Observador de la observación: el mockup lo muestra como primer campo
         # de lectura de la tarjeta, como bloque gris con texto bold.
         observador_holder = self._field("__observador__", "Observador")
@@ -837,34 +828,75 @@ class AuditObservationPage(QWidget):
             campos = list(rows)
             for inicio in range(0, len(campos), 7):
                 tanda = campos[inicio:inicio + 7]
-                banda = QWidget()
-                banda.setStyleSheet("background: transparent; border: none;")
-                bh = QHBoxLayout(banda)
-                bh.setContentsMargins(0, 0, 0, 0)
-                bh.setSpacing(8)
-                for _campo, titulo_campo in tanda:
-                    lbl = QLabel(titulo_campo)
-                    lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                    lbl.setWordWrap(True)
-                    lbl.setStyleSheet(_qss(
-                        "background: $rust; color: $sobre_acento;"
-                        "font-size: 11px; font-weight: 600;"
-                        "border: none; border-radius: 0; padding: 5px 0;"
-                    ))
-                    bh.addWidget(lbl, 1)
-                column.addWidget(banda)
-                # Columnas = campos de la banda: un grupo de 6 no deja un
-                # hueco muerto a la derecha (proporción de Windows).
+                column.addWidget(self._banda_campos(tanda))
+                # 7 columnas siempre, como el Sinóptico: una banda de un solo
+                # campo (9SpSpSpSp) queda del mismo ancho que las demás en vez
+                # de rellenar toda la fila.
                 column.addWidget(
-                    self._rows_grid(
-                        (tanda,), columns=len(tanda), rotulos=False
-                    )
+                    self._rows_grid((tanda,), columns=7, rotulos=False)
                 )
         return card
 
     def _instrument_card(self) -> QFrame:
-        card, column = self._card("Cálculos e Instrumentales de Estación")
-        column.addWidget(self._rows_grid(INSTRUMENT_ROWS))
+        """Cálculos e instrumentales con el mismo traje que el Sinóptico:
+        banda de sección y, por cada fila, banda de campos + casillas."""
+        card, column = self._card()
+        column.addWidget(self._rotulo_seccion("CÁLCULOS E INSTRUMENTALES"))
+        for fila in INSTRUMENT_ROWS:
+            column.addWidget(self._banda_campos(list(fila)))
+            column.addWidget(
+                self._rows_grid((tuple(fila),), columns=7, rotulos=False)
+            )
+        return card
+
+    def _rotulo_seccion(self, texto: str) -> QLabel:
+        """Rótulo de sección de la hoja (filete rust), reutilizable."""
+        rotulo = QLabel(texto)
+        rotulo.setStyleSheet(_qss(
+            "background: transparent; color: $texto; font-size: 11px;"
+            "font-weight: 600;"
+            "border-bottom: 2px solid $rust; padding-bottom: 5px;"
+        ))
+        return rotulo
+
+    def _banda_campos(self, campos: list[tuple[str, str]]) -> QWidget:
+        """Banda rust con el nombre de cada campo, alineada a 7 columnas."""
+        banda = QWidget()
+        banda.setStyleSheet("background: transparent; border: none;")
+        bh = QHBoxLayout(banda)
+        bh.setContentsMargins(0, 0, 0, 0)
+        bh.setSpacing(8)
+        for _campo, titulo_campo in campos:
+            lbl = QLabel(titulo_campo)
+            lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            lbl.setWordWrap(True)
+            lbl.setStyleSheet(_qss(
+                "background: $rust; color: $sobre_acento;"
+                "font-size: 11px; font-weight: 600;"
+                "border: none; border-radius: 0; padding: 5px 0;"
+            ))
+            bh.addWidget(lbl, 1)
+        # Los campos que faltan hasta 7 quedan en blanco (misma grilla).
+        for _ in range(7 - len(campos)):
+            bh.addWidget(QWidget(), 1)
+        return banda
+
+    def _cli_card(self) -> QFrame:
+        """Consulta de las vistas CLI, en su propia tarjeta."""
+        card, column = self._card("Vistas CLI")
+        fila = QHBoxLayout()
+        fila.setSpacing(6)
+        for module in ("3074", "4074", "5074"):
+            button = QPushButton(f"CLI {module}")
+            button.setObjectName("cliButton")
+            button.setMinimumWidth(92)
+            button.clicked.connect(
+                lambda _=False, m=module: self.show_cli_reference(m)
+            )
+            fila.addWidget(button)
+            self.cli_buttons[module] = button
+        fila.addStretch(1)
+        column.addLayout(fila)
         return card
 
     def _state_card(self) -> QFrame:
