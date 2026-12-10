@@ -4,7 +4,7 @@ description: "Trigger: cambiar un color, espaciado, tipografía o borde en OMS, 
 license: MIT
 metadata:
   author: elred261
-  version: "2.2"
+  version: "2.3"
 ---
 
 # OMS · Línea gráfica
@@ -17,6 +17,21 @@ vocabulario; los números salen de acá.
 
 Si algo no está en este documento, **se mide antes de inventarlo**. No se
 recuerda Windows de memoria.
+
+## Crashing patterns de PySide (aprendidos a la mala)
+
+- **`QGraphicsDropShadowEffect` sobre un widget que se destruye** → *segfault* al
+  cerrar. Por eso mosaicos y tiles van **planos**: no se usa `elevar()`.
+- **Conectar señales (`currentTextChanged`, etc.) con `lambda`** a un slot de la
+  propia página → durante la destrucción Qt emite la señal, la lambda toca
+  widgets muertos y el proceso aborta. Usar **método enlazado** (Qt lo
+  desconecta solo) con una guarda.
+- **`setParent(None)` + `deleteLater()`** sobre los hijos de un layout que se
+  refresca → objetos a medio destruir («shared QObject was deleted directly»).
+  Destruir **sincrónicamente** con `shiboken6.delete` después de `takeAt`.
+- **`from PySide6 import sip` no existe**: el módulo es `shiboken6`.
+- Un `background:`/`border:` **sin selector** en un `QWidget` se hereda a todos
+  los hijos y les borra su estilo: siempre `QWidget#id { ... }`.
 
 ## Reglas duras del dueño
 
