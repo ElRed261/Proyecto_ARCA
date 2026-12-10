@@ -123,6 +123,27 @@ def _secciones_synop():
         )),
     )
 
+#: Bandas del grid del Sinóptico, copiadas 1:1 para que la hoja de auditoría
+#: tenga la MISMA disposición (sólo cambia el acento a rust).
+BANDAS_SINOP: tuple[tuple[str, int], ...] = (
+    ("MiMiMjMj", 1), ("YYGGIw", 1), ("IIiii", 1), ("Fecha", 4),
+    ("IrIXHVV", 1), ("Nddff", 1), ("1snTTT", 1), ("2snTdTdTd", 1),
+    ("4PPPP", 1), ("5aPPP", 1), ("7wwW1W2", 1),
+    ("8NhCLCMCH", 1), ("333", 1), ("0CSDLDMDH", 1), ("1snTxTxTx", 1),
+    ("2snTnTnTn", 1), ("3Ejjj", 1), ("5EEEjE", 1),
+    ("5nFnFnFn", 1), ("56DLDMDH", 1), ("58/59P24P24P24", 1),
+    ("6RRRtr", 1), ("7R24R24R24R24", 1), ("8NsChshs", 1), ("8NsChshs", 1),
+    ("8NsChshs", 1), ("8NsChshs", 1), *[("9SpSpSp", 1)] * 9,
+    ("9SpSpSp", 1), ("555", 1), ("29UUU", 1),
+)
+
+
+def _norm(texto: str) -> str:
+    """Normaliza un rótulo para comparar códigos OMM con etiquetas del main."""
+    return "".join(
+        ch for ch in texto.lower() if ch.isalnum()
+    )
+
 #: Campos que repiten el mismo dato en dos grupos del formulario: si el primero
 #: trae valor, el segundo se desactiva (regla del dueño: el 0CS y el 56 son el
 #: mismo contenido y marcar los dos no tiene sentido).
@@ -703,7 +724,6 @@ class AuditObservationPage(QWidget):
         left_column.setContentsMargins(0, 0, 0, 0)
         left_column.setSpacing(12)
         left_column.addWidget(self._synop_card())
-        left_column.addWidget(self._instrument_card())
         left_column.addStretch(1)
 
         scroll = QScrollArea()
@@ -781,29 +801,34 @@ class AuditObservationPage(QWidget):
         index = 0
         for row in rows:
             for campo, title in row:
-                grid.addWidget(
-                    self._field(campo, title if rotulos else ""),
-                    index // columns, index % columns,
-                )
+                if campo:
+                    celda = self._field(campo, title if rotulos else "")
+                else:
+                    celda = QLineEdit()
+                    celda.setReadOnly(True)
+                    celda.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                    celda.setStyleSheet(_qss(
+                        "QLineEdit { background: $panel; border: 1px solid $borde;"
+                        " border-radius: 0; padding: 0 6px; color: $suave; }"
+                    ))
+                grid.addWidget(celda, index // columns, index % columns)
                 index += 1
         for column_index in range(columns):
             grid.setColumnStretch(column_index, 1)
         return holder
 
     def _synop_card(self) -> QFrame:
-        # Sin título: la forma del mockup entra directo al observador y a la
-        # grilla. La consulta de CLI vive en una fila compacta, fuera del
-        # camino, porque el mockup no la muestra pero es funcional.
+        """Copia 1:1 del grid del Sinóptico, en rust.
+
+        Misma secuencia de bandas y mismas casillas que `SynopticPage`, con los
+        campos de la observación (los dos módulos editan el mismo dato). Cambia
+        solo el acento: azul oscuro → rust. Los estados de marca (rojo) y
+        corrección (verde) se conservan porque cada casilla sigue saliendo de
+        `self._field`.
+        """
         card, column = self._card()
-        rotulo = QLabel("SECCIONES SYNOP OMM")
-        rotulo.setStyleSheet(_qss(
-            "background: transparent; color: $texto; font-size: 11px;"
-            "font-weight: 600;"
-            "border-bottom: 2px solid $rust; padding-bottom: 5px;"
-        ))
-        column.addWidget(rotulo)
-        # Observador de la observación: el mockup lo muestra como primer campo
-        # de lectura de la tarjeta, como bloque gris con texto bold.
+        column.addWidget(self._rotulo_seccion("SECCIONES SYNOP OMM"))
+
         observador_holder = self._field("__observador__", "Observador")
         observador = self.cells["__observador__"]
         observador.setObjectName("observerName")
@@ -815,39 +840,166 @@ class AuditObservationPage(QWidget):
             " font-size: 12px; font-weight: 600; }"
         ))
         column.addWidget(observador_holder)
-        for section_title, rows in SYNOP_SECTIONS:
-            caption = QLabel(section_title)
-            caption.setStyleSheet(_qss(
-                "background: transparent; color: $texto; font-size: 11px;"
-                "font-weight: 600;"
-                "border-bottom: 2px solid $rust; padding-bottom: 5px;"
-            ))
-            column.addWidget(caption)
-            # Grilla del sandbox: banda rust por campo sobre su celda,
-            # en tandas de 7 columnas (la forma del Sinóptico).
-            campos = list(rows)
-            for inicio in range(0, len(campos), 7):
-                tanda = campos[inicio:inicio + 7]
-                column.addWidget(self._banda_campos(tanda))
-                # 7 columnas siempre, como el Sinóptico: una banda de un solo
-                # campo (9SpSpSpSp) queda del mismo ancho que las demás en vez
-                # de rellenar toda la fila.
-                column.addWidget(
-                    self._rows_grid((tanda,), columns=7, rotulos=False)
-                )
-        return card
 
-    def _instrument_card(self) -> QFrame:
-        """Cálculos e instrumentales con el mismo traje que el Sinóptico:
-        banda de sección y, por cada fila, banda de campos + casillas."""
-        card, column = self._card()
-        column.addWidget(self._rotulo_seccion("CÁLCULOS E INSTRUMENTALES"))
-        for fila in INSTRUMENT_ROWS:
-            column.addWidget(self._banda_campos(list(fila)))
-            column.addWidget(
-                self._rows_grid((tuple(fila),), columns=7, rotulos=False)
-            )
-        return card
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(10)
+        fila = [0]
+
+        def banda(etiquetas: list[tuple[str, int]]) -> None:
+            """Banda rust de 7 columnas con tramos, igual que el Sinóptico.
+
+            Cada rótulo ocupa su tramo (``Fecha`` cruza 4), así la banda queda
+            alineada con las casillas de abajo.
+            """
+            caja = QWidget()
+            caja.setObjectName("bandaSinop")
+            caja.setStyleSheet(_qss(
+                "QWidget#bandaSinop { background: transparent; border: none; }"
+            ))
+            h = QGridLayout(caja)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.setHorizontalSpacing(8)
+            h.setVerticalSpacing(0)
+            col = 0
+            for texto, span in etiquetas:
+                lbl = QLabel(texto)
+                lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                lbl.setWordWrap(True)
+                lbl.setStyleSheet(_qss(
+                    "background: $rust; color: $sobre_acento;"
+                    "font-size: 11px; font-weight: 600;"
+                    "border: none; border-radius: 0; padding: 5px 0;"
+                ))
+                h.addWidget(lbl, 0, col, 1, span)
+                col += span
+            grid.addWidget(caja, fila[0], 0, 1, 7)
+            fila[0] += 1
+
+        def celdas(campos: list[str | None], textos: dict[int, str] | None = None,
+                   spans: dict[int, int] | None = None) -> None:
+            textos = textos or {}
+            spans = spans or {}
+            for col, campo in enumerate(campos):
+                celda = (
+                    self._campo_suelto(textos.get(col, "")) if not campo
+                    else self._field(campo, "")
+                )
+                grid.addWidget(celda, fila[0], col, 1, spans.get(col, 1))
+            fila[0] += 1
+
+        banda([("MiMiMjMj", 1), ("YYGGIw", 1), ("IIiii", 1), ("Fecha", 4)])
+        celdas([None, "meteo_2_1", None, None],
+               textos={0: "AAXX", 2: self.station,
+                       3: getattr(self, "_fecha_corta", self.fecha)},
+               spans={3: 4})
+
+        for etiquetas, campos in (
+            (["IrIXHVV", "Nddff", "1snTTT", "2snTdTdTd", "4PPPP", "5aPPP",
+              "7wwW1W2"],
+             ["meteo_4_irixhvv", "meteo_4_1", "meteo_6_3", "meteo_6_4",
+              None, None, "meteo_4_6"]),
+            (["8NhCLCMCH", "333", "0CSDLDMDH", "1snTxTxTx", "2snTnTnTn",
+              "3Ejjj", "5EEEjE"],
+             ["meteo_6_0", None, "meteo_6_2", "meteo_6_5", "meteo_6_6",
+              None, None]),
+            (["5nFnFnFn", "56DLDMDH", "58/59P24P24P24", "6RRRtr",
+              "7R24R24R24R24", "8NsChshs", "8NsChshs"],
+             ["meteo_8_0", "meteo_8_1", None, "meteo_8_3", "meteo_8_4",
+              "meteo_8_5", "meteo_8_6"]),
+        ):
+            banda([(e, 1) for e in etiquetas])
+            celdas(campos, textos={5: "333"} if "333" in etiquetas else None)
+
+        for etiquetas, campo_base in (
+            (["8NsChshs", "8NsChshs"] + ["9SpSpSpSp"] * 5, 10),
+            (["9SpSpSpSp"] * 7, 12),
+            (["9SpSpSpSp"] * 7, 14),
+        ):
+            banda([(e, 1) for e in etiquetas])
+            celdas([f"meteo_{campo_base}_{c}" for c in range(7)])
+
+        banda([*[("9SpSpSpSp", 1)] * 5, ("555", 1), ("29UUU", 1)])
+        celdas([f"meteo_16_{c}" for c in range(5)] + [None, None],
+               textos={5: "555"})
+
+        for col in range(7):
+            grid.setColumnStretch(col, 1)
+        column.addLayout(grid)
+
+        # ---- Cálculos de Estación: la otra tarjeta del Sinóptico ----------
+        calculos, col_calc = self._card()
+        col_calc.addWidget(self._rotulo_seccion("CÁLCULOS DE ESTACIÓN"))
+        calc = QGridLayout()
+        calc.setHorizontalSpacing(8)
+        calc.setVerticalSpacing(10)
+        fila_calc = [0]
+
+        def banda_calc(etiquetas: list[str]) -> None:
+            caja = QWidget()
+            caja.setStyleSheet("background: transparent; border: none;")
+            h = QHBoxLayout(caja)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.setSpacing(8)
+            for texto in etiquetas:
+                lbl = QLabel(texto)
+                lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                lbl.setWordWrap(True)
+                lbl.setStyleSheet(_qss(
+                    "background: $rust; color: $sobre_acento;"
+                    "font-size: 11px; font-weight: 600;"
+                    "border: none; border-radius: 0; padding: 5px 0;"
+                ))
+                h.addWidget(lbl, 1)
+            calc.addWidget(caja, fila_calc[0], 0, 1, 7)
+            fila_calc[0] += 1
+
+        def celdas_calc(campos: list[str | None]) -> None:
+            for col, campo in enumerate(campos):
+                celda = (
+                    self._campo_suelto("") if not campo
+                    else self._field(campo, "")
+                )
+                calc.addWidget(celda, fila_calc[0], col)
+            fila_calc[0] += 1
+
+        banda_calc(["Presión de la Estación", "P 3 Horas", "P 24 Horas",
+                    "Presión NMM", "Corrección por Altitud", "Tendencia Car",
+                    "Tendencia Dif"])
+        celdas_calc(["pres_est", "p3", "p24", "pres_nmm", "correc_alt",
+                     "tend_car", "tend_dif"])
+        banda_calc(["Temp. Seca (Ts)", "Temp. Húmeda (Th)", "T. Máxima",
+                    "T. Mínima", "T. Máx. 24h", "T. Mín. 24h"])
+        celdas_calc(["ts", "th", "t_max", "t_min", "t_max_24h", "t_min_24h",
+                     None])
+        for col in range(7):
+            calc.setColumnStretch(col, 1)
+        col_calc.addLayout(calc)
+
+        # Selector propio: un `background/border` suelto se hereda a los hijos
+        # y les borra el borde de sus casillas (bug ya conocido).
+        envoltorio = QWidget()
+        envoltorio.setObjectName("hojaAuditoria")
+        envoltorio.setStyleSheet(_qss(
+            "QWidget#hojaAuditoria { background: transparent; border: none; }"
+        ))
+        v = QVBoxLayout(envoltorio)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(12)
+        v.addWidget(card)
+        v.addWidget(calculos)
+        return envoltorio
+
+    def _campo_suelto(self, texto: str) -> QLineEdit:
+        """Casilla de solo lectura del grid (constantes y metadatos)."""
+        celda = QLineEdit(texto)
+        celda.setReadOnly(True)
+        celda.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        celda.setStyleSheet(_qss(
+            "QLineEdit { background: $panel; border: 1px solid $borde;"
+            " border-radius: 0; padding: 0 6px; color: $suave; }"
+        ))
+        return celda
 
     def _rotulo_seccion(self, texto: str) -> QLabel:
         """Rótulo de sección de la hoja (filete rust), reutilizable."""
