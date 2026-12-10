@@ -25,16 +25,31 @@ comportamiento; ese sistema queda como oráculo de verificación.
 
 ## Capturas
 
+Interfaz real, no maquetas: las imágenes salen de las páginas del programa
+(`tools/capturar_pantallas.py`) sobre la base de datos.
+
 <p align="center">
   <img src="docs/screenshots/synoptic.png" alt="Observación sinóptica" width="100%">
   <br/>
-  <sub><b>Observación sinóptica</b> — los 24 grupos 9Sp, grilla agrupada por sección FM 12, progreso por hora y cálculos de estación en vivo.</sub>
+  <sub><b>Observación sinóptica</b> — la grilla FM 12 con sus 16 filas y el rótulo de cada grupo encima de sus campos, el observador del turno, el selector de hora y los módulos CLI a la derecha.</sub>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/audit.png" alt="Auditoría" width="100%">
+  <img src="docs/screenshots/audit.png" alt="Auditoría de una observación" width="100%">
   <br/>
-  <sub><b>Auditoría</b> — marcado de error por campo, corrección con justificación, cierre del día y reporte por observador.</sub>
+  <sub><b>Auditoría de una observación</b> — cada campo marcable, el historial de marcas del turno y la cola de pendientes del día.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/summary.png" alt="Resumen mensual" width="100%">
+  <br/>
+  <sub><b>Resumen mensual</b> — historial agrupado por estación, con el período y los días analizados de cada reporte.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/cli3074.png" alt="CLI 3074" width="100%">
+  <br/>
+  <sub><b>CLI 3074</b> — las 24 horas del día en una hoja, con las filas principales destacadas y los fenómenos marcables.</sub>
 </p>
 
 ---
