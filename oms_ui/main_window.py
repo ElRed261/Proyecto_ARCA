@@ -467,30 +467,42 @@ class MainWindow(QMainWindow):
         from oms_ui.pages.audit import AuditPage
         from oms_ui.pages.audit_report import AuditReportPage
 
-        tabs = QTabWidget()
+        # Sin pestanas (el sandbox no las tiene): el reporte se abre desde
+        # el boton de la cabecera de Auditoria y se vuelve con un volver.
+        contenedor = QWidget()
+        col = QVBoxLayout(contenedor)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(4)
+        volver = QPushButton("‹ Volver a revisar")
+        volver.setCursor(Qt.CursorShape.PointingHandCursor)
+        volver.setStyleSheet(_qss(
+            "QPushButton { background: transparent; border: none;"
+            " color: $suave; font-size: 13px; padding: 4px 8px;"
+            " text-align: left; }"
+            "QPushButton:hover { background: $pestana; color: $texto; }"
+        ))
+        volver.hide()
+        col.addWidget(volver)
+        stack = QStackedWidget()
+        contenedor._stack = stack
+        contenedor._volver = volver
         wizard = AuditPage(
             conn,
             resolve_base_dir(conn),
             role=self.role,
             on_open_day=self._open_observation,
-            on_open_report=lambda: tabs.setCurrentIndex(1),
+            on_open_report=lambda: (
+                stack.setCurrentIndex(1),
+                volver.show(),
+            ),
         )
-        tabs.addTab(wizard, "Revisar")
-        tabs.addTab(AuditReportPage(conn, role=self.role), "Reporte")
-        # the module's orange, not the application default: the switch between
-        # reviewing and reporting is part of the audit screen (owner round 29)
-        tabs.setStyleSheet(_qss(
-            "QTabWidget::pane { border: none; background: $panel_alt; }"
-            "QTabBar::tab { background: $superficie; color: $suave;"
-            " border: 1px solid $borde; border-bottom: none;"
-            " border-top-left-radius: 10px; border-top-right-radius: 10px;"
-            " padding: 9px 22px; margin-right: 4px; font-weight: 600;"
-            " font-size: 13px; }"
-            "QTabBar::tab:hover { color: $naranja_fuerte; }"
-            "QTabBar::tab:selected { background: $naranja_alt; color: $superficie;"
-            " border-color: $naranja_alt; }"
-        ))
-        return tabs
+        stack.addWidget(wizard)
+        stack.addWidget(AuditReportPage(conn, role=self.role))
+        volver.clicked.connect(
+            lambda: (stack.setCurrentIndex(0), volver.hide())
+        )
+        col.addWidget(stack, 1)
+        return contenedor
 
     def _build_page(self, page_id: str) -> QWidget:
         conn = self._open_conn()

@@ -389,10 +389,9 @@ def test_main_window_shows_real_pages_for_admin(qtbot, fresh_db):
     assert isinstance(window._pages["admin"], StationsAdminPage)
     assert isinstance(window._pages["maintenance"], MaintenancePage)
     assert isinstance(window._pages["transform"], TransformarPage)
-    audit_tabs = window._pages["audit"]
-    assert isinstance(audit_tabs, QTabWidget)
-    assert isinstance(audit_tabs.widget(0), AuditPage)
-    assert isinstance(audit_tabs.widget(1), AuditReportPage)
+    audit_stack = window._pages["audit"]._stack
+    assert isinstance(audit_stack.widget(0), AuditPage)
+    assert isinstance(audit_stack.widget(1), AuditReportPage)
     _assert_no_placeholders(window)
 
 

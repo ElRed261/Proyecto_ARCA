@@ -173,7 +173,7 @@ class AuditReportPage(QWidget):
         self.tabs.setStyleSheet(_qss(
             "QTabBar::tab { background: $superficie; color: $suave;"
             " border: 1px solid $borde; border-bottom: none;"
-            " border-top-left-radius: 9px; border-top-right-radius: 9px;"
+            " border-radius: 0;"
             " padding: 8px 18px; margin-right: 4px; font-weight: 600; }"
             "QTabBar::tab:selected { background: $naranja_alt; color: $superficie;"
             " border-color: $naranja_alt; }"
