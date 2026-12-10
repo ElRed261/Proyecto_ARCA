@@ -481,7 +481,7 @@ class StationsAdminPage(QWidget):
             item = layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
-                widget.setParent(None)
+                widget.hide()
                 widget.deleteLater()
 
     def _nav_estilo(self, activo: bool) -> str:
