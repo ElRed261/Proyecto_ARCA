@@ -825,8 +825,8 @@ class AuditPage(QWidget):
         col.setContentsMargins(20, 12, 20, 12)
         col.setSpacing(4)
         col.addLayout(self._fila_mes())
-        # Interlineado título -> letras: 8 px (antes 4, se veían pegadas).
-        col.addSpacing(8)
+        # Interlineado título -> letras: 20 px (con 8 todavía se veían cerca).
+        col.addSpacing(20)
 
         letras = QGridLayout()
         letras.setContentsMargins(0, 0, 0, 0)

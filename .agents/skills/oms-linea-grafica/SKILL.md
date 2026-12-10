@@ -251,7 +251,7 @@ captura del sandbox**, no contra una idea propia de Windows.
 
 | Entre | Aire |
 |---|---|
-| Indicador del mes y letras L M X J V S D | **8 px** (menos se ve pegado) |
+| Indicador del mes y letras L M X J V S D | **20 px** (con 8 todavía se ve cerca) |
 | Letras de la semana y primera fila de días | 0 (la celda ya trae su margen) |
 | Filas de días del calendario | paso de **39-40 px** (número 34 + punto 5 + 2 de margen) |
 | Rótulo de sección y su contenido | **8 px** |
