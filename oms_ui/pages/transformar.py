@@ -14,7 +14,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QApplication,
@@ -62,9 +62,9 @@ QTreeWidget { background: $superficie; color: $texto; font-size: 12px;
               alternate-background-color: $panel_alt;
               selection-background-color: $texto_alt; selection-color: $superficie; }
 QTreeWidget::item { padding: 3px; }
-QPushButton#tPrimary { background: $acento; color: $banda_texto; border: none;
+QPushButton#tPrimary { background: $verde; color: $banda_texto; border: none;
                        border-radius: 0; padding: 9px 20px; font-weight: 600; }
-QPushButton#tPrimary:hover { background: $acento_hover; }
+QPushButton#tPrimary:hover { background: $verde_hover; }
 QPushButton#tSecondary { background: $superficie; color: $texto_alt;
                          border: 1px solid $borde_input; border-radius: 0;
                          padding: 8px 16px; font-weight: 600; }
@@ -121,6 +121,24 @@ class _Conversion(QThread):
         self.terminado.emit(reporte)
 
 
+class _DropZone(QFrame):
+    """Zona de arrastre punteada del sandbox: acepta una carpeta del SO."""
+
+    carpeta_soltada = Signal(str)
+
+    def dragEnterEvent(self, evento) -> None:  # noqa: N802 - API de Qt
+        if evento.mimeData().hasUrls():
+            evento.acceptProposedAction()
+
+    def dropEvent(self, evento) -> None:  # noqa: N802 - API de Qt
+        for url in evento.mimeData().urls():
+            ruta = url.toLocalFile()
+            if ruta and Path(ruta).is_dir():
+                self.carpeta_soltada.emit(ruta)
+                evento.acceptProposedAction()
+                return
+
+
 class TransformarPage(QWidget):
     """Carpeta completa → documentos v3 en el dato OMS, con reporte en vivo."""
 
@@ -133,43 +151,70 @@ class TransformarPage(QWidget):
         page.setSpacing(12)
         self.setStyleSheet(_qss(PAGE_QSS))
 
-        cabecera = QVBoxLayout()
-        cabecera.setSpacing(2)
-        titulo = QLabel("Transformación de datos")
+        cabecera = QHBoxLayout()
+        cabecera.setSpacing(12)
+        textos = QVBoxLayout()
+        textos.setSpacing(2)
+        titulo = QLabel("Transformar")
         titulo.setObjectName("tTitle")
-        sub = QLabel(
-            "Convierte los Excel de una carpeta en los JSON de observación del OMS")
+        sub = QLabel("De planillas Excel a SYNOP")
         sub.setObjectName("tSub")
-        cabecera.addWidget(titulo)
-        cabecera.addWidget(sub)
+        textos.addWidget(titulo)
+        textos.addWidget(sub)
+        cabecera.addLayout(textos)
+        cabecera.addStretch(1)
         page.addLayout(cabecera)
 
-        card_fila = QHBoxLayout()
-        card_fila.setContentsMargins(16, 14, 16, 14)
-        card_fila.setSpacing(10)
-        tarjeta = QFrame()
-        tarjeta.setObjectName("tCard")
-        tarjeta.setLayout(card_fila)
-        page.addWidget(tarjeta)
-
+        zona = _DropZone()
+        zona.setObjectName("tDrop")
+        zona.setAcceptDrops(True)
+        zona.setStyleSheet(_qss(
+            "QFrame#tDrop { background: $panel; border: 1px dashed $borde_input;"
+            " border-radius: 0; }"
+        ))
+        zona.carpeta_soltada.connect(
+            lambda ruta: self.folder_edit.setText(ruta)
+        )
+        page.addWidget(zona)
+        centro = QVBoxLayout(zona)
+        centro.setContentsMargins(24, 28, 24, 28)
+        centro.setSpacing(8)
+        titulo_zona = QLabel("Arrastrá acá la carpeta del mes")
+        titulo_zona.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        titulo_zona.setStyleSheet(_qss(
+            "background: transparent; color: $texto;"
+            "font-size: 15px; font-weight: 600;"
+        ))
+        centro.addWidget(titulo_zona)
+        ayuda = QLabel("Se detecta estación y período desde los archivos")
+        ayuda.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        ayuda.setStyleSheet(_qss(
+            "background: transparent; color: $suave; font-size: 12px;"
+        ))
+        centro.addWidget(ayuda)
+        fila_ruta = QHBoxLayout()
+        fila_ruta.addStretch(1)
         self.folder_edit = QLineEdit()
         self.folder_edit.setPlaceholderText("Ruta de la carpeta de Excel…")
-        elegir = QPushButton("Elegir carpeta…")
-        elegir.setObjectName("tSecondary")
+        self.folder_edit.setFixedWidth(520)
+        fila_ruta.addWidget(self.folder_edit)
+        elegir = QPushButton("Elegir carpeta")
+        elegir.setObjectName("tPrimary")
         elegir.clicked.connect(self._on_elegir)
-        card_fila.addWidget(self.folder_edit, 1)
-        card_fila.addWidget(elegir)
+        fila_ruta.addWidget(elegir)
+        fila_ruta.addStretch(1)
+        centro.addLayout(fila_ruta)
 
         acciones = QHBoxLayout()
         acciones.setSpacing(14)
         self.overwrite = QCheckBox("Sobrescribir los días que ya existen")
         self.overwrite.setStyleSheet(_qss("color: $texto; font-weight: 600;"))
-        self.run_button = QPushButton("Transformar")
+        self.run_button = QPushButton("Analizar")
         self.run_button.setObjectName("tPrimary")
         self.run_button.clicked.connect(self._on_transform)
+        cabecera.addWidget(self.run_button, 0, Qt.AlignmentFlag.AlignTop)
         acciones.addWidget(self.overwrite)
         acciones.addStretch(1)
-        acciones.addWidget(self.run_button)
         page.addLayout(acciones)
 
         self.destino_label = QLabel(f"Destino: {destino_synop(conn)}")
@@ -187,7 +232,28 @@ class TransformarPage(QWidget):
         chips.addStretch(1)
         page.addLayout(chips)
 
+        titulo_res = QLabel("Resultado del análisis")
+        titulo_res.setStyleSheet(_qss(
+            "background: transparent; color: $texto;"
+            "font-size: 17px; font-weight: 600;"
+        ))
+        self._conteo_label = QLabel("")
+        self._conteo_label.setStyleSheet(_qss(
+            "background: transparent; color: $suave; font-size: 12px;"
+        ))
+        fila_res = QHBoxLayout()
+        fila_res.addWidget(titulo_res)
+        fila_res.addStretch(1)
+        fila_res.addWidget(self._conteo_label)
+        page.addLayout(fila_res)
+
         self.tree = QTreeWidget()
+        self.tree.setHeaderHidden(True)
+        self.tree.setStyleSheet(_qss(
+            "QTreeWidget { background: $superficie; border: none;"
+            " font-size: 13px; }"
+            "QTreeWidget::item { padding: 6px 4px; border-bottom: 1px solid $panel; }"
+        ))
         self.tree.setColumnCount(6)
         self.tree.setHeaderLabels(["Archivo", "Resultado", "Estación", "Fecha",
                                    "Modelo", "JSON"])
@@ -199,9 +265,26 @@ class TransformarPage(QWidget):
                 indice, QHeaderView.ResizeMode.ResizeToContents)
         page.addWidget(self.tree, 1)
 
+        titulo_reg = QLabel("Registro")
+        titulo_reg.setStyleSheet(_qss(
+            "background: transparent; color: $texto;"
+            "font-size: 17px; font-weight: 600;"
+        ))
+        page.addWidget(titulo_reg)
+        registro = QFrame()
+        registro.setObjectName("tRegistro")
+        registro.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        registro.setStyleSheet(_qss(
+            "QFrame#tRegistro { background: $panel; border: 1px solid $borde;"
+            " border-radius: 0; }"
+        ))
+        reg_layout = QVBoxLayout(registro)
+        reg_layout.setContentsMargins(12, 10, 12, 10)
         self.estado = QLabel("")
         self.estado.setObjectName("tSub")
-        page.addWidget(self.estado)
+        reg_layout.addWidget(self.estado)
+        reg_layout.addStretch(1)
+        page.addWidget(registro)
 
     # ----------------------------------------------------------- interacción
 
@@ -269,6 +352,7 @@ class TransformarPage(QWidget):
             etiqueta = dict(CHIPS)[clave]
             chip.setText(f"{etiqueta}: {resumen.get(clave, 0)}")
         self.estado.setText(f"Total de archivos evaluados: {resumen.get('total', 0)}")
+        self._conteo_label.setText(f"{resumen.get('total', 0)} archivos")
 
 
 __all__ = ["TransformarPage", "destino_synop"]
