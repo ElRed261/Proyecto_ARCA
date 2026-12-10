@@ -1326,7 +1326,21 @@ class SummaryPage(QWidget):
         tabla.horizontalHeader().setFixedHeight(34)
         tabla.setHorizontalScrollMode(QTableView.ScrollMode.ScrollPerPixel)
         tabla.verticalHeader().setDefaultSectionSize(28)
-        stack.addWidget(tabla)
+        # Excel en Datos; PDF en Gráficos (cada uno donde tiene sentido).
+        fila_datos = QHBoxLayout()
+        fila_datos.addStretch(1)
+        boton_excel = QPushButton("Exportar Excel")
+        boton_excel.setCursor(Qt.CursorShape.PointingHandCursor)
+        boton_excel.clicked.connect(lambda: exportar(doc, "excel"))
+        fila_datos.addWidget(boton_excel)
+
+        caja_datos = QWidget()
+        cd = QVBoxLayout(caja_datos)
+        cd.setContentsMargins(0, 0, 0, 0)
+        cd.setSpacing(8)
+        cd.addLayout(fila_datos)
+        cd.addWidget(tabla, 1)
+        stack.addWidget(caja_datos)
 
         # ---- Gráficos: variables a la derecha ----------------------------
         graficos = QWidget()
@@ -1338,6 +1352,13 @@ class SummaryPage(QWidget):
         centro.setSpacing(8)
         fila_series = QHBoxLayout()
         fila_series.setSpacing(12)
+        fila_pdf = QHBoxLayout()
+        fila_pdf.addStretch(1)
+        boton_pdf = QPushButton("Exportar PDF")
+        boton_pdf.setCursor(Qt.CursorShape.PointingHandCursor)
+        boton_pdf.clicked.connect(lambda: exportar(doc, "pdf"))
+        fila_pdf.addWidget(boton_pdf)
+        centro.addLayout(fila_pdf)
         centro.addLayout(fila_series)
         grafico = GraficoGrupo("temp", series)
         grafico.direcciones = direcciones
@@ -1422,6 +1443,18 @@ class SummaryPage(QWidget):
         grafico_ref = [grafico]
         self._chart = grafico
         stack.addWidget(graficos)
+
+        def exportar(doc_arg: dict, tipo: str) -> None:
+            """Exporta ESTE documento, no el de la página."""
+            previo = self.doc
+            self.doc = doc_arg
+            try:
+                if tipo == "excel":
+                    self.on_export()
+                else:
+                    self.on_export_pdf()
+            finally:
+                self.doc = previo
 
         def ver_datos() -> None:
             stack.setCurrentIndex(0)
