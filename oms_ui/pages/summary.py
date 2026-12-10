@@ -407,7 +407,17 @@ class SummaryPage(QWidget):
         page.setContentsMargins(32, 24, 32, 32)
         page.setSpacing(20)
         page.addLayout(self._build_header())
-        page.addWidget(self._build_card())
+        tarjeta = self._build_card()
+        tarjeta.setMaximumWidth(760)
+        # Alto pegado a su contenido: la tarjeta no se estira con la ventana.
+        tarjeta.setSizePolicy(
+            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
+        )
+        # AlignLeft solo centra en vertical: hay que pedir AlignTop tambien.
+        page.addWidget(
+            tarjeta, 0,
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
+        )
         page.addStretch(1)
 
         scroll.setWidget(content)
@@ -492,6 +502,10 @@ class SummaryPage(QWidget):
         self.stack.addWidget(self._build_charts_view())    # _TAB_CHARTS
         # _TAB_CHARTS lands in T3; the pill stays hidden until then.
         self.charts_tab_button.setVisible(False)
+        # El stack no empuja la tarjeta a todo el alto: se pega a su contenido.
+        self.stack.setSizePolicy(
+            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
+        )
         layout.addWidget(self.stack)
         return card
 
@@ -572,10 +586,10 @@ class SummaryPage(QWidget):
             "QFrame#empty { background-color: $panel_alt;"
             " border: 1px dashed $borde_input; border-radius: 0; }"
         ))
+        self.empty_state.setMaximumHeight(240)
         empty = QVBoxLayout(self.empty_state)
-        empty.setContentsMargins(32, 48, 32, 48)
+        empty.setContentsMargins(32, 24, 32, 24)
         empty.setSpacing(12)
-        empty.addStretch(1)
         icon = QLabel()
         icon.setPixmap(lucide_icon("file-warning", _FAINT, 48).pixmap(QSize(48, 48)))
         icon.setStyleSheet("background: transparent;")
@@ -591,7 +605,6 @@ class SummaryPage(QWidget):
         body.setFixedWidth(440)
         body.setMinimumHeight(66)  # three wrapped lines, never clipped
         empty.addWidget(body, 0, Qt.AlignmentFlag.AlignHCenter)
-        empty.addStretch(1)
 
         self.history_box = QWidget()
         self.history_box.setStyleSheet(_qss("background-color: $superficie;"))
@@ -601,6 +614,9 @@ class SummaryPage(QWidget):
 
         layout.addWidget(self.empty_state)
         layout.addWidget(self.history_box)
+        # Sin este stretch el sobrante se reparte alrededor y el vacio queda
+        # flotando en el medio en vez de pegado arriba.
+        layout.addStretch(1)
         return view
 
     def _build_charts_view(self) -> QWidget:

@@ -239,7 +239,17 @@ Reglas que se derivan:
   tabla o del ancho de su texto medido con `QFontMetrics`.
 
 Errores cometidos: el calendario ocupaba ~1050 px (celdas de 130) y los
-hallazgos se estiraban a 1340; Configuración y Transformar llenaban 1400 px.
+hallazgos se estiraban a 1340; Configuración y Transformar llenaban 1400 px;
+Resumen tenía una caja vacía de 1320×570.
+
+**Trampas de layout que rompen la proporción** (todas ya vistas):
+- `addWidget(w, 0, Qt.AlignLeft)` **centra en vertical**: hay que sumar
+  `Qt.AlignTop`.
+- Un `QVBoxLayout` **sin `addStretch` final** reparte el sobrante *alrededor*
+  del contenido y lo deja flotando en el medio.
+- `QStackedWidget` toma el **alto mínimo de la página más alta** (una tabla):
+  si la tarjeta debe pegarse a su contenido, hay que fijar el alto del stack o
+  alinear su contenido arriba.
 
 ## Botones de cabecera (estándar único)
 
