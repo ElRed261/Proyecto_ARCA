@@ -53,7 +53,7 @@ PAGE_QSS = """
 QFrame#tCard { background: $superficie; border: 1px solid $borde; border-radius: 0; }
 QLabel#tTitle { font-size: 34px; font-weight: 300; color: $texto; }
 QLabel#tSub { color: $suave; font-size: 13px; }
-QLabel#tChip { background: $panel; border-radius: 0; padding: 4px 10px;
+QLabel#tChip { background: transparent; border-radius: 0; padding: 0 6px;
                color: $texto; font-weight: 600; }
 QLineEdit { background: $superficie; border: 1px solid $borde;
             border-radius: 0; padding: 4px 8px; color: $texto_alt; }
@@ -219,7 +219,6 @@ class TransformarPage(QWidget):
 
         self.destino_label = QLabel(f"Destino: {destino_synop(conn)}")
         self.destino_label.setObjectName("tSub")
-        page.addWidget(self.destino_label)
 
         chips = QHBoxLayout()
         chips.setSpacing(8)
@@ -282,6 +281,7 @@ class TransformarPage(QWidget):
         reg_layout.setContentsMargins(12, 10, 12, 10)
         self.estado = QLabel("")
         self.estado.setObjectName("tSub")
+        reg_layout.addWidget(self.destino_label)
         reg_layout.addWidget(self.estado)
         reg_layout.addStretch(1)
         page.addWidget(registro)

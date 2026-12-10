@@ -797,7 +797,7 @@ class AuditObservationPage(QWidget):
         for module in ("3074", "4074", "5074"):
             button = QPushButton(f"CLI {module}")
             button.setObjectName("cliButton")
-            button.setMaximumWidth(86)
+            button.setMinimumWidth(92)
             button.clicked.connect(
                 lambda _=False, m=module: self.show_cli_reference(m)
             )
@@ -1110,6 +1110,11 @@ class AuditObservationPage(QWidget):
             ))
         )
         self.pending_button.setText(f"Siguiente pendiente · {len(marks)}")
+        self.counts_label.setText(
+            f"{len(marks)} marcas sin corregir · "
+            f"{len(corrections)} correcciones por aprobar · "
+            f"{self.sin_revisar_value.text()} campos por revisar"
+        )
         self.empty_marks.setVisible(not marks)
         self.marks_label.setText(
             f"{len(marks)} inconsistencia(s) · {len(corrections)} corrección(es)"

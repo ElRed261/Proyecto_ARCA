@@ -81,7 +81,7 @@ _INK = "$texto_alt"
 _SLATE = "$suave_alt"
 _FAINT = "$tenue"
 _BORDER = "$borde"
-_PAGE = "$panel_alt"
+_PAGE = "$superficie"
 _EMERALD = "$ok"
 
 #: The cell mark (background) for days with approved corrections.
@@ -461,8 +461,8 @@ class SummaryPage(QWidget):
         card = QFrame()
         card.setObjectName("card")
         card.setStyleSheet(_qss(
-            "QFrame#card { background-color: $superficie;"
-            f" border: 1px solid {_BORDER}; border-radius: 0; }}"
+            "QFrame#card { background-color: transparent;"
+            " border: none; border-radius: 0; }"
         ))
         layout = QVBoxLayout(card)
         layout.setContentsMargins(24, 24, 24, 24)
