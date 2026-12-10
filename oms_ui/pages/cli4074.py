@@ -333,8 +333,8 @@ class Cli4074View(QWidget):
                 "QPushButton { border: 1px solid transparent;"
                 " border-radius: 0; padding: 6px 14px; font-size: 12px;"
                 " font-weight: 600; min-height: 24px; }"
-                "QPushButton[mod='cli4074'] { background-color: $ok_fondo;"
-                " border-color: $ok; color: $ok_texto; }"
+                "QPushButton[mod='cli4074'] { background-color: $cli4074;"
+                " border-color: $cli4074; color: $sobre_acento; }"
                 "QPushButton:hover { border-color: $ok; }"
             ))
             tab.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -501,7 +501,7 @@ def _ro_field(text: str) -> QLineEdit:
     edit = QLineEdit(text)
     edit.setReadOnly(True)
     edit.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    # ultra mínimo: sin caja, sólo la línea inferior (igual en los tres CLI)
-    edit.setStyleSheet(_qss("background: transparent; border: none; border-bottom: 1px solid $borde; border-radius: 0; padding: 2px 4px; color: $texto; font-size: 12px;"))
+    # Campo en caja como en el sandbox: superficie con borde de campo.
+    edit.setStyleSheet(_qss("background: $superficie; border: 1px solid $borde_input; border-radius: 0; padding: 0 6px; color: $texto; font-size: 12px; min-height: 28px;"))
     return edit
 

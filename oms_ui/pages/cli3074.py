@@ -323,8 +323,8 @@ class Cli3074View(QWidget):
                 "QPushButton { border: 1px solid transparent;"
                 " border-radius: 0; padding: 6px 14px; font-size: 12px;"
                 " font-weight: 600; min-height: 24px; }"
-                "QPushButton[mod='cli3074'] { background-color: $acento_fondo;"
-                " border-color: $acento; color: $acento_texto; }"
+                "QPushButton[mod='cli3074'] { background-color: $acento;"
+                " border-color: $acento; color: $sobre_acento; }"
                 "QPushButton:hover { border-color: $acento; }"
             ))
             tab.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -509,8 +509,8 @@ class Cli3074View(QWidget):
         edit = QLineEdit()
         edit.setReadOnly(True)
         edit.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        # ultra mínimo: sin caja, sólo la línea inferior (igual en los tres CLI)
-        edit.setStyleSheet(_qss("background: transparent; border: none; border-bottom: 1px solid $borde; border-radius: 0; padding: 2px 4px; color: $texto; font-size: 12px;"))
+        # Campo en caja como en el sandbox: superficie con borde de campo.
+        edit.setStyleSheet(_qss("background: $superficie; border: 1px solid $borde_input; border-radius: 0; padding: 0 6px; color: $texto; font-size: 12px; min-height: 28px;"))
         return edit
 
     def _build_data_row(self, grid: QGridLayout, row: int) -> None:

@@ -96,7 +96,7 @@ _UNIT_RED_QSS = (
     "font-size: 10px; padding: 4px 2px; border-radius: 0;"
 )
 _SECTION_QSS = (
-    "QFrame { background-color: $superficie; border: 1px solid $borde;"
+    "QFrame#cliSection { background-color: $superficie; border: 1px solid $borde;"
     "border-radius: 0; }"
 )
 #: owner round 10: the station/fecha card carries NO module color — the
@@ -257,6 +257,7 @@ class Cli5074View(QWidget):
 
     def _section_card(self, layout, title_text: str | None = None) -> tuple[QFrame, QVBoxLayout]:
         card = QFrame()
+        card.setObjectName("cliSection")
         card.setStyleSheet(_qss(_SECTION_QSS))
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(12, 10, 12, 12)
@@ -266,6 +267,7 @@ class Cli5074View(QWidget):
             title.setStyleSheet(_qss(
                 "font-weight: 600; font-size: 12px; color: $texto_alt;"
                 "background: transparent;"
+                "border-bottom: 2px solid $cli5074; padding-bottom: 5px;"
             ))
             card_layout.addWidget(title)
         layout.addWidget(card)
@@ -273,6 +275,7 @@ class Cli5074View(QWidget):
 
     def _build_station_card(self, outer: QVBoxLayout) -> None:
         card = QFrame()
+        card.setObjectName("cliSection")
         card.setStyleSheet(_qss(_SECTION_QSS))  # neutral, like the 4074
         grid = QGridLayout(card)
         grid.setContentsMargins(14, 10, 14, 10)
@@ -329,15 +332,15 @@ class Cli5074View(QWidget):
         outer.addWidget(card)
 
     def _ro_meta_field(self) -> QLineEdit:
-        """Campo de identificación ultra mínimo: sin caja, sólo línea inferior."""
+        """Campo de identificación en caja, como en el sandbox."""
         campo = QLineEdit()
         campo.setReadOnly(True)
         campo.setStyleSheet(_qss(
-            "QLineEdit { background: transparent; border: none;"
-            " border-bottom: 1px solid $borde; border-radius: 0;"
-            " padding: 2px 4px; color: $texto; font-size: 12px; }"
+            "QLineEdit { background: $superficie;"
+            " border: 1px solid $borde_input; border-radius: 0;"
+            " padding: 0 6px; color: $texto; font-size: 12px; }"
         ))
-        campo.setMinimumHeight(26)
+        campo.setMinimumHeight(28)
         return campo
 
     def _build_hourly_card(self, layout: QHBoxLayout) -> None:
@@ -371,14 +374,12 @@ class Cli5074View(QWidget):
         grid.setHorizontalSpacing(0)
         grid.setVerticalSpacing(0)
         layout.addLayout(grid)
-        cm_label = QLabel("(cm)")
-        cm_label.setStyleSheet(_qss(_SUB_HEADER_QSS))
-        grid.addWidget(cm_label, 0, 0)
+        grid.addWidget(encabezado_con_franja("(cm)", "cli5074"), 0, 0)
         for col_index, depth in enumerate(_SUBSUELO_DEPTHS):
-            head = QLabel(str(depth))
-            head.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            head.setStyleSheet(_qss(_SUB_HEADER_QSS))
-            grid.addWidget(head, 0, 1 + col_index)
+            grid.addWidget(
+                encabezado_con_franja(str(depth), "cli5074"),
+                0, 1 + col_index,
+            )
         c_label = QLabel("(°C)")
         c_label.setStyleSheet(_qss(_UNIT_RED_QSS))
         grid.addWidget(c_label, 1, 0)
@@ -395,10 +396,9 @@ class Cli5074View(QWidget):
         grid.setVerticalSpacing(0)
         layout.addLayout(grid)
         for col_index, (field, label) in enumerate(_EVAP_FIELDS):
-            head = QLabel(label)
-            head.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            head.setStyleSheet(_qss(_SUB_HEADER_QSS))
-            grid.addWidget(head, 0, col_index)
+            grid.addWidget(
+                encabezado_con_franja(label, "cli5074"), 0, col_index
+            )
             sub = QLabel("(mm)")
             sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
             sub.setStyleSheet(_qss(_UNIT_RED_QSS))
@@ -416,6 +416,7 @@ class Cli5074View(QWidget):
         label.setStyleSheet(_qss(
             "font-weight: 600; font-size: 12px; color: $texto_alt;"
             "background: transparent;"
+            "border-bottom: 2px solid $cli5074; padding-bottom: 5px;"
         ))
         layout.addWidget(label)
         edit = QLineEdit()
@@ -427,6 +428,7 @@ class Cli5074View(QWidget):
 
     def _build_fenomenos_card(self, outer: QVBoxLayout) -> None:
         card = QFrame()
+        card.setObjectName("cliSection")
         card.setStyleSheet(_qss(_SECTION_QSS))
         row = QHBoxLayout(card)
         row.setContentsMargins(12, 10, 12, 12)
@@ -440,6 +442,7 @@ class Cli5074View(QWidget):
         left_title.setStyleSheet(_qss(
             "font-weight: 600; font-size: 12px; color: $texto_alt;"
             "background: transparent;"
+            "border-bottom: 2px solid $cli5074; padding-bottom: 5px;"
         ))
         left.addWidget(left_title)
         manual = QPlainTextEdit()
@@ -460,7 +463,7 @@ class Cli5074View(QWidget):
             no_sub = all(not sub for _f, sub in fields)
             # sin subtítulo el header abarca ambas filas: sin hueco debajo
             feno_grid.addWidget(
-                encabezado_con_franja(text, "cli5074"),
+                encabezado_con_franja(text, "cli5074", rol_texto="cli5074"),
                 0, col, 2 if no_sub else 1, span,
             )
             for offset, (field, sub) in enumerate(fields):
@@ -498,8 +501,8 @@ class Cli5074View(QWidget):
                 "QPushButton { border: 1px solid transparent;"
                 " border-radius: 0; padding: 6px 14px; font-size: 12px;"
                 " font-weight: 600; min-height: 24px; }"
-                "QPushButton[mod='cli5074'] { background-color: $error_suave;"
-                " border-color: $error_fuerte; color: $error_fuerte; }"
+                "QPushButton[mod='cli5074'] { background-color: $cli5074;"
+                " border-color: $cli5074; color: $sobre_acento; }"
                 "QPushButton:hover { border-color: $error_fuerte; }"
             ))
             tab.setCursor(Qt.CursorShape.PointingHandCursor)

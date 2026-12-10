@@ -86,14 +86,15 @@ class Franja(QWidget):
         pintor.end()
 
 
-def encabezado_con_franja(texto: str, rol_color: str) -> QWidget:
+def encabezado_con_franja(texto: str, rol_color: str,
+                          rol_texto: str = "texto") -> QWidget:
     """Encabezado de grupo del sandbox: rótulo transparente centrado con la
     franja corta (60 %) del acento de su vista debajo, centrada."""
     label = QLabel(texto)
     label.setAlignment(Qt.AlignmentFlag.AlignCenter)
     label.setWordWrap(True)
     label.setStyleSheet(_qss(
-        "background: transparent; border: none; color: $texto;"
+        f"background: transparent; border: none; color: ${rol_texto};"
         "font-size: 11px; font-weight: 600; padding: 4px 2px;"
     ))
     holder = QWidget()
