@@ -197,7 +197,7 @@ def _qss(plantilla: str) -> str:
     return Template(plantilla).substitute(_theme.palette_actual())
 
 _PAGE_QSS = """
-QWidget#auditPage { background-color: $fondo; }
+QWidget#auditPage { background-color: $superficie; }
 QFrame#auditCard { background: $superficie; border: 1px solid $borde;
     border-radius: 0; }
 QLabel#sectionTitle { color: $texto; font-size: 11px; font-weight: 600;

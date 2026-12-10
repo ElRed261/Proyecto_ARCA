@@ -148,7 +148,8 @@ class _Mosaico(QFrame):
 
 
 class StationCard(QFrame):
-    """One station: accent tile + today progress + month count + accent link.
+    """Fila de estación con el idioma del sandbox: punto de estado, nombre,
+    código y acción de texto. Sin cuadrados de color ni botón con caja.
 
     Test contract preserved: ``code_label``/``today_label``/``month_label``
     texts and the clickable ``go_button`` keep their semantics.
@@ -164,68 +165,73 @@ class StationCard(QFrame):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
+        self.setObjectName("stationCard")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.code = code
-        accent = _accent_for(code)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 14, 16, 14)
-        layout.setSpacing(6)
+        self._on_go = on_go
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 8, 0, 8)
+        layout.setSpacing(12)
         self.setStyleSheet(_qss(
-            "background: $panel; border: none; border-radius: 0;"
+            "QFrame#stationCard { background: transparent; border: none;"
+            " border-bottom: 1px solid $panel; border-radius: 0; }"
         ))
 
-        header = QHBoxLayout()
-        header.setSpacing(12)
-        tile = QLabel(_monogram(name, code))
-        tile.setProperty("tile", accent)
-        _rol_tile = {
-            "blue": "azul_oscuro", "teal": "teal", "violet": "violeta",
-            "orange": "naranja", "gray": "suave_alt",
-        }[accent]
-        tile.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        tile.setStyleSheet(_qss(
-            f"background: ${_rol_tile}; color: $sobre_acento;"
-            "font-size: 18px; font-weight: 600; border: none;"
+        punto = QLabel()
+        punto.setFixedSize(7, 7)
+        punto.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        punto.setStyleSheet(_qss(
+            "background: $ok; border: none; border-radius: 3px;"
+            if done
+            else "background: $tenue; border: none; border-radius: 3px;"
         ))
-        tile.setFixedSize(48, 48)
-        tile.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        header.addWidget(tile)
-        title_box = QVBoxLayout()
-        title_box.setSpacing(0)
+        layout.addWidget(punto, 0, Qt.AlignmentFlag.AlignVCenter)
+
+        textos = QVBoxLayout()
+        textos.setSpacing(1)
         title = QLabel(name)
         title.setProperty("cardTitle", True)
         title.setStyleSheet(_qss(
             "background: transparent; color: $texto;"
-            "font-size: 20px; font-weight: 600;"
+            "font-size: 15px; font-weight: 600;"
         ))
         title.setWordWrap(True)
-        title_box.addWidget(title)
+        textos.addWidget(title)
         self.code_label = QLabel(code)
         self.code_label.setProperty("cardSub", True)
         self.code_label.setStyleSheet(_qss(
-            "background: transparent; color: $suave; font-size: 13px;"
+            "background: transparent; color: $suave; font-size: 12px;"
         ))
-        title_box.addWidget(self.code_label)
-        header.addLayout(title_box, 1)
-        layout.addLayout(header)
+        textos.addWidget(self.code_label)
+        layout.addLayout(textos, 1)
 
         self.today_label = QLabel(f"Hoy: {done}/{HOURS_PER_DAY}")
         self.today_label.setStyleSheet(_qss(
-            "background: transparent; color: $texto; font-size: 15px;"
+            "background: transparent; color: $texto; font-size: 13px;"
         ))
-        layout.addWidget(self.today_label)
+        layout.addWidget(self.today_label, 0, Qt.AlignmentFlag.AlignVCenter)
         self.month_label = QLabel(f"{month_days} días con datos este mes")
         self.month_label.setProperty("cardSub", True)
         self.month_label.setStyleSheet(_qss(
-            "background: transparent; color: $suave; font-size: 13px;"
+            "background: transparent; color: $suave; font-size: 12px;"
         ))
-        layout.addWidget(self.month_label)
-        self.go_button = QPushButton("Continuar →")
-        self.go_button.setProperty("link", "blue")
+        layout.addWidget(self.month_label, 0, Qt.AlignmentFlag.AlignVCenter)
+
+        self.go_button = QPushButton("Abrir →")
         self.go_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.go_button.setStyleSheet(_qss(
+            "QPushButton { background: transparent; border: none;"
+            " color: $acento; font-size: 12px; font-weight: 600; padding: 0 4px; }"
+            "QPushButton:hover { color: $acento_hover; }"
+        ))
         if on_go is not None:
             self.go_button.clicked.connect(on_go)
-        layout.addWidget(self.go_button)
+        layout.addWidget(self.go_button, 0, Qt.AlignmentFlag.AlignVCenter)
+
+    def mousePressEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
+        if self._on_go is not None:
+            self._on_go()
 
 
 class DashboardPage(QWidget):
@@ -465,7 +471,11 @@ class DashboardPage(QWidget):
         cab.addWidget(_etiqueta_seccion("Actividad reciente", "azul_panel"))
         cab.addStretch(1)
         ver_todo = QPushButton("Ver todo")
-        ver_todo.setProperty("link", "blue")
+        ver_todo.setStyleSheet(_qss(
+            "QPushButton { background: transparent; border: none;"
+            " color: $acento; font-size: 12px; padding: 0; }"
+            "QPushButton:hover { color: $acento_hover; }"
+        ))
         go = self._go("summary")
         if go is not None:
             ver_todo.clicked.connect(go)
@@ -544,15 +554,9 @@ class DashboardPage(QWidget):
         QTimer.singleShot(0, self._relayout_cards)
 
     def _relayout_cards(self) -> None:
-        """Responsive columns: 1 narrow, 2 comfortable, 3 wide."""
-        scroll = getattr(self, "_scroll", None)
-        width = (scroll.viewport().width() if scroll is not None else 0) \
-            or self._cards_box.width() or self.width() or 800
-        columns = 1 if width < 560 else (2 if width < 900 else 3)
+        """Una sola columna: la lista del sandbox, sin tarjetas en grilla."""
         for index, code in enumerate(self._card_codes):
-            self._grid.addWidget(
-                self.station_cards[code], index // columns, index % columns
-            )
+            self._grid.addWidget(self.station_cards[code], index, 0)
 
     @staticmethod
     def _coerce_today(today: _dt.date | str | None) -> str:

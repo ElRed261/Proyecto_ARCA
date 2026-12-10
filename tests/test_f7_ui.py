@@ -416,8 +416,8 @@ def test_main_window_dashboard_shortcut_navigates(qtbot, fresh_db):
     assert window.stack.currentWidget() is window._pages["maintenance"]
 
 
-def test_dashboard_grid_responsive_columns(qtbot, fresh_db):
-    """Narrow (1 col) vs comfortable (2 cols) card layout (IMG Panel)."""
+def test_dashboard_stations_are_a_single_column_list(qtbot, fresh_db):
+    """Sandbox: las estaciones son una lista de filas, no tarjetas en grilla."""
     from oms_ui.pages.dashboard import DashboardPage
 
     page = DashboardPage(fresh_db, role="admin", today="2025-12-08")
@@ -426,15 +426,12 @@ def test_dashboard_grid_responsive_columns(qtbot, fresh_db):
     codes = page._card_codes
     assert len(codes) >= 2
 
-    page.resize(500, 700)
-    qtbot.wait(100)
-    row, col, _, _ = page._grid.getItemPosition(1)
-    assert (row, col) == (1, 0)
-
-    page.resize(800, 700)
-    qtbot.wait(100)
-    row, col, _, _ = page._grid.getItemPosition(1)
-    assert (row, col) == (0, 1)
+    for ancho in (500, 800, 1200):
+        page.resize(ancho, 700)
+        qtbot.wait(100)
+        for indice in range(len(codes)):
+            fila, columna, _, _ = page._grid.getItemPosition(indice)
+            assert (fila, columna) == (indice, 0), ancho
 
 
 def test_operations_center_grid_fills_page_height(qtbot, fresh_db):

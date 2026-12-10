@@ -48,7 +48,7 @@ def _qss(plantilla: str) -> str:
     return Template(plantilla).substitute(_theme.palette_actual())
 
 _PAGE_QSS = """
-QWidget#auditPage { background-color: $panel_alt; }
+QWidget#auditPage { background-color: $superficie; }
 QFrame#auditCard { background: $superficie; border: 1px solid $borde;
     border-radius: 0; }
 QFrame#auditCard:hover { border-color: $naranja_debil; }

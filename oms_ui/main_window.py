@@ -296,7 +296,7 @@ class MainWindow(QMainWindow):
 
         paleta = theme.palette_actual()
         # Hamburguesa del Nav Pane: icono "menu" del set Lucide del main.
-        icono_menu = rail_icon("menu", paleta["texto"], 20)
+        icono_menu = rail_icon("menu", paleta["icono"], 20)
         if icono_menu.pixmap(20, 20).isNull():
             self._toggle_button.setText("\u2630")
             self._toggle_button.setIcon(QIcon())
@@ -312,8 +312,10 @@ class MainWindow(QMainWindow):
             # Colapsado: sólo el icono (como el Nav Pane contraido).
             button.setText("" if collapsed else label)
             button.setIconSize(QSize(16, 16))
-            familia = paleta[_FAMILIA_PAGINA.get(page_id, "acento")]
-            button.setIcon(rail_icon(_RAIL_ICONS.get(page_id, "radar"), familia))
+            # El Nav Pane del sandbox usa glifos monocromos, no por modulo.
+            button.setIcon(
+                rail_icon(_RAIL_ICONS.get(page_id, "radar"), paleta["icono"])
+            )
             _repolish(button)
         if hasattr(self, "_email_label"):
             self._email_label.setVisible(not collapsed)
@@ -327,7 +329,7 @@ class MainWindow(QMainWindow):
                 )
             )
         if hasattr(self, "_logout_button"):
-            _icono_salir = rail_icon("log-out", paleta["suave"], 16)
+            _icono_salir = rail_icon("log-out", paleta["icono"], 16)
             if _icono_salir.pixmap(16, 16).isNull():
                 self._logout_button.setText("⏻" if collapsed else "Salir")
                 self._logout_button.setIcon(QIcon())

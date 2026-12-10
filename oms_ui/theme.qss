@@ -11,14 +11,19 @@
    con borde de 2 px, campos con 1 px, peso Light en el cuerpo. */
 
 QWidget {
-    background-color: $fondo;
+    background-color: $superficie;
     color: $texto;
     font-size: 15px;
     font-weight: 300;
 }
 
-QMainWindow, QDialog {
+/* La pagina de cada modulo es blanca (sandbox); el escritorio gris queda
+   detras del shell y de los dialogos. */
+QMainWindow {
     background-color: $fondo;
+}
+QDialog {
+    background-color: $superficie;
 }
 
 QGroupBox {
@@ -479,7 +484,7 @@ QMenu::indicator { width: 16px; height: 16px; }
 /* --- Riel de navegación (docs/DISENO_OMS.md §4, S4) ------------------ */
 #rail {
     background-color: $panel;
-    border-right: 1px solid $borde;
+    border: none;
 }
 
 #railLogo {

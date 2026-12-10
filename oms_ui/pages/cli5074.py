@@ -170,7 +170,7 @@ class Cli5074View(QWidget):
         self.fecha = fecha
         self.setWindowTitle(self.TITLE)
         # transparent: the page's hourly gradient shows through (round 6)
-        self.setStyleSheet(_qss("background-color: $fondo;"))
+        self.setStyleSheet(_qss("background-color: $superficie;"))
 
         self.fields: dict[str, QLineEdit] = {}
         self.feno_inputs: dict[int, dict[str, QLineEdit]] = {}
@@ -190,7 +190,7 @@ class Cli5074View(QWidget):
 
     def _build(self) -> None:
         central = QWidget()
-        central.setStyleSheet(_qss("background-color: $fondo;"))
+        central.setStyleSheet(_qss("background-color: $superficie;"))
         outer = QVBoxLayout(central)
         outer.setContentsMargins(16, 12, 16, 12)
         outer.setSpacing(10)
