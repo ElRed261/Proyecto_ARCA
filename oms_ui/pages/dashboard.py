@@ -44,15 +44,17 @@ _CARD_ACCENTS = ("blue", "teal", "violet", "orange", "gray")
 
 #: Mosaicos del Panel: (nombre visible, page_id, descripcion, icono, rol).
 _MODULOS = (
-    ("Sinóptico", "synoptic", "Captura de observaciones SYNOP",
+    ("Panel", "dashboard", "Estado global y accesos rápidos",
+     "radar", "azul_panel"),
+    ("Sinóptico", "synoptic", "Captura de observaciones por hora",
      "cloud-sun", "azul_oscuro"),
-    ("Auditoría", "audit", "Control de calidad y correcciones",
+    ("Auditoría", "audit", "Revisión y marcas de calidad",
      "clipboard-check", "rust"),
-    ("Resumen", "summary", "Resúmenes mensuales SYNOP",
+    ("Resumen", "summary", "Reportes mensuales y exportación",
      "chart-column", "violeta"),
-    ("Transformar", "transform", "Convierte Excel a JSON",
+    ("Transformar", "transform", "De planillas Excel a SYNOP",
      "file-spreadsheet", "verde"),
-    ("Configuración", "maintenance", "Rutas, respaldos y apariencia",
+    ("Configuración", "maintenance", "Preferencias, rutas y usuarios",
      "settings", "teal"),
 )
 
@@ -370,7 +372,7 @@ class DashboardPage(QWidget):
         for valor, rotulo, detalle in (
             (str(len(codes)), "Estaciones activas",
              f"{total_hoy}/{total_posible} horas registradas hoy"),
-            (str(resumenes or 0), "Resúmenes generados", "registros mensuales"),
+            (str(resumenes or 0), "Resúmenes generados", "este mes"),
         ):
             caja = _tile(cuerpo)
             c = QVBoxLayout(caja)
@@ -414,6 +416,9 @@ class DashboardPage(QWidget):
                 grilla.addWidget(mosaico, i // 3, i % 3)
             cv.addLayout(grilla)
 
+        # Actividad reciente: ultimos resumenes guardados (datos reales).
+        cv.addLayout(self._actividad_reciente(cuerpo))
+
         # Estaciones del alcance (acceso rápido real al Sinóptico).
         cv.addWidget(_etiqueta_seccion("Estaciones", "azul_panel"))
         self._grid = QGridLayout()
@@ -456,6 +461,85 @@ class DashboardPage(QWidget):
         brow.addWidget(self.sync_button)
         cv.addWidget(badge)
         cv.addStretch(1)
+
+    def _actividad_reciente(self, parent: QWidget) -> QVBoxLayout:
+        """Seccion Actividad reciente del sandbox con datos reales."""
+        seccion = QVBoxLayout()
+        seccion.setSpacing(8)
+        cab = QHBoxLayout()
+        cab.addWidget(_etiqueta_seccion("Actividad reciente", "azul_panel"))
+        cab.addStretch(1)
+        ver_todo = QPushButton("Ver todo")
+        ver_todo.setProperty("link", "blue")
+        go = self._go("summary")
+        if go is not None:
+            ver_todo.clicked.connect(go)
+        cab.addWidget(ver_todo, 0, Qt.AlignmentFlag.AlignBottom)
+        seccion.addLayout(cab)
+        meses = ("", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+                 "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre",
+                 "Diciembre")
+        filas: list[tuple[str, str, str]] = []
+        try:
+            for station_id, year, month, created in self.conn.execute(
+                "SELECT station_id, year, month, created_at FROM summary_logs"
+                " WHERE kind='mensual' ORDER BY created_at DESC LIMIT 4"
+            ):
+                hora = str(created or "")[11:16] or "—"
+                mes_txt = meses[int(month)] if str(month).isdigit() and 1 <= int(month) <= 12 else str(month)
+                filas.append((
+                    "Resumen generado",
+                    f"{station_id} · {mes_txt} {year}",
+                    hora,
+                ))
+        except Exception:  # noqa: BLE001 - sin tabla/limpio: seccion vacia
+            filas = []
+        if not filas:
+            vacio = QLabel("Sin actividad reciente")
+            vacio.setStyleSheet(_qss(
+                "background: transparent; border: none; color: $suave;"
+                "font-size: 12px;"
+            ))
+            seccion.addWidget(vacio)
+        for titulo, detalle, hora in filas:
+            fila = QWidget(parent)
+            fila.setObjectName("actividadFila")
+            fila.setStyleSheet(_qss(
+                "QWidget#actividadFila { background: transparent; border: none; }"
+            ))
+            h = QHBoxLayout(fila)
+            h.setContentsMargins(0, 0, 0, 0)
+            h.setSpacing(10)
+            punto = QLabel()
+            punto.setFixedSize(7, 7)
+            punto.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            punto.setStyleSheet(_qss(
+                "background: $tenue; border: none; border-radius: 3px;"
+            ))
+            h.addWidget(punto, 0, Qt.AlignmentFlag.AlignVCenter)
+            textos = QVBoxLayout()
+            textos.setSpacing(1)
+            t = QLabel(titulo)
+            t.setStyleSheet(_qss(
+                "background: transparent; border: none; color: $texto;"
+                "font-size: 15px; font-weight: 600;"
+            ))
+            textos.addWidget(t)
+            d = QLabel(detalle)
+            d.setStyleSheet(_qss(
+                "background: transparent; border: none; color: $suave;"
+                "font-size: 12px;"
+            ))
+            textos.addWidget(d)
+            h.addLayout(textos, 1)
+            hora_lbl = QLabel(hora)
+            hora_lbl.setStyleSheet(_qss(
+                "background: transparent; border: none; color: $suave;"
+                "font-size: 12px;"
+            ))
+            h.addWidget(hora_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
+            seccion.addWidget(fila)
+        return seccion
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)

@@ -637,7 +637,16 @@ class SynopticPage(QWidget):
         paleta = theme_mod.palette_actual()
         self._page_bg = paleta["fondo"]
         accent = theme_mod.palette_actual()["acento"]
-        self.title_label.setText(f"Observación Sinóptica {self.active_hour}")
+        self.title_label.setText("Sinóptico")
+        _meses = ("", "enero", "febrero", "marzo", "abril", "mayo", "junio",
+                  "julio", "agosto", "septiembre", "octubre", "noviembre",
+                  "diciembre")
+        _fecha = self.fecha_edit.date()
+        _largo = f"{_fecha.day()} de {_meses[_fecha.month()]} de {_fecha.year()}"
+        _estacion = self.station_combo.currentText().strip() or "—"
+        self.subtitle_label.setText(
+            f"{_estacion} — {_largo} — {self.active_hour}"
+        )
         # Cabecera integrada del sandbox: Subheader 34 Light sobre el fondo.
         self.title_label.setStyleSheet(_qss(
             f"background: transparent; color: {paleta['texto']};"
@@ -651,7 +660,7 @@ class SynopticPage(QWidget):
         self.save_btn.setStyleSheet(_qss(
             f"QPushButton {{ background-color: {paleta['acento']};"
             f" color: {paleta['sobre_acento']};"
-            "border: none; border-radius: 0; padding: 8px 12px;"
+            "border: none; border-radius: 0; padding: 0;"
             "font-weight: 400; font-size: 15px; }"
             f"QPushButton:hover {{ background-color: {paleta['acento_hover']}; }}"
         ))
@@ -788,8 +797,16 @@ class SynopticPage(QWidget):
         header = QHBoxLayout()
         header.setSpacing(12)
         header.addSpacing(12)
-        self.title_label = QLabel("Observación Sinóptica")
-        header.addWidget(self.title_label, 0, Qt.AlignmentFlag.AlignVCenter)
+        textos_titulo = QVBoxLayout()
+        textos_titulo.setSpacing(0)
+        self.title_label = QLabel("Sinóptico")
+        textos_titulo.addWidget(self.title_label)
+        self.subtitle_label = QLabel("")
+        self.subtitle_label.setStyleSheet(_qss(
+            "background: transparent; color: $suave; font-size: 13px;"
+        ))
+        textos_titulo.addWidget(self.subtitle_label)
+        header.addLayout(textos_titulo)
         header.addStretch(1)
         outer.addLayout(header)
 
@@ -810,11 +827,12 @@ class SynopticPage(QWidget):
 
         meta_row = QHBoxLayout()
         meta_row.setSpacing(10)
-        self.observer_label = QLabel("Observador")
+        self.observer_label = QLabel("OBSERVADOR")
         self.observer_label.setStyleSheet(_qss(_PRIMARY_HEADER_QSS))
         self.observer_label.setMinimumWidth(112)
         self.observer_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.observer_edit = QLineEdit()
+        self.observer_edit.setFixedWidth(300)
         self.observer_edit.setPlaceholderText("Nombre del Observador...")
         self.observer_edit.setStyleSheet(_qss(FIELD_QSS))
         self.observer_edit.setMinimumHeight(34)
@@ -1275,11 +1293,12 @@ class SynopticPage(QWidget):
         actions_l = QVBoxLayout(actions_card)
         actions_l.setContentsMargins(10, 8, 10, 10)
         actions_l.setSpacing(5)
-        self.save_btn = QPushButton("Guardar Observación")
-        self.save_btn.setIconSize(QSize(16, 16))
+        self.save_btn = QPushButton("")
+        self.save_btn.setIconSize(QSize(20, 20))
+        self.save_btn.setToolTip("Guardar observación")
+        self.save_btn.setFixedSize(46, 46)
         self.save_btn.setProperty("dark", True)  # contrato Lotes-C se conserva
         self.save_btn.setDefault(True)
-        self.save_btn.setMinimumHeight(32)
         self.save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.save_btn.clicked.connect(self.save_clicked)
         self.cargar_btn = QPushButton("Cargar Observación")
@@ -1291,10 +1310,13 @@ class SynopticPage(QWidget):
         self.cargar_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         # clicked carries checked=False: never let it become the path
         self.cargar_btn.clicked.connect(lambda: self._open_observation_picker())
-        actions_l.addWidget(self.save_btn)
         actions_l.addWidget(self.cargar_btn)
         right.addWidget(actions_card)
         right.addStretch(1)
+        fila_guardar = QHBoxLayout()
+        fila_guardar.addStretch(1)
+        fila_guardar.addWidget(self.save_btn)
+        right.insertLayout(0, fila_guardar)
 
         content.addWidget(side, 0, Qt.AlignmentFlag.AlignTop)
         # wiring -----------------------------------------------------------

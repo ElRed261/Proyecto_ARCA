@@ -769,9 +769,11 @@ def test_hour_theme_application_on_select(qtbot, fresh_db, tmp_path):
     # already closed under rule R4 (06Z of the next day)
     widget = SynopticPage(fresh_db, config_dir=tmp_path, role="admin")
     qtbot.addWidget(widget)
-    assert widget.title_label.text() == "Observación Sinóptica 06Z"
+    assert widget.title_label.text() == "Sinóptico"  # sandbox: titulo + subtitulo
+    assert widget.subtitle_label.text().endswith("— 06Z")
     widget.select_hour("15Z")
-    assert widget.title_label.text() == "Observación Sinóptica 15Z"
+    assert widget.title_label.text() == "Sinóptico"
+    assert widget.subtitle_label.text().endswith("— 15Z")
     acento = theme.palette_actual()["acento"]
     hoja = widget.title_label.styleSheet()
     assert "$" not in hoja, "la hoja del título no puede llegar sin resolver"
@@ -789,7 +791,8 @@ def test_sidebar_cards_and_icons_exist(page):
     # no back button on the page header (the shell's Inicio entry routes);
     # title + floating toast carry the dark band instead
     assert not hasattr(page, "back_btn")
-    assert page.title_label.text().startswith("Observación Sinóptica")
+    assert page.title_label.text() == "Sinóptico"
+    assert page.subtitle_label.text()  # estacion — fecha — hora
     assert "background-color: #ffffff" in page.observer_edit.styleSheet()
 
 
