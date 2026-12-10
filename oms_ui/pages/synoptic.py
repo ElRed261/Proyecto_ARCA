@@ -1125,9 +1125,6 @@ class SynopticPage(QWidget):
         hours_l.setSpacing(6)
         hours_head = QHBoxLayout()
         hours_head.setSpacing(6)
-        clock_icon = QLabel()
-        clock_icon.setPixmap(icon_pixmap("clock", _qss("$tenue"), 14))
-        hours_head.addWidget(clock_icon, 0, Qt.AlignmentFlag.AlignVCenter)
         hours_title = QLabel("HORAS DE OBSERVACIÓN")
         hours_title.setProperty("cardhead", True)
         hours_title.setStyleSheet(_qss(CARDHEAD_QSS))
@@ -1162,12 +1159,6 @@ class SynopticPage(QWidget):
             hours_grid.addWidget(button, row, col)
         hours_l.addLayout(hours_grid)
 
-        divider = QFrame()
-        divider.setFrameShape(QFrame.Shape.HLine)
-        divider.setStyleSheet(_qss("background-color: $panel; border: none;"))
-        divider.setFixedHeight(1)
-        hours_l.addWidget(divider)
-
         right.addWidget(hours_card)
 
         # card 2: CLI modules with icon-over-number buttons ----------------
@@ -1177,9 +1168,6 @@ class SynopticPage(QWidget):
         cli_l.setSpacing(6)
         cli_head = QHBoxLayout()
         cli_head.setSpacing(6)
-        file_icon = QLabel()
-        file_icon.setPixmap(icon_pixmap("file-text", _qss("$tenue"), 14))
-        cli_head.addWidget(file_icon, 0, Qt.AlignmentFlag.AlignVCenter)
         cli_title = QLabel("MÓDULOS CLI")
         cli_title.setProperty("cardhead", True)
         cli_title.setStyleSheet(_qss(CARDHEAD_QSS))
@@ -1220,9 +1208,6 @@ class SynopticPage(QWidget):
         extra_l.setSpacing(4)
         extra_head = QHBoxLayout()
         extra_head.setSpacing(6)
-        cloud_icon = QLabel()
-        cloud_icon.setPixmap(icon_pixmap("cloud", _qss("$tenue"), 14))
-        extra_head.addWidget(cloud_icon, 0, Qt.AlignmentFlag.AlignVCenter)
         extra_title = QLabel("NUBOSIDAD EXTRA")
         extra_title.setProperty("cardhead", True)
         extra_title.setStyleSheet(_qss(CARDHEAD_QSS))
@@ -1245,14 +1230,9 @@ class SynopticPage(QWidget):
             extra_l.addWidget(title)
             extra_input = self._make_grid_input(key)
             extra_input.setMinimumHeight(26)  # sidebar compactness
+            extra_input.setPlaceholderText("8NsChshs")
+            extra_input.setToolTip("Se habilita cuando la fila 10 completa sus 8Ns.")
             extra_l.addWidget(extra_input)
-        # Un campo gris tiene que decir cuándo se habilita.
-        extra_hint = QLabel("Se habilita cuando la fila 10 completa sus 8Ns.")
-        extra_hint.setWordWrap(True)
-        extra_hint.setStyleSheet(_qss(
-            "color: $tenue; font-size: 10px; background: transparent;"
-        ))
-        extra_l.addWidget(extra_hint)
         right.addWidget(extra_card)
 
         # card 4: actions (Guardar accent per hour + Cargar JSON) -----------
