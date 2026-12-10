@@ -470,6 +470,8 @@ class AuditObservationPage(QWidget):
         self.active_hour = self.horas_visibles[0]
         self.selected_campo: str | None = None
         self._data: dict | None = None
+        #: Motivo por el que no se pudo abrir el día ('' cuando abrió bien).
+        self._error_apertura: str = ""
         self.cells: dict[str, QLineEdit] = {}
         self.hour_buttons: dict[str, QPushButton] = {}
         self.hour_dots: dict[str, QLabel] = {}
@@ -1119,8 +1121,17 @@ class AuditObservationPage(QWidget):
                 self.conn, self.station, self.fecha
             )
         except audit_service.AuditError as exc:
+            # El aviso va arriba, donde se mira, y no en el pie de 11 px: un
+            # día que no se pudo abrir se leía como «no hay datos».
+            self._error_apertura = str(exc)
+            self.observer_banner.setText(f"No se pudo abrir el día: {exc}")
+            self.observer_banner.setVisible(True)
             self.status_label.setText(str(exc))
+            for button in self.hour_buttons.values():
+                button.setEnabled(False)
             return
+        self._error_apertura = ""
+        self.observer_banner.setVisible(False)
         hours = [
             h
             for h in AUDIT_HOURS
@@ -1234,6 +1245,10 @@ class AuditObservationPage(QWidget):
             dot.setStyleSheet(_qss(f"background: {color}; border-radius: 3px;"))
 
     def _refresh_observer_alert(self) -> None:
+        # Si el día no se pudo abrir, el aviso de error manda: el de observador
+        # no tiene sentido sobre una grilla que no cargó y lo pisaba.
+        if self._error_apertura:
+            return
         view = self._hour_view()
         has_data = any(
             key not in ("station_id", "observador", "nombre_observador")

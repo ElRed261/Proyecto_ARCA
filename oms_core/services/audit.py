@@ -677,12 +677,18 @@ def _recalc_flat(
 def load_observation_with_audit(
     conn: sqlite3.Connection, station: str, fecha: str
 ) -> dict[str, Any]:
-    """Flattened diario view + marks + corrections (oracle semantics)."""
+    """Flattened diario view + marks + corrections (oracle semantics).
+
+    El calendario de Auditoría cuenta los días que están en disco **y** en la
+    base; abrir la observación tiene que leer de las mismas fuentes o el día
+    aparece listado y abre vacío. `load_day_document` ya resuelve ese respaldo
+    (lo usa el Sinóptico desde f27793c), así que se apoya en él.
+    """
     _validate_station(station)
     year, month, day = _validate_fecha(fecha)
     text = summaries_repo.get_summary_doc(conn, station, year, month, "diario", day=day)
     if text is None:
-        raise AuditError(f"Observacion no encontrada: {station} {fecha}")
+        return _observation_from_disk(conn, station, fecha)
     try:
         doc = json.loads(text)
     except ValueError as exc:
@@ -719,6 +725,44 @@ def load_observation_with_audit(
             )
             observation[hora] = flat
 
+    return _finish_observation(conn, station, fecha, observation)
+
+
+def _observation_from_disk(
+    conn: sqlite3.Connection, station: str, fecha: str
+) -> dict[str, Any]:
+    """Día que sólo existe como JSON synop en disco.
+
+    Misma forma plana que la rama de base: las claves del formulario más
+    ``station_id`` y ``observador``.
+    """
+    from oms_core.services.document import load_day_document
+
+    day = load_day_document(conn, station, fecha)
+    if day is None or not day.horas:
+        raise AuditError(f"Observacion no encontrada: {station} {fecha}")
+
+    observation: dict[str, Any] = {"station_id": station, "fecha": fecha,
+                                   "observador": ""}
+    for hora, hour_data in day.horas.items():
+        flat: dict[str, Any] = dict(hour_data)
+        if not flat:
+            continue
+        flat["station_id"] = station
+        observador = str(flat.get("nombre_observador") or "")
+        flat["observador"] = observador
+        observation[hora] = flat
+        if not observation["observador"] and observador:
+            observation["observador"] = observador
+    if len(observation) <= 3:
+        raise AuditError(f"Observacion no encontrada: {station} {fecha}")
+    return _finish_observation(conn, station, fecha, observation)
+
+
+def _finish_observation(
+    conn: sqlite3.Connection, station: str, fecha: str, observation: dict[str, Any]
+) -> dict[str, Any]:
+    """Marcas, correcciones y auto-marcas para una observación ya armada."""
     corrections = audit_repo.get_corrections(conn, station, fecha)
     error_marks = audit_repo.get_error_marks(conn, station, fecha)
 

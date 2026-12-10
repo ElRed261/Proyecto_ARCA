@@ -5,6 +5,17 @@ Formato libre por fases; el detalle completo con commits está en
 
 ## [0.x-migración] — en desarrollo (no release)
 
+### Auditoría: días que sólo estaban en disco
+- `load_observation_with_audit` leía **sólo** `summary_logs`, mientras el
+  calendario contaba disco **y** base: 3.846 días se listaban y abrían vacíos
+  («Observacion no encontrada»). Ahora usa `document.load_day_document`, el
+  mismo camino con respaldo de disco que ya usaba el Sinóptico.
+- Importación del corpus: `oms_core/services/corpus_import.py` y
+  `tools/importar_corpus.py`. Idempotente, no pisa lo que ya está en la base y
+  rechaza con motivo lo que no valida. Se importaron **3.919 días** (2.554 →
+  6.473) con respaldo previo de la base.
+- El fallo de apertura ahora se muestra arriba, no en el pie de 11 px.
+
 ### Fases estructurales (strangler sobre el oráculo `OLD/`)
 - **F0** Archivo total del legado en `OLD/` + scaffold PySide6/Rust/SQLite
   + CI + primera fórmula verbatim (`tendencia_a`).

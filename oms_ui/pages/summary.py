@@ -1281,13 +1281,21 @@ class SummaryPage(QWidget):
         self._status(f"Resumen cargado: {entry['station']} · {entry['period']}")
 
     def _doc_tab(self, doc: dict, correcciones: dict):
-        """Pestaña de un resumen: pivotes Datos / Gráficos."""
+        """Ventana de un resumen: Datos (tabla) y Gráficos (variables a la
+        derecha, como estaba antes)."""
         from oms_ui.widgets_graficas import GRUPOS, ORDEN, GraficoGrupo
+
+        # Las series se calculan con el documento de ESTA ventana.
+        doc_previo = self.doc
+        self.doc = doc
+        series = self.chart_series()
+        direcciones = self.chart_directions()
+        self.doc = doc_previo
 
         pagina = QWidget()
         pagina.setStyleSheet("background: transparent; border: none;")
         col = QVBoxLayout(pagina)
-        col.setContentsMargins(0, 12, 0, 0)
+        col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(12)
 
         pivotes = QHBoxLayout()
@@ -1303,49 +1311,81 @@ class SummaryPage(QWidget):
 
         stack = QStackedWidget()
 
+        # ---- Datos: tabla con los encabezados completos ------------------
         tabla = QTableView()
         modelo = SummaryTableModel()
         modelo.set_document(doc, correcciones)
         tabla.setModel(modelo)
         tabla.setAlternatingRowColors(True)
-        tabla.horizontalHeader().setDefaultAlignment(
-            Qt.AlignmentFlag.AlignCenter
+        tabla.setWordWrap(False)
+        tabla.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
+        tabla.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.ResizeToContents
         )
+        tabla.horizontalHeader().setStretchLastSection(True)
+        tabla.horizontalHeader().setFixedHeight(34)
+        tabla.setHorizontalScrollMode(QTableView.ScrollMode.ScrollPerPixel)
+        tabla.setVerticalHeader().setDefaultSectionSize(28)
         stack.addWidget(tabla)
 
+        # ---- Gráficos: variables a la derecha ----------------------------
         graficos = QWidget()
-        gl = QVBoxLayout(graficos)
+        gl = QHBoxLayout(graficos)
         gl.setContentsMargins(0, 0, 0, 0)
-        gl.setSpacing(8)
-        combo = QComboBox()
-        for clave in ORDEN:
-            combo.addItem(GRUPOS[clave]["titulo"], clave)
-        gl.addWidget(combo)
+        gl.setSpacing(16)
 
-        # Casillas de series: apagar/encender lo que se dibuja.
+        centro = QVBoxLayout()
+        centro.setSpacing(8)
         fila_series = QHBoxLayout()
         fila_series.setSpacing(12)
-        gl.addLayout(fila_series)
+        centro.addLayout(fila_series)
+        grafico = GraficoGrupo("temp", series)
+        grafico.direcciones = direcciones
+        centro.addWidget(grafico, 1)
+        gl.addLayout(centro, 1)
+
+        # Barra de variables (la organización anterior)
+        barra = QWidget()
+        barra.setFixedWidth(200)
+        barra.setStyleSheet("background: transparent; border: none;")
+        bl = QVBoxLayout(barra)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.setSpacing(6)
+        rotulo = QLabel("VARIABLES")
+        rotulo.setStyleSheet(_qss(
+            "background: transparent; color: $tenue; font-size: 10px;"
+            "font-weight: 600;"
+        ))
+        bl.addWidget(rotulo)
+        botones_grupo: dict[str, QPushButton] = {}
+        for clave in ORDEN:
+            boton = QPushButton(GRUPOS[clave]["titulo"])
+            boton.setCursor(Qt.CursorShape.PointingHandCursor)
+            boton.setStyleSheet(_qss(_pill_qss(False)))
+            boton.clicked.connect(
+                lambda _f=False, c=clave: elegir_grupo(c)
+            )
+            bl.addWidget(boton)
+            botones_grupo[clave] = boton
+        bl.addStretch(1)
+        gl.addWidget(barra, 0)
+
         casillas: dict[str, QCheckBox] = {}
-        grafico = GraficoGrupo("temp", {})
-        gl.addWidget(grafico, 1)
-        stack.addWidget(graficos)
 
-        datos_por_clave = {
-            clave: [
-                fila.get(clave) for fila in (doc.get("datos") or [])
-                if fila.get(clave) is not None
-            ]
-            for grupo in GRUPOS.values()
-            for clave in grupo["series"]
-        }
+        def _alternar(clave_serie: str) -> None:
+            actual = grafico_ref[0]
+            if clave_serie in actual.ocultas:
+                actual.ocultas.discard(clave_serie)
+            else:
+                actual.ocultas.add(clave_serie)
+            actual.update()
 
-        def pintar_grupo(clave: str) -> None:
+        def elegir_grupo(clave: str) -> None:
+            config = GRUPOS[clave]
             datos = {
-                serie: datos_por_clave.get(serie, [])
-                for serie in GRUPOS[clave]["series"]
+                serie: series.get(serie, [])
+                for _f, _e, serie, _r in config["series"]
             }
-            # Rehacer casillas del grupo
             while fila_series.count():
                 item = fila_series.takeAt(0)
                 w = item.widget()
@@ -1353,7 +1393,7 @@ class SummaryPage(QWidget):
                     w.setParent(None)
                     w.deleteLater()
             casillas.clear()
-            for _forma, etiqueta, clave_serie, _rol in GRUPOS[clave]["series"]:
+            for _forma, etiqueta, clave_serie, _rol in config["series"]:
                 check = QCheckBox(etiqueta)
                 check.setChecked(True)
                 check.stateChanged.connect(
@@ -1363,30 +1403,25 @@ class SummaryPage(QWidget):
                 casillas[clave_serie] = check
             fila_series.addStretch(1)
 
-            ocultas = set(getattr(grafico_ref[0], "ocultas", set()))
-            gl.removeWidget(grafico_ref[0])
-            grafico_ref[0].deleteLater()
+            anterior = grafico_ref[0]
+            ocultas = set(getattr(anterior, "ocultas", set()))
+            centro.removeWidget(anterior)
+            anterior.deleteLater()
             nuevo = GraficoGrupo(clave, datos)
             nuevo.ocultas = ocultas & set(datos)
-            gl.addWidget(nuevo, 1)
+            nuevo.direcciones = direcciones
+            centro.addWidget(nuevo, 1)
             grafico_ref[0] = nuevo
             self._chart = nuevo
-            for clave_serie, check in casillas.items():
-                check.setChecked(clave_serie not in nuevo.ocultas)
-
-        def _alternar(clave_serie: str) -> None:
-            grafico_actual = grafico_ref[0]
-            if clave_serie in grafico_actual.ocultas:
-                grafico_actual.ocultas.discard(clave_serie)
-            else:
-                grafico_actual.ocultas.add(clave_serie)
-            grafico_actual.update()
+            self._chart_group = clave
+            for clave_grupo, boton_grupo in botones_grupo.items():
+                boton_grupo.setStyleSheet(
+                    _qss(_pill_qss(clave_grupo == clave))
+                )
 
         grafico_ref = [grafico]
         self._chart = grafico
-        combo.currentIndexChanged.connect(
-            lambda _i: pintar_grupo(combo.currentData())
-        )
+        stack.addWidget(graficos)
 
         def ver_datos() -> None:
             stack.setCurrentIndex(0)
@@ -1397,14 +1432,14 @@ class SummaryPage(QWidget):
             stack.setCurrentIndex(1)
             datos_btn.setStyleSheet(_qss(_pill_qss(False)))
             graficos_btn.setStyleSheet(_qss(_pill_qss(True)))
-            pintar_grupo(combo.currentData() or ORDEN[0])
+            elegir_grupo(getattr(self, "_chart_group", ORDEN[0]))
 
         datos_btn.clicked.connect(ver_datos)
         graficos_btn.clicked.connect(ver_graficos)
         ver_datos()
 
         col.addWidget(stack, 1)
-        return pagina, stack, tabla, modelo, combo, grafico
+        return pagina, stack, tabla, modelo, botones_grupo, grafico
 
     def _on_tab_changed(self, indice: int) -> None:
         """La pestaña de Historial no tiene documento activo."""
