@@ -50,6 +50,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication,
+    QAbstractSpinBox,
     QDateEdit,
     QDialog,
     QFrame,
@@ -829,7 +830,7 @@ class SynopticPage(QWidget):
         meta_row.setSpacing(10)
         self.observer_label = QLabel("OBSERVADOR")
         self.observer_label.setStyleSheet(_qss(_PRIMARY_HEADER_QSS))
-        self.observer_label.setMinimumWidth(112)
+        self.observer_label.setFixedWidth(112)
         self.observer_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.observer_edit = QLineEdit()
         self.observer_edit.setFixedWidth(300)
@@ -837,8 +838,9 @@ class SynopticPage(QWidget):
         self.observer_edit.setStyleSheet(_qss(FIELD_QSS))
         self.observer_edit.setMinimumHeight(34)
         self.observer_label.setBuddy(self.observer_edit)
-        meta_row.addWidget(self.observer_label)
-        meta_row.addWidget(self.observer_edit, 1)
+        meta_row.addWidget(self.observer_label, 0)
+        meta_row.addWidget(self.observer_edit, 0)
+        meta_row.addStretch(1)
         obs_l.addLayout(meta_row)
 
         # station/date/alt live in the grid (row 2) and the calc panel;
@@ -876,6 +878,8 @@ class SynopticPage(QWidget):
         self.fecha_edit = QDateEdit()
         self.fecha_edit.setDisplayFormat("dd/MM/yyyy")
         self.fecha_edit.setCalendarPopup(False)
+        # Sin flechas de incremento: el sandbox muestra el campo de fecha solo.
+        self.fecha_edit.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.fecha_edit.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.fecha_edit.setStyleSheet(_qss(
             "QDateEdit { background-color: $superficie; border: 1px solid $borde_input;"
@@ -910,6 +914,7 @@ class SynopticPage(QWidget):
         self.prev_btn.setFixedWidth(30)
         self.prev_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.prev_btn.clicked.connect(lambda: self.navigate_to_day(-1))
+        self.prev_btn.hide()  # el sandbox no dibuja flechas de dia
         date_row_l.addWidget(self.prev_btn)
 
         date_row_l.addWidget(self.fecha_edit, 1)
@@ -923,8 +928,9 @@ class SynopticPage(QWidget):
         self.next_btn.setFixedWidth(30)
         self.next_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.next_btn.clicked.connect(lambda: self.navigate_to_day(1))
+        self.next_btn.hide()
         date_row_l.addWidget(self.next_btn)
-        date_row_l.addWidget(self.date_picker_button)
+        self.date_picker_button.hide()  # idem: sin boton de calendario
 
         self.correc_alt_edit = QLineEdit()
         self.correc_alt_edit.setReadOnly(True)
@@ -1290,7 +1296,9 @@ class SynopticPage(QWidget):
         self.cargar_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         # clicked carries checked=False: never let it become the path
         self.cargar_btn.clicked.connect(lambda: self._open_observation_picker())
+        self.cargar_btn.hide()  # el sandbox no tiene esta accion en la columna
         actions_l.addWidget(self.cargar_btn)
+        actions_card.hide()
         right.addWidget(actions_card)
         right.addStretch(1)
         fila_guardar = QHBoxLayout()
