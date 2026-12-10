@@ -33,7 +33,6 @@ from oms_core.db.repositories import stations as stations_repo
 from oms_core.services import access
 from oms_core.services import sync as sync_service
 from oms_ui import theme
-from oms_ui.elevacion import elevar
 from oms_ui.icons_svg import rail_icon
 from oms_ui.widgets import Franja, _qss
 
@@ -140,7 +139,6 @@ class _Mosaico(QFrame):
         fila.addLayout(textos)
         fila.addStretch(1)
         lay.addLayout(fila)
-        elevar(self, 4, oscuro=theme.applied_theme() == "oscuro")
 
     def mousePressEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
         if self._al_pulsar is not None:
