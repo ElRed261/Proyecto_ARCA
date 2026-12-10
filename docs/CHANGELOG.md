@@ -13,6 +13,10 @@ Formato libre por fases; el detalle completo con commits está en
   (hora del turno) + **iw** (dígito configurable por estación, `synop/iw/<id>`
   en `app_config`, por defecto `1`). Nunca pisa un valor escrito.
 - `synoptic.yyggiw_derivado`, `iw_de_estacion`, `definir_iw_de_estacion`.
+- **Relleno del histórico** (`tools/rellenar_yyggiw.py`): 32.489 horas
+  completadas en 5.090 días; las 19.287 que ya tenían valor quedaron intactas
+  (verificado contra el respaldo: 0 pisadas). No hace falta cambiar el esquema:
+  cada grupo del SYNOP ya vive en su propia clave dentro de `grupos`.
 - En la grilla se ofrece como **placeholder** cuando la hora está vacía (mismo
   patrón que la sugerencia de `7wwW1W2`): el campo sigue vacío hasta que se
   guarda, y ahí el servicio lo completa. Un valor ya guardado manda.
