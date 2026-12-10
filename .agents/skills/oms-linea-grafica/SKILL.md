@@ -247,6 +247,21 @@ configuración y transformar**: el sandbox los dibuja a todo el ancho, así que
 quedaban estrechos y pegados a la izquierda. La proporción se mide **contra la
 captura del sandbox**, no contra una idea propia de Windows.
 
+### Interlineado (valores fijos, no se inventan por pantalla)
+
+| Entre | Aire |
+|---|---|
+| Indicador del mes y letras L M X J V S D | **8 px** (menos se ve pegado) |
+| Letras de la semana y primera fila de días | 0 (la celda ya trae su margen) |
+| Filas de días del calendario | paso de **39-40 px** (número 34 + punto 5 + 2 de margen) |
+| Rótulo de sección y su contenido | **8 px** |
+| Tarjetas de una misma fila | 20 px |
+| Filas de una lista | 0: se separan con el borde inferior de la fila |
+
+Las **letras de la semana** van en `12 px`, peso **600** y color `$texto` — nunca
+el gris tenue de los números: son cabecera, no dato. Los números de día usan el
+color de texto con peso 400 y el gris tenue queda solo para los días sin datos.
+
 **Trampas de layout que rompen la proporción** (todas ya vistas):
 - `addWidget(w, 0, Qt.AlignLeft)` **centra en vertical**: hay que sumar
   `Qt.AlignTop`.
