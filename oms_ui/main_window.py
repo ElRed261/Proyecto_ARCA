@@ -51,7 +51,9 @@ from oms_ui.pages.stations_admin import StationsAdminPage
 #: (con Seguridad) pegados al pie; el resto en el cuerpo.
 _RAIL_MODULE_IDS = ("dashboard", "synoptic", "audit", "summary",
                     "maintenance", "transform", "admin")
-_RAIL_PIE_IDS = ("maintenance", "admin")
+_RAIL_PIE_IDS = ("maintenance",)
+#: Paginas que no son items del riel: Seguridad vive dentro de Configuracion.
+_RAIL_OCULTAS = ("admin",)
 
 NAV_ENTRIES = (
     ("dashboard", "Panel", "$acento_foco", "IN"),
@@ -254,14 +256,16 @@ class MainWindow(QMainWindow):
             pid: label for pid, label, _a, _m in NAV_ENTRIES
         }
         for page_id in _RAIL_MODULE_IDS:
-            if page_id in _RAIL_PIE_IDS or not access.can_access(
-                self.role, page_id
-            ):
+            if page_id in _RAIL_PIE_IDS or page_id in _RAIL_OCULTAS:
+                continue
+            if not access.can_access(self.role, page_id):
                 continue
             layout.addWidget(_crear_boton(page_id, entradas[page_id]))
 
         layout.addStretch(1)
         for page_id in _RAIL_PIE_IDS:
+            if page_id in _RAIL_OCULTAS:
+                continue
             if access.can_access(self.role, page_id):
                 layout.addWidget(_crear_boton(page_id, entradas[page_id]))
 
@@ -532,7 +536,12 @@ class MainWindow(QMainWindow):
         if page_id == "maintenance":
             from oms_ui.pages.maintenance import MaintenancePage
 
-            return MaintenancePage(conn, role=self.role, db_path=self._db_path)
+            return MaintenancePage(
+                conn,
+                role=self.role,
+                db_path=self._db_path,
+                on_navigate=self._navigate_to,
+            )
         if page_id == "transform":
             from oms_ui.pages.transformar import TransformarPage
 

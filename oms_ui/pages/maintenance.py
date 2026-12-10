@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -159,9 +160,17 @@ class PathCard(QFrame):
         self.edit.setPlaceholderText("/ruta/de/guardado")
         layout.addWidget(self.edit)
         row = QHBoxLayout()
+        _boton_kit = _qss(
+            "QPushButton { background: $borde; border: 2px solid $borde_boton;"
+            " border-radius: 0; padding: 0 14px; min-height: 26px;"
+            " font-size: 12px; color: $texto; }"
+            "QPushButton:hover { background: $boton_hover; }"
+        )
         self.probe_button = QPushButton("Probar")
+        self.probe_button.setStyleSheet(_boton_kit)
         self.probe_button.clicked.connect(self.run_probe)
         self.explore_button = QPushButton("Explorar")
+        self.explore_button.setStyleSheet(_boton_kit)
         self.explore_button.clicked.connect(self.explore)
         self.result_label = QLabel("")
         self.result_label.setTextFormat(Qt.RichText)
@@ -198,12 +207,14 @@ class MaintenancePage(QWidget):
         db_path: str | Path | None = None,
         transport: sync_service.Transport | None = None,
         parent: QWidget | None = None,
+        on_navigate: Callable[[str], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self.conn = conn
         self.role = role
         self._db_path = db_path_of(conn, db_path)
         self._transport = transport
+        self._on_navigate = on_navigate
         self._worker: SyncWorker | None = None
         self.can_edit = access.can_access(role, "admin")
 
@@ -247,26 +258,37 @@ class MaintenancePage(QWidget):
         content_layout.setSpacing(28)
 
         # ---- navegacion lateral (patron del sandbox) -----------------------
-        self._nav = QListWidget()
-        self._nav.setObjectName("configNav")
-        self._nav.setFixedWidth(176)
-        self._nav.addItems(["General", "Datos", "Sincronización"])
-        self._nav.setStyleSheet(_qss(
-            "QListWidget#configNav { background: transparent; border: none;"
-            " font-size: 15px; }"
-            "QListWidget#configNav::item { padding: 8px 12px; border: none; }"
-            "QListWidget#configNav::item:selected { background: $panel;"
-            " color: $texto; font-weight: 600; }"
-            "QListWidget#configNav::item:hover { background: $pestana; }"
-        ))
-        self._nav.setCurrentRow(0)
-        content_layout.addWidget(self._nav, 0, Qt.AlignmentFlag.AlignTop)
+        nav = QVBoxLayout()
+        nav.setSpacing(2)
+        self._nav_botones: list[QPushButton] = []
+        self._nav_secciones = ["General", "Datos", "Seguridad", "Sincronización"]
+        for indice, nombre in enumerate(self._nav_secciones):
+            boton = QPushButton(nombre)
+            boton.setFixedHeight(36)
+            boton.setCursor(Qt.CursorShape.PointingHandCursor)
+            boton.setStyleSheet(self._nav_estilo(indice == 0))
+            boton.clicked.connect(
+                lambda _checked=False, i=indice: self._ir_a_seccion(i)
+            )
+            nav.addWidget(boton)
+            self._nav_botones.append(boton)
+        nav.addStretch(1)
+        nav_holder = QWidget()
+        nav_holder.setLayout(nav)
+        nav_holder.setFixedWidth(176)
+        nav_holder.setStyleSheet("background: transparent; border: none;")
+        content_layout.addWidget(nav_holder, 0, Qt.AlignmentFlag.AlignTop)
 
         self._stack = QStackedWidget()
 
         def _seccion(titulo_txt: str) -> tuple[QWidget, QVBoxLayout]:
             pagina = QWidget()
-            pagina.setStyleSheet("background: transparent; border: none;")
+            pagina.setObjectName("seccionConfig")
+            pagina.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            pagina.setStyleSheet(_qss(
+                "QWidget#seccionConfig { background: transparent;"
+                " border: none; }"
+            ))
             col = QVBoxLayout(pagina)
             col.setContentsMargins(0, 0, 0, 0)
             col.setSpacing(14)
@@ -280,28 +302,60 @@ class MaintenancePage(QWidget):
 
         # ---- General: apariencia ---------------------------------------
         pagina_general, col_general = _seccion("General")
-        tema_titulo = QLabel("Tema")
-        tema_titulo.setStyleSheet(_qss(
-            "background: transparent; border: none; color: $texto;"
-            "font-size: 15px; font-weight: 600;"
-        ))
-        col_general.addWidget(tema_titulo)
-        fila_tema = QHBoxLayout()
+
+        def _fila_ajuste(rotulo: str, detalle: str) -> tuple[QFrame, QHBoxLayout]:
+            """Fila de ajuste del sandbox: titulo, detalle tenue y control."""
+            fila = QFrame()
+            fila.setObjectName("filaAjuste")
+            fila.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+            fila.setStyleSheet(_qss(
+                "QFrame#filaAjuste { background: $superficie; border: none;"
+                " border-bottom: 1px solid $panel; }"
+                "QFrame#filaAjuste:hover { background: $pestana; }"
+            ))
+            fila.setFixedHeight(56)
+            h = QHBoxLayout(fila)
+            h.setContentsMargins(15, 0, 15, 0)
+            c = QVBoxLayout()
+            c.setSpacing(1)
+            t = QLabel(rotulo)
+            t.setStyleSheet(_qss(
+                "background: transparent; border: none; color: $texto;"
+                "font-size: 15px; font-weight: 600;"
+            ))
+            c.addWidget(t)
+            d = QLabel(detalle)
+            d.setStyleSheet(_qss(
+                "background: transparent; border: none; color: $tenue;"
+                "font-size: 12px;"
+            ))
+            c.addWidget(d)
+            h.addLayout(c, 1)
+            return fila, h
+
+        fila_idioma, h_idioma = _fila_ajuste(
+            "Idioma", "Español (Latinoamérica)"
+        )
+        col_general.addWidget(fila_idioma)
+
+        fila_tema_w, h_tema = _fila_ajuste(
+            "Tema", "Claro u oscuro según tu preferencia"
+        )
+        fila_tema = h_tema
         self.theme_combo = QComboBox()
         for clave in theme_mod.THEMES:
             self.theme_combo.addItem(theme_mod.ETIQUETAS[clave], clave)
         actual = theme_mod.current_theme()
         self.theme_combo.setCurrentIndex(max(0, self.theme_combo.findData(actual)))
         self.theme_combo.currentIndexChanged.connect(self._on_theme_changed)
-        fila_tema.addWidget(self.theme_combo)
         self.theme_label = QLabel(f"Activo: {theme_mod.ETIQUETAS[actual]}")
         self.theme_label.setStyleSheet(_qss(
             "background: transparent; border: none; color: $suave;"
             "font-size: 12px;"
         ))
-        fila_tema.addWidget(self.theme_label)
-        fila_tema.addStretch(1)
-        col_general.addLayout(fila_tema)
+        fila_tema.addWidget(self.theme_label, 0, Qt.AlignmentFlag.AlignVCenter)
+        fila_tema.addWidget(self.theme_combo, 0, Qt.AlignmentFlag.AlignVCenter)
+        col_general.addWidget(fila_tema_w)
         col_general.addStretch(1)
         self._stack.addWidget(pagina_general)
 
@@ -407,7 +461,47 @@ class MaintenancePage(QWidget):
         col_sync.addStretch(1)
         self._stack.addWidget(pagina_sync)
 
-        self._nav.currentRowChanged.connect(self._stack.setCurrentIndex)
+        # ---- Seguridad: la administracion vive dentro de Configuracion ----
+        pagina_seguridad, col_seg = _seccion("Seguridad")
+        fila_seg = QFrame()
+        fila_seg.setObjectName("filaAjuste")
+        fila_seg.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        fila_seg.setStyleSheet(_qss(
+            "QFrame#filaAjuste { background: $superficie; border: none;"
+            " border-bottom: 1px solid $panel; }"
+            "QFrame#filaAjuste:hover { background: $pestana; }"
+        ))
+        fila_seg.setFixedHeight(56)
+        h_seg = QHBoxLayout(fila_seg)
+        h_seg.setContentsMargins(15, 0, 15, 0)
+        c_seg = QVBoxLayout()
+        c_seg.setSpacing(1)
+        t_seg = QLabel("Usuarios y estaciones")
+        t_seg.setStyleSheet(_qss(
+            "background: transparent; border: none; color: $texto;"
+            "font-size: 15px; font-weight: 600;"
+        ))
+        c_seg.addWidget(t_seg)
+        d_seg = QLabel("Altas, bajas y estaciones asignadas por usuario")
+        d_seg.setStyleSheet(_qss(
+            "background: transparent; border: none; color: $tenue;"
+            "font-size: 12px;"
+        ))
+        c_seg.addWidget(d_seg)
+        h_seg.addLayout(c_seg, 1)
+        abrir_seg = QPushButton("Abrir")
+        abrir_seg.setCursor(Qt.CursorShape.PointingHandCursor)
+        abrir_seg.setStyleSheet(_qss(
+            "QPushButton { background: transparent; border: none;"
+            " color: $teal; font-size: 13px; font-weight: 600; padding: 0 4px; }"
+            "QPushButton:hover { color: $teal_borde; }"
+        ))
+        abrir_seg.clicked.connect(self._abrir_seguridad)
+        abrir_seg.setEnabled(self._on_navigate is not None)
+        h_seg.addWidget(abrir_seg, 0, Qt.AlignmentFlag.AlignVCenter)
+        col_seg.addWidget(fila_seg)
+        col_seg.addStretch(1)
+        self._stack.insertWidget(2, pagina_seguridad)
         content_layout.addWidget(self._stack, 1)
         content_layout.addStretch(1)
         scroll.setWidget(content)
@@ -416,6 +510,26 @@ class MaintenancePage(QWidget):
         self.refresh_sync()
 
     # ------------------------------------------------------------------ paths
+
+    def _nav_estilo(self, activo: bool) -> str:
+        """Sub-navegacion de ajustes del sandbox: plana, activo en negrita."""
+        return _qss(
+            "QPushButton { text-align: left; border: none; border-radius: 0;"
+            " padding: 0 12px; font-size: 14px;"
+            f" font-weight: {'600' if activo else '400'};"
+            f" color: {'$texto' if activo else '$suave'};"
+            f" background: {'$pestana' if activo else 'transparent'}; }}"
+            "QPushButton:hover { background: $pestana; }"
+        )
+
+    def _ir_a_seccion(self, indice: int) -> None:
+        self._stack.setCurrentIndex(indice)
+        for i, boton in enumerate(self._nav_botones):
+            boton.setStyleSheet(self._nav_estilo(i == indice))
+
+    def _abrir_seguridad(self) -> None:
+        if self._on_navigate is not None:
+            self._on_navigate("admin")
 
     def _load_profile(self) -> None:
         try:
@@ -462,8 +576,15 @@ class MaintenancePage(QWidget):
         The admin sees where each kind of file lands without having to open
         the folder; the tree is created automatically on startup.
         """
-        box = QGroupBox("Estructura dentro de la raíz")
+        box = QWidget()
         rows = QVBoxLayout(box)
+        rows.setContentsMargins(0, 8, 0, 8)
+        titulo = QLabel("Estructura dentro de la raíz")
+        titulo.setStyleSheet(_qss(
+            "background: transparent; border: none; color: $texto;"
+            "font-size: 15px; font-weight: 600;"
+        ))
+        rows.addWidget(titulo)
         for section, description in (
             ("synop", "observaciones sinópticas y CLI — <ESTACIÓN>/<AÑO>/<MES>/"),
             ("resumenes", "resúmenes mensuales — <ESTACIÓN>/<AÑO>/<MES>/"),
