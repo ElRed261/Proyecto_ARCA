@@ -97,14 +97,17 @@ def _accion(texto: str, al_pulsar, rol_color: str = "acento") -> QPushButton:
 
 
 def _boton_primario(texto: str) -> QPushButton:
+    """Botón primario del kit: 32 px, esquina recta, peso normal y estados."""
     boton = QPushButton(texto)
     boton.setProperty("primary", "true")
     boton.setCursor(Qt.CursorShape.PointingHandCursor)
+    boton.setFixedHeight(32)
     boton.setStyleSheet(_qss(
         "QPushButton { background: $teal; color: $sobre_acento; border: none;"
-        " border-radius: 0; padding: 0 18px; min-height: 32px;"
-        " font-size: 13px; font-weight: 600; }"
-        "QPushButton:hover { background: $teal_borde; }"
+        " border-radius: 0; padding: 0 18px; font-size: 15px;"
+        " font-weight: 400; }"
+        "QPushButton:hover { background: $teal_hover; }"
+        "QPushButton:pressed { background: $teal_presionado; }"
     ))
     return boton
 
@@ -397,8 +400,8 @@ class StationsAdminPage(QWidget):
         self._seccion = 0
 
         raiz = QVBoxLayout(self)
-        raiz.setContentsMargins(0, 0, 0, 0)
-        raiz.setSpacing(16)
+        raiz.setContentsMargins(32, 24, 32, 16)
+        raiz.setSpacing(12)
 
         # ---- cabecera del sandbox --------------------------------------
         cabecera = QHBoxLayout()

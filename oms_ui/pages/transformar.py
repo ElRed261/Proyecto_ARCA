@@ -147,7 +147,7 @@ class TransformarPage(QWidget):
         self._conn = conn  # destino_synop lo necesita al convertir
         self.setObjectName("transformPage")
         page = QVBoxLayout(self)
-        page.setContentsMargins(24, 18, 24, 18)
+        page.setContentsMargins(32, 24, 32, 16)
         page.setSpacing(12)
         self.setStyleSheet(_qss(PAGE_QSS))
 

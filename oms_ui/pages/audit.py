@@ -387,7 +387,7 @@ class AuditPage(QWidget):
         self.setObjectName("auditPage")
         self.setStyleSheet(_qss(_PAGE_QSS))
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(20, 16, 20, 16)
+        outer.setContentsMargins(32, 24, 32, 16)
         outer.setSpacing(12)
 
         if self.denied:
@@ -455,7 +455,6 @@ class AuditPage(QWidget):
         self.report_button = QPushButton("  Reporte General de Errores")
         self.report_button.setObjectName("reportButton")
         self.report_button.setProperty("accent", "orange")
-        self.report_button.setIcon(lucide_icon("file-text", _qss("$sobre_acento"), 16))
         self.report_button.clicked.connect(self._open_report)
         header.addWidget(self.report_button, 0, Qt.AlignmentFlag.AlignVCenter)
         outer.addLayout(header)
