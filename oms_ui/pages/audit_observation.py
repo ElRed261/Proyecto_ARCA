@@ -200,7 +200,8 @@ _PAGE_QSS = """
 QWidget#auditPage { background-color: $fondo; }
 QFrame#auditCard { background: $superficie; border: 1px solid $borde;
     border-radius: 0; }
-QLabel#sectionTitle { color: $texto; font-size: 16px; font-weight: 600; }
+QLabel#sectionTitle { color: $texto; font-size: 11px; font-weight: 600;
+    background: transparent; border-bottom: 2px solid $rust; padding-bottom: 5px; }
 QLabel#sectionHint { color: $tenue; font-size: 10px; font-weight: 600;
     }
 QLabel#fieldLabel { color: $suave; font-size: 11px; font-weight: 600;
@@ -751,7 +752,7 @@ class AuditObservationPage(QWidget):
         self.cells[campo] = cell
         return holder
 
-    def _rows_grid(self, rows, columns: int = 4) -> QWidget:
+    def _rows_grid(self, rows, columns: int = 4, rotulos: bool = True) -> QWidget:
         """A tidy grid: every row is a fixed number of equal columns.
 
         The oracle used per-row ``grid-cols-N`` counts (4, 7, 5...), which left
@@ -766,13 +767,14 @@ class AuditObservationPage(QWidget):
         ))
         grid = QGridLayout(holder)
         grid.setContentsMargins(0, 0, 0, 0)
-        grid.setHorizontalSpacing(12)
-        grid.setVerticalSpacing(10)
+        grid.setHorizontalSpacing(8 if not rotulos else 12)
+        grid.setVerticalSpacing(8 if not rotulos else 10)
         index = 0
         for row in rows:
             for campo, title in row:
                 grid.addWidget(
-                    self._field(campo, title), index // columns, index % columns
+                    self._field(campo, title if rotulos else ""),
+                    index // columns, index % columns,
                 )
                 index += 1
         for column_index in range(columns):
@@ -819,13 +821,35 @@ class AuditObservationPage(QWidget):
         for section_title, rows in SYNOP_SECTIONS:
             caption = QLabel(section_title)
             caption.setStyleSheet(_qss(
-                "background: $rust; color: $sobre_acento;"
-                "font-size: 11px; font-weight: 600; padding: 4px 8px;"
-                "border: none; border-radius: 0;"
+                "background: transparent; color: $texto; font-size: 11px;"
+                "font-weight: 600;"
+                "border-bottom: 2px solid $rust; padding-bottom: 5px;"
             ))
             column.addWidget(caption)
-            # Rejilla de 7 columnas, la forma del mockup y del Sinóptico.
-            column.addWidget(self._rows_grid((rows,), columns=7))
+            # Grilla del sandbox: banda rust por campo sobre su celda,
+            # en tandas de 7 columnas (la forma del Sinóptico).
+            campos = list(rows)
+            for inicio in range(0, len(campos), 7):
+                tanda = campos[inicio:inicio + 7]
+                banda = QWidget()
+                banda.setStyleSheet("background: transparent; border: none;")
+                bh = QHBoxLayout(banda)
+                bh.setContentsMargins(0, 0, 0, 0)
+                bh.setSpacing(8)
+                for _campo, titulo_campo in tanda:
+                    lbl = QLabel(titulo_campo)
+                    lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                    lbl.setWordWrap(True)
+                    lbl.setStyleSheet(_qss(
+                        "background: $rust; color: $sobre_acento;"
+                        "font-size: 11px; font-weight: 600;"
+                        "border: none; border-radius: 0; padding: 5px 0;"
+                    ))
+                    bh.addWidget(lbl, 1)
+                column.addWidget(banda)
+                column.addWidget(
+                    self._rows_grid((tanda,), columns=7, rotulos=False)
+                )
         return card
 
     def _instrument_card(self) -> QFrame:
