@@ -293,10 +293,10 @@ def test_admin_sees_all_station_cards(qtbot, fresh_db):
     qtbot.addWidget(page)
 
     assert page.scope == "all"
-    assert set(page.station_cards) == {s.id for s in stations_repo.list_stations(fresh_db)}
-    assert "2/8" in page.station_cards["78485"].today_label.text()
-    assert "1/8" in page.station_cards["78486"].today_label.text()
-    assert "días con datos" in page.station_cards["78485"].month_label.text()
+    # Sandbox: el Panel no lista estaciones; el KPI cuenta las del alcance.
+    assert page.station_cards == {}
+    textos = [w.text() for w in page.findChildren(QLabel)]
+    assert str(len(stations_repo.list_stations(fresh_db))) in textos
 
 
 def test_observador_locked_to_assigned_station(qtbot, fresh_db):
@@ -306,7 +306,7 @@ def test_observador_locked_to_assigned_station(qtbot, fresh_db):
     qtbot.addWidget(page)
 
     assert page.scope == "78485"
-    assert list(page.station_cards) == ["78485"]
+    assert page.station_cards == {}
     assert "78485" in page.lock_label.text()
     assert "Tu estación" in page.lock_label.text()
 
@@ -315,7 +315,7 @@ def test_privileged_lock_banner_mentions_instance(qtbot, fresh_db):
     page = DashboardPage(fresh_db, role="control_calidad", assigned_station="78485", today=TODAY)
     qtbot.addWidget(page)
 
-    assert set(page.station_cards) == {s.id for s in stations_repo.list_stations(fresh_db)}
+    assert page.station_cards == {}
     assert "bloqueada" in page.lock_label.text()
 
 
@@ -348,9 +348,10 @@ def test_dashboard_navigate_buttons_call_back(qtbot, fresh_db):
     )
     qtbot.addWidget(page)
 
-    qtbot.mouseClick(page.station_cards["78485"].go_button, Qt.LeftButton)
+    # Sin tarjetas: el mosaico del módulo y el badge de sync navegan.
     qtbot.mouseClick(page.sync_button, Qt.LeftButton)
-    assert seen == ["synoptic", "maintenance"]
+    assert seen == ["maintenance"]
+    assert page.station_cards == {}
 
 
 # ---------------------------------------------------------------- main window
@@ -416,22 +417,12 @@ def test_main_window_dashboard_shortcut_navigates(qtbot, fresh_db):
     assert window.stack.currentWidget() is window._pages["maintenance"]
 
 
-def test_dashboard_stations_are_a_single_column_list(qtbot, fresh_db):
-    """Sandbox: las estaciones son una lista de filas, no tarjetas en grilla."""
-    from oms_ui.pages.dashboard import DashboardPage
-
-    page = DashboardPage(fresh_db, role="admin", today="2025-12-08")
+def test_el_panel_no_lista_estaciones(qtbot, fresh_db):
+    """El sandbox no tiene sección de estaciones: el Panel no las lista."""
+    page = DashboardPage(fresh_db, role="admin", today=TODAY)
     qtbot.addWidget(page)
-    page.show()
-    codes = page._card_codes
-    assert len(codes) >= 2
-
-    for ancho in (500, 800, 1200):
-        page.resize(ancho, 700)
-        qtbot.wait(100)
-        for indice in range(len(codes)):
-            fila, columna, _, _ = page._grid.getItemPosition(indice)
-            assert (fila, columna) == (indice, 0), ancho
+    assert page.station_cards == {}
+    assert not hasattr(page, "_grid")
 
 
 def test_operations_center_grid_fills_page_height(qtbot, fresh_db):
@@ -452,4 +443,7 @@ def test_operations_center_grid_fills_page_height(qtbot, fresh_db):
     assert viewport >= page.height() * 0.55, (
         f"center grid collapsed: viewport {viewport} / page {page.height()}"
     )
-    assert page.station_cards  # the responsive grid still owns its cards
+    # El contenido del Panel (KPI, módulos, actividad) ocupa el alto de la
+    # página; ya no hay tarjetas de estación que lo llenen.
+    assert page.station_cards == {}
+    assert areas[0].widget().layout().count() > 0

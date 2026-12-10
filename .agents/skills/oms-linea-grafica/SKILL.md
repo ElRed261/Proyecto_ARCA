@@ -235,6 +235,9 @@ Reglas que se derivan:
   derecha es fija y la izquierda se acota.
 - Los bloques de contenido **no** usan `stretch` a lo ancho: se alinean a la
   izquierda con su ancho máximo y el espacio sobrante queda en blanco.
+- El **Panel no lista estaciones**: sus secciones son KPI, Módulos y Actividad
+  reciente, y una línea de sincronización. Las estaciones se eligen en el combo
+  del Sinóptico.
 - Nada de elementos con `setFixedWidth` arbitrario: cada ancho sale de esta
   tabla o del ancho de su texto medido con `QFontMetrics`.
 

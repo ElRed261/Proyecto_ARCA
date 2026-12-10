@@ -5,9 +5,9 @@ KPI en tiles grises, mosaicos de módulos clicables y secciones con etiqueta
 y franja corta. La funcionalidad es la real: estaciones del alcance del rol
 con su avance de hoy y del mes, avisos de bloqueo y estado de sincronización.
 
-Test contract preserved: ``StationCard.code_label``/``today_label``/
-``month_label`` texts, the clickable ``go_button``, ``station_cards`` dict,
-``sync_label``/``sync_detail_label``/``sync_button``, ``lock_label``.
+Contrato: ``station_cards`` queda vacío (el Panel no lista estaciones, como el
+sandbox), y se conservan ``sync_label``/``sync_detail_label``/``sync_button`` y
+``lock_label`` con su semántica de rol.
 """
 
 from __future__ import annotations
@@ -145,93 +145,6 @@ class _Mosaico(QFrame):
             self._al_pulsar()
 
 
-class StationCard(QFrame):
-    """Fila de estación con el idioma del sandbox: punto de estado, nombre,
-    código y acción de texto. Sin cuadrados de color ni botón con caja.
-
-    Test contract preserved: ``code_label``/``today_label``/``month_label``
-    texts and the clickable ``go_button`` keep their semantics.
-    """
-
-    def __init__(
-        self,
-        code: str,
-        name: str,
-        done: int,
-        month_days: int,
-        on_go: Callable[[], None] | None = None,
-        parent: QWidget | None = None,
-    ) -> None:
-        super().__init__(parent)
-        self.setObjectName("stationCard")
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.code = code
-        self._on_go = on_go
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 8, 0, 8)
-        layout.setSpacing(12)
-        self.setStyleSheet(_qss(
-            "QFrame#stationCard { background: transparent; border: none;"
-            " border-bottom: 1px solid $panel; border-radius: 0; }"
-        ))
-
-        punto = QLabel()
-        punto.setFixedSize(7, 7)
-        punto.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        punto.setStyleSheet(_qss(
-            "background: $ok; border: none; border-radius: 3px;"
-            if done
-            else "background: $tenue; border: none; border-radius: 3px;"
-        ))
-        layout.addWidget(punto, 0, Qt.AlignmentFlag.AlignVCenter)
-
-        textos = QVBoxLayout()
-        textos.setSpacing(1)
-        title = QLabel(name)
-        title.setProperty("cardTitle", True)
-        title.setStyleSheet(_qss(
-            "background: transparent; color: $texto;"
-            "font-size: 15px; font-weight: 600;"
-        ))
-        title.setWordWrap(True)
-        textos.addWidget(title)
-        self.code_label = QLabel(code)
-        self.code_label.setProperty("cardSub", True)
-        self.code_label.setStyleSheet(_qss(
-            "background: transparent; color: $suave; font-size: 12px;"
-        ))
-        textos.addWidget(self.code_label)
-        layout.addLayout(textos, 1)
-
-        self.today_label = QLabel(f"Hoy: {done}/{HOURS_PER_DAY}")
-        self.today_label.setStyleSheet(_qss(
-            "background: transparent; color: $texto; font-size: 13px;"
-        ))
-        layout.addWidget(self.today_label, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.month_label = QLabel(f"{month_days} días con datos este mes")
-        self.month_label.setProperty("cardSub", True)
-        self.month_label.setStyleSheet(_qss(
-            "background: transparent; color: $suave; font-size: 12px;"
-        ))
-        layout.addWidget(self.month_label, 0, Qt.AlignmentFlag.AlignVCenter)
-
-        self.go_button = QPushButton("Abrir →")
-        self.go_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.go_button.setStyleSheet(_qss(
-            "QPushButton { background: transparent; border: none;"
-            " color: $acento; font-size: 12px; font-weight: 600; padding: 0 4px; }"
-            "QPushButton:hover { color: $acento_hover; }"
-        ))
-        if on_go is not None:
-            self.go_button.clicked.connect(on_go)
-        layout.addWidget(self.go_button, 0, Qt.AlignmentFlag.AlignVCenter)
-
-    def mousePressEvent(self, _evento) -> None:  # noqa: N802 - API de Qt
-        if self._on_go is not None:
-            self._on_go()
-
-
 class DashboardPage(QWidget):
     """Panel principal: cabecera, KPIs, módulos, estaciones y sincronización."""
 
@@ -315,27 +228,15 @@ class DashboardPage(QWidget):
                     f"Sin estación asignada: el rol '{role}' requiere una estación asignada"
                 )
 
-        # Tarjetas de estación (datos reales; el conteo alimenta el KPI).
-        self.station_cards: dict[str, StationCard] = {}
+        # El Panel no lista estaciones: el sandbox no tiene esa sección y el
+        # acceso por estación vive en el combo del Sinóptico. Sólo se cuenta
+        # lo observado hoy, que alimenta el KPI.
+        self.station_cards: dict[str, object] = {}
         self._card_codes: list[str] = []
         total_hoy = 0
         for code in codes:
             day_rows = observations_repo.get_day(conn, code, self.today_iso)
-            done = min(len(day_rows), HOURS_PER_DAY)
-            total_hoy += done
-            month_rows = observations_repo.get_month(
-                conn, code, int(year), int(month)
-            )
-            month_days = len({obs.fecha for obs in month_rows})
-            card = StationCard(
-                code,
-                stations[code].name,
-                done,
-                month_days,
-                on_go=self._go("synoptic"),
-            )
-            self.station_cards[code] = card
-            self._card_codes.append(code)
+            total_hoy += min(len(day_rows), HOURS_PER_DAY)
 
         # ---- cuerpo con scroll (estructura del sandbox) ------------------
         scroll = QScrollArea()
@@ -417,16 +318,6 @@ class DashboardPage(QWidget):
 
         # Actividad reciente: ultimos resumenes guardados (datos reales).
         cv.addLayout(self._actividad_reciente(cuerpo))
-
-        # Estaciones del alcance (acceso rápido real al Sinóptico).
-        cv.addWidget(_etiqueta_seccion("Estaciones", "azul_panel"))
-        self._grid = QGridLayout()
-        self._grid.setSpacing(12)
-        self._cards_box = QWidget()
-        self._cards_box.setLayout(self._grid)
-        self._cards_box.setStyleSheet("background: transparent; border: none;")
-        cv.addWidget(self._cards_box)
-        self._relayout_cards()
 
         # ---- sync badge ---------------------------------------------------
         try:
@@ -543,18 +434,6 @@ class DashboardPage(QWidget):
             h.addWidget(hora_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
             seccion.addWidget(fila)
         return seccion
-
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
-        # El ancho util se asienta despues del polish del scroll: reprogramar.
-        from PySide6.QtCore import QTimer
-
-        QTimer.singleShot(0, self._relayout_cards)
-
-    def _relayout_cards(self) -> None:
-        """Una sola columna: la lista del sandbox, sin tarjetas en grilla."""
-        for index, code in enumerate(self._card_codes):
-            self._grid.addWidget(self.station_cards[code], index, 0)
 
     @staticmethod
     def _coerce_today(today: _dt.date | str | None) -> str:
