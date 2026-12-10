@@ -476,13 +476,22 @@ class StationsAdminPage(QWidget):
 
     @staticmethod
     def _vaciar(area: QScrollArea) -> None:
+        """Borra las filas de forma **síncrona**.
+
+        Un ``deleteLater`` sobre widgets ya desenganchados dejaba objetos a
+        medio destruir y Qt abortaba al cerrar la app ("shared QObject was
+        deleted directly"). Aquí cada fila se suelta del layout y se destruye
+        en el acto con shiboken, sin colas pendientes.
+        """
+        from shiboken6 import delete as _borrar
+
         layout = StationsAdminPage._host(area)
         while layout.count():
             item = layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
-                widget.hide()
-                widget.deleteLater()
+                widget.setParent(None)
+                _borrar(widget)
 
     def _nav_estilo(self, activo: bool) -> str:
         return _qss(

@@ -414,9 +414,12 @@ class SummaryPage(QWidget):
         self.manual_button.clicked.connect(self.on_generate_manual)
         self.export_button.clicked.connect(self.on_export)
 
-        self.station_combo.currentTextChanged.connect(lambda _t: self._update_subtitle())
-        self.month_combo.currentTextChanged.connect(lambda _t: self._update_subtitle())
-        self.year_combo.currentTextChanged.connect(lambda _t: self._update_subtitle())
+        # Método enlazado, no lambda: Qt desconecta solo cuando la página se
+        # destruye. Con lambdas, el cambio de texto emitido durante el cierre
+        # tocaba widgets ya muertos y el proceso abortaba (segfault).
+        self.station_combo.currentTextChanged.connect(self._on_filtro_cambiado)
+        self.month_combo.currentTextChanged.connect(self._on_filtro_cambiado)
+        self.year_combo.currentTextChanged.connect(self._on_filtro_cambiado)
 
         self.history_tab_button.clicked.connect(lambda: self._switch_tab(_TAB_HISTORY))
         self.table_tab_button.clicked.connect(lambda: self._switch_tab(_TAB_TABLE))
@@ -441,6 +444,12 @@ class SummaryPage(QWidget):
         row.addSpacing(4)
         row.addWidget(self.manual_button)
         return row
+
+    def _on_filtro_cambiado(self, _texto: str = "") -> None:
+        """Slot de los selectores: refresca el subtítulo si la página vive."""
+        if getattr(self, "_destruyendo", False):
+            return
+        self._update_subtitle()
 
     def _update_subtitle(self) -> None:
         """Subtitulo del sandbox: estacion · periodo (· dias si hay documento)."""
