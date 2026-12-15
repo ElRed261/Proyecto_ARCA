@@ -59,7 +59,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
-    QProgressBar,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -74,7 +73,7 @@ import oms_calc
 from oms_core.db.repositories import stations as stations_repo
 from oms_core.services import past_weather
 from oms_core.services import synoptic as synoptic_service
-from oms_ui.icons import icon_pixmap, lucide_icon
+from oms_ui.icons import lucide_icon
 from oms_ui import theme as theme_mod
 from oms_ui.widgets import Franja, StyledComboBox
 
@@ -637,7 +636,6 @@ class SynopticPage(QWidget):
         """
         paleta = theme_mod.palette_actual()
         self._page_bg = paleta["fondo"]
-        accent = theme_mod.palette_actual()["acento"]
         self.title_label.setText("Sinóptico")
         _meses = ("", "enero", "febrero", "marzo", "abril", "mayo", "junio",
                   "julio", "agosto", "septiembre", "octubre", "noviembre",

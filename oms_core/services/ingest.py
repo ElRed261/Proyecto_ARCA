@@ -20,6 +20,8 @@ already exists becomes a ``collision`` the caller has to look at.
 
 from __future__ import annotations
 
+from oms_core.errors import OmsError
+
 import hashlib
 import json
 import shutil
@@ -42,7 +44,7 @@ class LoadedDay:
     hours: dict[str, dict[str, str]]
 
 
-class IngestError(ValueError):
+class IngestError(ValueError, OmsError):
     """A candidate file is not a valid observation document."""
 
 

@@ -11,12 +11,14 @@ same queries, same semantics. The real duplicate barrier is the UNIQUE index
 
 from __future__ import annotations
 
+from oms_core.errors import OmsError
+
 import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
 
-class MarkConflictError(Exception):
+class MarkConflictError(OmsError):
     """Raised when marking a slot that is already marked (unique barrier)."""
 
 
@@ -116,6 +118,9 @@ def mark_error(
 
 
 def get_error_marks(conn: sqlite3.Connection, station_id: str, fecha: str) -> list[ErrorMark]:
+    from oms_core.db.connection import ensure_row_factory
+
+    ensure_row_factory(conn)
     rows = conn.execute(
         "SELECT id, station_id, fecha, hora, campo, tipo_error, nota, marcado_por, created_at"
         " FROM error_marks WHERE station_id = ? AND fecha = ?",

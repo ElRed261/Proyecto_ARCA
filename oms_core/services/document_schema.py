@@ -8,6 +8,8 @@ message that names the offending path.
 
 from __future__ import annotations
 
+from oms_core.errors import OmsError
+
 from typing import Any
 
 import jsonschema
@@ -83,7 +85,7 @@ DOCUMENT_SCHEMA: dict[str, Any] = {
 _VALIDATOR = jsonschema.Draft202012Validator(DOCUMENT_SCHEMA)
 
 
-class DocumentSchemaError(ValueError):
+class DocumentSchemaError(ValueError, OmsError):
     """A document does not satisfy the schema 2 contract."""
 
 

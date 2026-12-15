@@ -1076,7 +1076,6 @@ def _franja_de(label):
 
 def test_fenomenos_header_spans_gr_to_fc_only(cli3074_page, qtbot):
     """FENÓMENOS group covers GR..FC (10 lanes), NOT the T. PRES. column."""
-    from PySide6.QtWidgets import QLabel
 
     cli3074_page._open_cli("cli3074")
     view = cli3074_page._stack.currentWidget()
@@ -1127,7 +1126,6 @@ def test_cli3074_visibilidad_and_tpres_tinted_on_main_rows(cli3074_page, qtbot):
 
 def test_cli3074_tpres_header_matches_visibilidad_height(cli3074_page, qtbot):
     """T. PRES. spans both header rows like VISIBILIDAD (same height)."""
-    from PySide6.QtWidgets import QLabel
 
     cli3074_page._open_cli("cli3074")
     view = cli3074_page._stack.currentWidget()
@@ -1179,7 +1177,6 @@ def test_fenomenos_abbreviations_render_as_text(cli3074_page, qtbot):
     """
     from PySide6.QtWidgets import QLabel
 
-    from oms_ui import theme
     from oms_ui.pages import cli3074 as modulo
 
     cli3074_page._open_cli("cli3074")
@@ -1270,7 +1267,6 @@ def test_cli3074_group_headers_uniform_slate(cli3074_page, qtbot):
 def test_cli4074_total_headers_full_height_emerald(cli3074_page, qtbot):
     """Owner round 8: the three TOTAL heads span both header rows (same
     height as N/LLUVIA) in emerald."""
-    from PySide6.QtWidgets import QLabel
 
     cli3074_page._open_cli("cli4074")
     view = cli3074_page._stack.currentWidget()
@@ -1430,7 +1426,6 @@ def test_cli5074_section_titles_use_standard_typography(cli3074_page, qtbot):
 def test_cli5074_subless_fenomeno_headers_full_height(cli3074_page, qtbot):
     """INTENSIDAD/FENÓMENOS/INICIO/FINAL/DURACIÓN/INICIALES span BOTH header
     rows — no dead gap under them anymore."""
-    from PySide6.QtWidgets import QLabel
 
     cli3074_page._open_cli("cli5074")
     view = cli3074_page._stack.currentWidget()

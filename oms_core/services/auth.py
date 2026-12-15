@@ -18,6 +18,8 @@ Pure Python, no Qt (ADR-03).
 
 from __future__ import annotations
 
+from oms_core.errors import OmsError
+
 import secrets
 import threading
 import time
@@ -42,7 +44,7 @@ _dummy_hash_lock = threading.Lock()
 _dummy_hash_cache: str | None = None
 
 
-class AuthError(Exception):
+class AuthError(OmsError):
     """Raised for invalid credentials, disabled accounts and bad sessions."""
 
 
@@ -228,10 +230,12 @@ def seed_admin(conn, seed_dir) -> dict[str, str] | None:
         + "\nIMPORTANTE: Por razones de seguridad, cambie estas contraseñas"
         " inmediatamente en el panel de administración.\n"
     )
-    (seed_dir / "primer_inicio.txt").write_text(content, encoding="utf-8")
-    # Spec S3: the file holds working passwords, so nobody else on the machine
-    # may read it.
-    (seed_dir / "primer_inicio.txt").chmod(0o600)
+    # Spec S3: el archivo tiene contraseñas operativas; nace con permisos
+    # sólo-dueño (0600) para que no exista una ventana en que otro usuario de la
+    # máquina pueda leerlo.
+    from oms_core.services.atomic_io import escribir_texto_atomico
+
+    escribir_texto_atomico(seed_dir / "primer_inicio.txt", content, modo=0o600)
     return credentials
 
 

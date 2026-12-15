@@ -23,21 +23,12 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QStackedWidget,
-    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from oms_core.db.repositories import app_config as app_config_repo
 from oms_core.services import access
-def _qss(plantilla: str) -> str:
-    """Resuelve una plantilla QSS con la paleta del tema aplicado (S1)."""
-    from string import Template
-
-    from oms_ui import theme as _theme
-
-    return Template(plantilla).substitute(_theme.palette_actual())
-
 from oms_ui.pages.stations_admin import StationsAdminPage
 
 #: Nav entries mirroring OLD Sidebar.jsx MODULES (id, label, accent, monogram)
@@ -54,6 +45,15 @@ _RAIL_MODULE_IDS = ("dashboard", "synoptic", "audit", "summary",
 _RAIL_PIE_IDS = ("maintenance",)
 #: Paginas que no son items del riel: Seguridad vive dentro de Configuracion.
 _RAIL_OCULTAS = ("admin",)
+
+def _qss(plantilla: str) -> str:
+    """Resuelve una plantilla QSS con la paleta del tema aplicado (S1)."""
+    from string import Template
+
+    from oms_ui import theme as _theme
+
+    return Template(plantilla).substitute(_theme.palette_actual())
+
 
 NAV_ENTRIES = (
     ("dashboard", "Panel", "$acento_foco", "IN"),
@@ -399,9 +399,6 @@ class MainWindow(QMainWindow):
             franja.show()
             franja.update()
 
-    def resizeEvent(self, evento) -> None:  # noqa: N802 - API de Qt
-        super().resizeEvent(evento)
-        self._posicionar_franjas()
 
     def showEvent(self, evento) -> None:  # noqa: N802 - API de Qt
         super().showEvent(evento)
@@ -561,9 +558,12 @@ class MainWindow(QMainWindow):
         """Global status-bar message (toast equivalent)."""
         self.statusBar().showMessage(message, timeout)
 
-    def resizeEvent(self, event) -> None:
-        """Watch for a frame that outgrows the usable screen (restore path)."""
+    def resizeEvent(self, event) -> None:  # noqa: N802 - API de Qt
+        """Reubica las franjas del riel y vigila que la ventana no se pase de
+        la pantalla. Antes eran DOS resizeEvent y el segundo sombreaba al
+        primero: las franjas quedaban sin reubicar al cambiar el tamaño."""
         super().resizeEvent(event)
+        self._posicionar_franjas()
         if self.isMaximized() or not self.isVisible():
             return
         screen = self.screen()

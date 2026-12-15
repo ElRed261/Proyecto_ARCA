@@ -15,7 +15,7 @@ import pytest
 pytest.importorskip("PySide6", reason="PySide6 not installed in this interpreter")
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QLabel, QTabWidget
+from PySide6.QtWidgets import QLabel
 
 from oms_core import paths as paths_mod
 from oms_core.db.repositories import observations as observations_repo

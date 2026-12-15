@@ -76,7 +76,6 @@ def exportar_graficas_pdf(
 
     lienzo_pagina = QRect(0, 0, escritor.width(), escritor.height())
     margen = int(lienzo_pagina.width() * 0.02)
-    alto_cabecera = int(lienzo_pagina.height() * 0.15)
 
     pintor = QPainter(escritor)
     try:

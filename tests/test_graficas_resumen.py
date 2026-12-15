@@ -37,7 +37,7 @@ def test_las_formas_se_distinguen_sin_color():
 
 
 def test_el_grafico_pinta_sin_datos_y_con_datos(qtbot):
-    app = QApplication.instance()
+    QApplication.instance()  # garantiza la aplicación Qt para el widget
     vacio = GraficoGrupo("temp", {})
     vacio.resize(600, 260)
     vacio.grab()  # sin datos: no debe reventar

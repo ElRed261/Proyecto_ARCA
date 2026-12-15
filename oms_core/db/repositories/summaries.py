@@ -53,6 +53,9 @@ def get_summary_doc(
     *,
     day: int = 0,
 ) -> str | None:
+    from oms_core.db.connection import ensure_row_factory
+
+    ensure_row_factory(conn)
     row = conn.execute(
         "SELECT data FROM summary_logs WHERE station_id = ? AND year = ? AND month = ?"
         " AND kind = ? AND day = ?",

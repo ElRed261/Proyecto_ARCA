@@ -67,8 +67,10 @@ def export_day(
     document = json.loads(text)
     path = day_path(root, station, year, month, day)
     path.parent.mkdir(parents=True, exist_ok=True)
+    from oms_core.services.atomic_io import escribir_texto_atomico
+
     body = json.dumps(document, indent=indent, ensure_ascii=False)
-    path.write_text(body + "\n", encoding="utf-8")
+    escribir_texto_atomico(path, body + "\n")
     return path
 
 

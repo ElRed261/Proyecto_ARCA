@@ -1,7 +1,6 @@
 """La importación no puede perder grupos del AAXX."""
 
 from oms_core.services.excel_transform import (
-    GRUPOS_BASE,
     SYNOP_LABELS,
 
 )

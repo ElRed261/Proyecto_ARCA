@@ -16,6 +16,8 @@ Reglas:
 
 from __future__ import annotations
 
+from oms_core.errors import OmsError
+
 import json
 import sqlite3
 from dataclasses import dataclass, field
@@ -27,7 +29,7 @@ from oms_core.services import synoptic as synoptic_service
 from oms_core.services import versions as versions_service
 
 
-class CorpusError(ValueError):
+class CorpusError(ValueError, OmsError):
     """Documento que no se puede importar, con el motivo en el mensaje."""
 
 

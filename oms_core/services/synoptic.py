@@ -27,6 +27,8 @@ No Qt is imported here (ADR-03): this module is testable headless.
 
 from __future__ import annotations
 
+from oms_core.errors import OmsError
+
 import calendar
 import json
 import math
@@ -105,7 +107,7 @@ _ERRO_FECHA_DIGITOS = "La fecha debe contener solo dígitos"
 _ERRO_FECHA_RANGO = "La fecha no es una fecha de calendario real"
 
 
-class SaveError(Exception):
+class SaveError(OmsError):
     """Structured save failure ({stage, path, detail} + {field, hour}).
 
     Mirrors the oracle chain: storage.rs wraps failures in ``SaveErr`` and the
@@ -677,9 +679,9 @@ def _publicar_en_arbol(conn: sqlite3.Connection, station: str, fecha: str) -> No
     destino = carpeta / f"{station}{day:02d}{month:02d}{year}.json"
     try:
         carpeta.mkdir(parents=True, exist_ok=True)
-        temporal = destino.with_suffix(".json.tmp")
-        temporal.write_text(texto, encoding="utf-8")
-        temporal.replace(destino)
+        from oms_core.services.atomic_io import escribir_texto_atomico
+
+        escribir_texto_atomico(destino, texto)
     except OSError:
         return
 
@@ -786,9 +788,10 @@ def save_draft(base: str | Path | None, draft: dict) -> bool:
     """Persist the single draft slot; refuses unbound payloads."""
     if not (isinstance(draft, dict) and draft.get("station") and draft.get("fecha")):
         raise ValueError("el draft debe estar ligado a estación y fecha (bind_draft)")
+    from oms_core.services.atomic_io import escribir_json_atomico
+
     path = config_dir(base) / DRAFT_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(draft, ensure_ascii=False), encoding="utf-8")
+    escribir_json_atomico(path, draft)
     return True
 
 

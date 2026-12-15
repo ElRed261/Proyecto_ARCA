@@ -8,18 +8,6 @@ callable so the dialog stays presentation-only.
 from __future__ import annotations
 
 
-def _qss(plantilla: str) -> str:
-    """Resuelve una plantilla QSS con la paleta del tema aplicado (S1)."""
-    from string import Template
-
-    from oms_ui import theme as _theme
-
-    return Template(plantilla).substitute(_theme.palette_actual())
-
-
-
-
-
 from collections.abc import Callable
 
 from PySide6.QtWidgets import (
@@ -32,6 +20,15 @@ from PySide6.QtWidgets import (
 )
 
 from oms_core.services.auth import LoginResult
+
+
+def _qss(plantilla: str) -> str:
+    """Resuelve una plantilla QSS con la paleta del tema aplicado (S1)."""
+    from string import Template
+
+    from oms_ui import theme as _theme
+
+    return Template(plantilla).substitute(_theme.palette_actual())
 
 
 class LoginDialog(QDialog):

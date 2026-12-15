@@ -38,6 +38,8 @@ No Qt is imported here (ADR-03); the pages live in ``oms_ui.pages.audit*``.
 
 from __future__ import annotations
 
+from oms_core.errors import OmsError
+
 import calendar
 import copy
 import datetime as _dt
@@ -183,7 +185,7 @@ MANDATORY_FIELDS: tuple[tuple[str, str], ...] = (
 MANDATORY_PRECIP_FIELD = ("meteo_8_3", "Falta de datos")  # 6 RRR tr
 
 
-class AuditError(Exception):
+class AuditError(OmsError):
     """Structured audit failure (validation, missing day, missing correction)."""
 
 
@@ -1346,9 +1348,9 @@ def export_corrected_json(
     corr_dir.mkdir(parents=True, exist_ok=True)
     corr_path = corr_dir / f"{station_id}{filename_date}_cor.json"
     payload = json.dumps(root, ensure_ascii=False, indent=2)
-    tmp_path = corr_path.with_suffix(".json.tmp")
-    tmp_path.write_text(payload, encoding="utf-8")
-    os.replace(tmp_path, corr_path)
+    from oms_core.services.atomic_io import escribir_texto_atomico
+
+    escribir_texto_atomico(corr_path, payload)
     return str(corr_path)
 
 

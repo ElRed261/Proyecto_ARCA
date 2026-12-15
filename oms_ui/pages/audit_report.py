@@ -30,6 +30,13 @@ from PySide6.QtWidgets import (
 
 from oms_core.services import access
 from oms_core.services import audit as audit_service
+from oms_ui.widgets import StyledComboBox
+
+#: Service failures the status line can present (never crash the page).
+_UI_ERRORS = (audit_service.AuditError, OSError, sqlite3.Error)
+
+#: The report's first table: the OWNER's sheet — who made the mistakes, how
+#: many, and the two rates that make the numbers comparable (spec S3).
 def _qss(plantilla: str) -> str:
     """Resuelve una plantilla QSS con la paleta del tema aplicado (S1)."""
     from string import Template
@@ -38,13 +45,7 @@ def _qss(plantilla: str) -> str:
 
     return Template(plantilla).substitute(_theme.palette_actual())
 
-from oms_ui.widgets import StyledComboBox
 
-#: Service failures the status line can present (never crash the page).
-_UI_ERRORS = (audit_service.AuditError, OSError, sqlite3.Error)
-
-#: The report's first table: the OWNER's sheet — who made the mistakes, how
-#: many, and the two rates that make the numbers comparable (spec S3).
 OBSERVER_HEADERS = (
     "Observador", "Errores", "Horas auditadas", "Tasa por observación",
     "Campos auditados", "Tasa por campos (%)", "Tipos", "Grupos",

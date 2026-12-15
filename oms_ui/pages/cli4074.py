@@ -255,15 +255,24 @@ class Cli4074View(QWidget):
         # cloud groups, lluvia, temps, est. suelo, obs. — every rowspan
         # interleaved at its real column (the celdas already follow this
         # order via _all_fields)
-        rowspan_header("N", _ROWSPAN_FIELDS[0][2], col); col += 1
-        group_header(col, "CÚMULONIMBOS", GROUPS_4074[0][1], 3, GROUPS_4074[0][3]); col += 3
-        group_header(col, "NUBES BAJAS (CL)", GROUPS_4074[1][1], 5, GROUPS_4074[1][3]); col += 5
-        group_header(col, "NUBES MEDIAS (CM)", GROUPS_4074[2][1], 5, GROUPS_4074[2][3]); col += 5
-        group_header(col, "NUBES ALTAS (CH)", GROUPS_4074[3][1], 5, GROUPS_4074[3][3]); col += 5
-        rowspan_header("LLUVIA 6H (mm)", _ROWSPAN_FIELDS[1][2], col); col += 1
-        group_header(col, "TEMPS.", _qss("$banda"), 2, _TEMPS); col += 2
-        rowspan_header("EST. SUELO", _ROWSPAN_FIELDS[2][2], col); col += 1
-        rowspan_header("OBS.", _ROWSPAN_FIELDS[3][2], col); col += 1
+        rowspan_header("N", _ROWSPAN_FIELDS[0][2], col)
+        col += 1
+        group_header(col, "CÚMULONIMBOS", GROUPS_4074[0][1], 3, GROUPS_4074[0][3])
+        col += 3
+        group_header(col, "NUBES BAJAS (CL)", GROUPS_4074[1][1], 5, GROUPS_4074[1][3])
+        col += 5
+        group_header(col, "NUBES MEDIAS (CM)", GROUPS_4074[2][1], 5, GROUPS_4074[2][3])
+        col += 5
+        group_header(col, "NUBES ALTAS (CH)", GROUPS_4074[3][1], 5, GROUPS_4074[3][3])
+        col += 5
+        rowspan_header("LLUVIA 6H (mm)", _ROWSPAN_FIELDS[1][2], col)
+        col += 1
+        group_header(col, "TEMPS.", _qss("$banda"), 2, _TEMPS)
+        col += 2
+        rowspan_header("EST. SUELO", _ROWSPAN_FIELDS[2][2], col)
+        col += 1
+        rowspan_header("OBS.", _ROWSPAN_FIELDS[3][2], col)
+        col += 1
 
         for row in range(1, 25):
             number = QLabel(str(row))

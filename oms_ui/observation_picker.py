@@ -34,14 +34,6 @@ from PySide6.QtWidgets import (
 )
 
 from oms_core.db.repositories import stations as stations_repo
-def _qss(plantilla: str) -> str:
-    """Resuelve una plantilla QSS con la paleta del tema aplicado (S1)."""
-    from string import Template
-
-    from oms_ui import theme as _theme
-
-    return Template(plantilla).substitute(_theme.palette_actual())
-
 from oms_ui.icons import lucide_icon
 
 _MONTHS = (
@@ -59,6 +51,15 @@ SELECT station_id, year, month, day
   FROM summary_logs
  WHERE kind = 'diario'
 """
+
+
+def _qss(plantilla: str) -> str:
+    """Resuelve una plantilla QSS con la paleta del tema aplicado (S1)."""
+    from string import Template
+
+    from oms_ui import theme as _theme
+
+    return Template(plantilla).substitute(_theme.palette_actual())
 
 
 def month_name(month: str) -> str:

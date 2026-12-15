@@ -14,8 +14,9 @@ Contrato: `docs/ESQUEMA_OBSERVACION.md` (ESQUEMA-NUEVO-v3).
 
 from __future__ import annotations
 
+import datetime as _dt
+import sqlite3
 import datetime
-import json
 import re
 from pathlib import Path
 from typing import Any
@@ -147,8 +148,6 @@ def documento_vacio(estacion: str = "", fecha: str = "") -> dict[str, Any]:
     }
 
 
-import datetime as _dt
-import sqlite3
 
 
 def fecha_del_nombre(nombre: str) -> str:
@@ -782,8 +781,9 @@ def escribir(reporte: dict[str, Any], destino: Path) -> Path | None:
     carpeta.mkdir(parents=True, exist_ok=True)
     ruta = carpeta / (doc["meta"]["estacion"] + fecha[8:10] + fecha[5:7]
                       + fecha[:4] + ".json")
-    ruta.write_text(json.dumps(doc, ensure_ascii=False, indent=1),
-                    encoding="utf-8")
+    from oms_core.services.atomic_io import escribir_json_atomico
+
+    escribir_json_atomico(ruta, doc, indent=1)
     return ruta
 
 

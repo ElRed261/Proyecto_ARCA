@@ -5,6 +5,24 @@ Formato libre por fases; el detalle completo con commits está en
 
 ## [0.x-migración] — en desarrollo (no release)
 
+### Grupo 1 · red de seguridad del backend (sin cambiar comportamiento)
+- **Errores con raíz común**: `oms_core/errors.py` (`OmsError`); los ocho
+  errores de dominio heredan de ahí conservando nombre, mensaje y su `except`
+  actual (los que eran `ValueError` lo siguen siendo).
+- **Escritura atómica** (`oms_core/services/atomic_io.py`): temporal + fsync +
+  `os.replace`; usada en `excel_transform`, `export`, `auth` (el archivo de
+  credenciales nace 0600), borrador y export de correcciones.
+- **Guardia de conexión**: `ensure_row_factory` da un mensaje claro si a los
+  repositorios les llega una conexión pelada (antes: `TypeError` lejano).
+- **Ruff en verde** (0 hallazgos con las reglas del CI): se sacó una función
+  muerta rota (`_combo_compacto` usaba `QComboBox` sin importarlo), se fusionó
+  el `resizeEvent` duplicado de `MainWindow` (el segundo sombreaba al que
+  reubicaba las franjas del riel) y se movieron imports mal ubicados.
+- **Herramientas**: pytest-cov + pytest-xdist en `dev` y en el CI; la suite
+  pasa de 3:01 a ~52 s con `-n auto`.
+- **Cobertura medida**: 83 % de `oms_core`; el peor es `excel_transform.py`
+  (28 %, 349 sentencias sin cubrir).
+
 ### Grupo `YYGGiw` completado solo
 - El grupo se guardaba **vacío en el 93,8 %** de las horas del corpus y cada
   hora vacía generaba una marca automática en Auditoría (`meteo_2_1` era el

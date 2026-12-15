@@ -12,6 +12,20 @@ from pathlib import Path
 BUSY_TIMEOUT_MS = 5000
 
 
+def ensure_row_factory(conn: sqlite3.Connection) -> None:
+    """Verifica que la conexión traiga filas por nombre (`sqlite3.Row`).
+
+    Los repositorios leen `row["data"]`; con una conexión pelada el fallo es un
+    `TypeError: tuple indices must be integers` lejano a la causa. Este chequeo
+    lo convierte en un mensaje que dice qué hacer.
+    """
+    if conn.row_factory is not sqlite3.Row:
+        raise TypeError(
+            "la conexión debe abrirse con oms_core.db.connection.connect(): "
+            "los repositorios leen filas por nombre (sqlite3.Row)"
+        )
+
+
 def connect(db_path: str | Path) -> sqlite3.Connection:
     """Open an SQLite connection with the Neo Arca contract enforced."""
     conn = sqlite3.connect(str(db_path), timeout=BUSY_TIMEOUT_MS / 1000.0)

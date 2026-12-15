@@ -126,8 +126,9 @@ def main() -> int:
     if not database.exists():
         print(f"no existe la base {database}")
         return 2
-    conn = sqlite3.connect(database)
-    conn.row_factory = sqlite3.Row
+    from oms_core.db.connection import connect as connect_db
+
+    conn = connect_db(database)
     failures = 0
     for station in ("78485", "78486"):
         failures += compare(conn, station, 2025, 10)

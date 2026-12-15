@@ -35,6 +35,8 @@ No Qt is imported here (ADR-03); the page lives in ``oms_ui.pages.summary``.
 
 from __future__ import annotations
 
+from oms_core.errors import OmsError
+
 import calendar
 import copy
 import json
@@ -239,7 +241,7 @@ _LEGACY_HORA_DATA_KEYS = {
 }
 
 
-class SummaryError(Exception):
+class SummaryError(OmsError):
     """Structured monthly-summary failure ({stage, path, detail})."""
 
     def __init__(self, detail: str, *, stage: str, path: str) -> None:

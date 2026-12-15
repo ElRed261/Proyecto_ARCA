@@ -16,11 +16,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-import pytest
+import pytest  # noqa: E402 - después de fijar el entorno de Qt
 
-from oms_core.db import migrations
-from oms_core.db.connection import connect
-from oms_core.services import synoptic as synoptic_service
+from oms_core.db import migrations  # noqa: E402 - después de fijar el entorno de Qt
+from oms_core.db.connection import connect  # noqa: E402 - después de fijar el entorno de Qt
+from oms_core.services import synoptic as synoptic_service  # noqa: E402 - después de fijar el entorno de Qt
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 IMPORTER_FIXTURES = FIXTURES / "importer"

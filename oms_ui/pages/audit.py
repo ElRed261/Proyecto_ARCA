@@ -148,16 +148,6 @@ def _entero_en_rango(valor, defecto: int, minimo: int, maximo: int) -> int:
     return max(minimo, min(maximo, numero))
 
 
-def _combo_compacto(width: int) -> QComboBox:
-    combo = QComboBox()
-    combo.setFixedWidth(width)
-    combo.setFixedHeight(28)
-    combo.setStyleSheet(_qss(
-        "QComboBox { background: $superficie; border: 1px solid $borde_input;"
-        " border-radius: 0; padding: 2px 8px; color: $texto; font-size: 12px; }"
-    ))
-    return combo
-
 
 def _label_cabecera(texto: str) -> QLabel:
     lab = QLabel(texto)

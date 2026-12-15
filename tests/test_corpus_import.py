@@ -32,7 +32,7 @@ def _fila(conn, day=1):
 
 
 def test_dry_run_no_escribe(fresh_db, tmp_path):
-    ruta = _escribir(tmp_path, _doc())
+    _escribir(tmp_path, _doc())
     reporte = corpus_import.importar_corpus(fresh_db, tmp_path, dry_run=True)
     assert reporte.importados == 1
     assert _fila(fresh_db) is None

@@ -46,7 +46,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizePolicy,
-    QComboBox,
     QStackedWidget,
     QTabWidget,
     QTableView,
@@ -268,14 +267,16 @@ def estadisticas_del_grupo(
             if direccion and direccion not in ("VRB", "CALMA", "N/A"):
                 comunes[direccion] = comunes.get(direccion, 0) + 1
         rumbo = max(comunes, key=comunes.get) if comunes else "—"
-        fmt = lambda v: "—" if v is None else f"{v:.1f} km/h"
+        def fmt(v):
+            return "—" if v is None else f"{v:.1f} km/h"
         return [
             ("VEL. MÁX", fmt(max(velocidades)) if velocidades else "—"),
             ("PROMEDIO", fmt(sum(velocidades) / len(velocidades)) if velocidades else "—"),
             ("DIRECCIÓN MÁS COMÚN", rumbo),
         ]
     if grupo == "clouds":
-        entero = lambda v: 0 if v is None else int(round(v))
+        def entero(v):
+            return 0 if v is None else int(round(v))
         con_dato = sum(1 for v in valores if v)
         return [
             ("MÁXIMO", f"{entero(max(valores))} octavos" if valores else "—"),

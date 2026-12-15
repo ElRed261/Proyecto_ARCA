@@ -17,6 +17,8 @@ maintenance panel keeps behaving identically.
 
 from __future__ import annotations
 
+from oms_core.errors import OmsError
+
 import json
 import os
 import sqlite3
@@ -62,7 +64,7 @@ SECTIONS: tuple[str, ...] = (
 )
 
 
-class PathConfigError(Exception):
+class PathConfigError(OmsError):
     """A PathProfile is invalid or corrupt, or the config store is unreadable."""
 
 
