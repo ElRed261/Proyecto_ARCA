@@ -30,6 +30,7 @@ import sqlite3
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -52,6 +53,7 @@ from oms_core.services import access
 from oms_core.services import audit as audit_service
 from oms_core.services import document_map as dm
 from oms_ui.icons import lucide_icon
+from oms_ui.widgets import Franja
 
 ORANGE = "$naranja_alt"
 ORANGE_DARK = "$naranja_fuerte"
@@ -245,10 +247,10 @@ QPushButton#hourIdle { background: $superficie; color: $texto; border: 1px solid
 QPushButton#hourIdle:hover { background: $pestana; }
 QPushButton#hourEmpty { background: $panel_alt; color: $borde_input; border: none;
     border-radius: 0; padding: 9px 14px; font-weight: 600; }
-QPushButton#cliButton { background: $panel; color: $suave;
-    border: 1px solid $borde; border-radius: 0; padding: 5px 10px;
-    font-weight: 600; font-size: 11px; }
-QPushButton#cliButton:hover { background: $acento_fondo; color: $acento_hover;
+QPushButton#cliButton { background: $superficie; color: $texto;
+    border: 1px solid $borde_input; border-radius: 0; padding: 0 8px;
+    min-height: 30px; min-width: 0; font-weight: 600; font-size: 13px; }
+QPushButton#cliButton:hover { background: $acento_fondo; color: $acento_texto;
     border-color: $acento; }
 QPushButton#pendingButton { background: $naranja_fuerte; color: $sobre_acento; border: none;
     border-radius: 0; padding: 9px 16px; font-weight: 600; }
@@ -509,6 +511,9 @@ class AuditObservationPage(QWidget):
         self.correction_dialog = CorrectionDialog(self)
         self.correction_dialog.save_button.clicked.connect(self.save_correction)
         self.cli_dialog: CliPeekDialog | None = None
+        self._cli_views: dict[str, QWidget] = {}
+        self._cli_vista: QWidget | None = None
+        self._cli_dialog_layout: QVBoxLayout | None = None
 
         self.reload()
 
@@ -930,53 +935,107 @@ class AuditObservationPage(QWidget):
         column.addLayout(grid)
 
         # ---- Cálculos de Estación: la otra tarjeta del Sinóptico ----------
+        # Misma disposición que el Sinóptico: encabezados de grupo con franja
+        # corta y pares rótulo/campo en 7 columnas, pero con el rust del
+        # módulo en lugar del azul oscuro. Las casillas siguen saliendo de
+        # `_field`, así conservan marcas, correcciones y selección.
         calculos, col_calc = self._card()
-        col_calc.addWidget(self._rotulo_seccion("CÁLCULOS DE ESTACIÓN"))
         calc = QGridLayout()
-        calc.setHorizontalSpacing(8)
-        calc.setVerticalSpacing(10)
-        fila_calc = [0]
-
-        def banda_calc(etiquetas: list[str]) -> None:
-            caja = QWidget()
-            caja.setStyleSheet("background: transparent; border: none;")
-            h = QHBoxLayout(caja)
-            h.setContentsMargins(0, 0, 0, 0)
-            h.setSpacing(8)
-            for texto in etiquetas:
-                lbl = QLabel(texto)
-                lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                lbl.setWordWrap(True)
-                lbl.setStyleSheet(_qss(
-                    "background: $rust; color: $sobre_acento;"
-                    "font-size: 11px; font-weight: 600;"
-                    "border: none; border-radius: 0; padding: 5px 0;"
-                ))
-                h.addWidget(lbl, 1)
-            calc.addWidget(caja, fila_calc[0], 0, 1, 7)
-            fila_calc[0] += 1
-
-        def celdas_calc(campos: list[str | None]) -> None:
-            for col, campo in enumerate(campos):
-                celda = (
-                    self._campo_suelto("") if not campo
-                    else self._field(campo, "")
-                )
-                calc.addWidget(celda, fila_calc[0], col)
-            fila_calc[0] += 1
-
-        banda_calc(["Presión de la Estación", "P 3 Horas", "P 24 Horas",
-                    "Presión NMM", "Corrección por Altitud", "Tendencia Car",
-                    "Tendencia Dif"])
-        celdas_calc(["pres_est", "p3", "p24", "pres_nmm", "correc_alt",
-                     "tend_car", "tend_dif"])
-        banda_calc(["Temp. Seca (Ts)", "Temp. Húmeda (Th)", "T. Máxima",
-                    "T. Mínima", "T. Máx. 24h", "T. Mín. 24h"])
-        celdas_calc(["ts", "th", "t_max", "t_min", "t_max_24h", "t_min_24h",
-                     None])
+        calc.setHorizontalSpacing(6)
+        calc.setVerticalSpacing(8)
         for col in range(7):
             calc.setColumnStretch(col, 1)
         col_calc.addLayout(calc)
+
+        def encabezado_calc(col: int, span: int, titulo: str) -> None:
+            label = QLabel(titulo)
+            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            label.setWordWrap(True)
+            label.setStyleSheet(_qss(
+                "background: transparent; border: none; color: $texto;"
+                "font-size: 13px; font-weight: 600;"
+            ))
+            ancho = QFontMetrics(label.font()).horizontalAdvance(titulo) + 4
+            label.setFixedWidth(ancho)
+            regla = Franja(_qss("$rust"), proporcion=1.0)
+            regla.setFixedWidth(ancho)
+            holder = QWidget()
+            holder.setStyleSheet("background: transparent; border: none;")
+            hl = QHBoxLayout(holder)
+            hl.setContentsMargins(0, 0, 0, 0)
+            hl.setSpacing(0)
+            hl.addStretch(1)
+            columna = QVBoxLayout()
+            columna.setContentsMargins(0, 0, 0, 0)
+            columna.setSpacing(2)
+            columna.addWidget(label)
+            columna.addWidget(regla)
+            hl.addLayout(columna)
+            hl.addStretch(1)
+            calc.addWidget(holder, 0, col, 1, span)
+
+        def clabel(row: int, col: int, texto: str) -> None:
+            label = QLabel(texto)
+            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            label.setWordWrap(True)
+            label.setStyleSheet(_qss(
+                "background-color: $rust; color: $sobre_acento;"
+                " font-weight: 600; font-size: 12px; padding: 4px 10px;"
+                " border: none;"
+            ))
+            calc.addWidget(label, row, col)
+
+        def cfield(row: int, col: int, campo: str) -> None:
+            calc.addWidget(self._field(campo, ""), row, col)
+
+        encabezado_calc(0, 2, "Cálculos de Estación")
+        encabezado_calc(2, 1, "Presión de la Estación")
+        encabezado_calc(3, 1, "P 3 Horas")
+        encabezado_calc(4, 1, "P 24 Horas")
+        encabezado_calc(5, 1, "Máx. / Mín.")
+        encabezado_calc(6, 1, "Máx. / Mín. 24 H")
+
+        # Columna izquierda: rótulo a la izquierda, campo a la derecha.
+        for row, texto, campo in (
+            (1, "Ts.", "ts"),
+            (2, "Pr.", "punto_rocio"),
+            (3, "Th.", "th"),
+            (4, "Tv.", "tension_vapor"),
+            (5, "Dif.", "diferencia"),
+            (6, "Hr.", "humedad_relativa"),
+        ):
+            clabel(row, 0, texto)
+            cfield(row, 1, campo)
+
+        # Presión de la Estación: rótulo arriba, campo debajo (misma columna).
+        for row, texto, campo in (
+            (1, "Pres. Est.", "pres_est"),
+            (3, "Correc. Alt.", "correc_alt"),
+            (5, "Pres. NMM", "pres_nmm"),
+            (7, "Tend. Car.", "tend_car"),
+            (9, "Tend. Dif.", "tend_dif"),
+        ):
+            clabel(row, 2, texto)
+            cfield(row + 1, 2, campo)
+
+        # P 3 Horas y P 24 Horas: el campo editable. El servicio de auditoría
+        # no calcula los derivados Let./Dif. que el Sinóptico sí muestra.
+        clabel(1, 3, "P 3")
+        cfield(2, 3, "p3")
+        clabel(1, 4, "P 24")
+        cfield(2, 4, "p24")
+
+        # Máx./Mín. y su gemela de 24 h, con la lluvia en cada una.
+        for col, filas in (
+            (5, ((1, "T Máx.", "t_max"), (3, "T Mín.", "t_min"),
+                 (5, "LL", "ll"))),
+            (6, ((1, "T Máx. 24 H", "t_max_24h"),
+                 (3, "T Mín. 24 H", "t_min_24h"),
+                 (5, "LL 24 H", "ll_24h"))),
+        ):
+            for row, texto, campo in filas:
+                clabel(row, col, texto)
+                cfield(row + 1, col, campo)
 
         # Selector propio: un `background/border` suelto se hereda a los hijos
         # y les borra el borde de sus casillas (bug ya conocido).
@@ -1039,17 +1098,17 @@ class AuditObservationPage(QWidget):
         """Consulta de las vistas CLI, en su propia tarjeta."""
         card, column = self._card("Vistas CLI")
         fila = QHBoxLayout()
-        fila.setSpacing(6)
+        fila.setSpacing(8)
         for module in ("3074", "4074", "5074"):
             button = QPushButton(f"CLI {module}")
             button.setObjectName("cliButton")
-            button.setMinimumWidth(92)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setToolTip(f"Abrir el CLI {module} del día")
             button.clicked.connect(
                 lambda _=False, m=module: self.show_cli_reference(m)
             )
-            fila.addWidget(button)
+            fila.addWidget(button, 1)
             self.cli_buttons[module] = button
-        fila.addStretch(1)
         column.addLayout(fila)
         return card
 
@@ -1095,7 +1154,8 @@ class AuditObservationPage(QWidget):
         self.marks_host = QWidget()
         self.marks_layout = QVBoxLayout(self.marks_host)
         self.marks_layout.setContentsMargins(0, 0, 0, 0)
-        self.marks_layout.setSpacing(8)
+        # Filas de lista: el aire lo da el padding de cada fila y su filete.
+        self.marks_layout.setSpacing(0)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -1335,54 +1395,87 @@ class AuditObservationPage(QWidget):
         self.marks_layout.addStretch(1)
 
     def _mark_block(self, mark: dict) -> QFrame:
+        """Fila del historial con la forma de lista de Windows: texto
+        principal, metadatos y acción al extremo, separada por un filete
+        inferior (sin tarjeta gris ni cita entre comillas)."""
         block = QFrame()
+        block.setObjectName("markRow")
+        block.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         block.setStyleSheet(_qss(
-            "background: $panel_alt; border: 1px solid $borde; border-radius: 0;"
+            "QFrame#markRow { background: $superficie; border: none;"
+            " border-bottom: 1px solid $borde; border-radius: 0; }"
         ))
-        column = QVBoxLayout(block)
-        column.setContentsMargins(10, 8, 10, 8)
-        column.setSpacing(3)
-        head = QHBoxLayout()
+        corr = self._correction_for(mark["hora"], mark["campo"])
+        row = QHBoxLayout(block)
+        row.setContentsMargins(0, 9, 0, 9)
+        row.setSpacing(8)
+
+        dot = QLabel()
+        dot.setFixedSize(7, 7)
+        dot.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        dot.setStyleSheet(_qss(
+            f"background: {'$ok' if corr is not None else '$error'};"
+            " border: none; border-radius: 3px;"
+        ))
+        row.addWidget(
+            dot, 0,
+            Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft,
+        )
+
+        textos = QVBoxLayout()
+        textos.setContentsMargins(0, 0, 0, 0)
+        textos.setSpacing(2)
         title = QLabel(
-            f"{mark['hora']} - {FIELD_LABELS.get(mark['campo'], mark['campo'])}"
+            f"{mark['hora']} · {FIELD_LABELS.get(mark['campo'], mark['campo'])}"
         )
         title.setStyleSheet(_qss(
-            f"color: {ORANGE_DARK}; font-size: 11px; font-weight: 600;"
+            "color: $texto; font-size: 13px; font-weight: 600;"
+            " background: transparent; border: none;"
         ))
-        pill = QLabel(mark["tipo_error"])
-        pill.setStyleSheet(_qss(
-            "background: $error_suave; color: $error_fuerte; border-radius: 0;"
-            "padding: 1px 5px; font-size: 9px; font-weight: 600;"
+        textos.addWidget(title)
+
+        tipo = str(mark.get("tipo_error") or "")
+        autor = str(mark.get("marcado_por") or "").split("@")[0]
+        meta_partes = [p for p in (tipo, f"Por: {autor}" if autor else "") if p]
+        meta = QLabel(" · ".join(meta_partes))
+        meta.setStyleSheet(_qss(
+            "color: $suave; font-size: 11px; background: transparent;"
+            " border: none;"
         ))
-        head.addWidget(title, 1)
-        head.addWidget(pill)
-        column.addLayout(head)
+        textos.addWidget(meta)
+
         if mark.get("nota"):
-            note = QLabel(f"“{mark['nota']}”")
+            note = QLabel(str(mark["nota"]))
             note.setWordWrap(True)
-            note.setStyleSheet(_qss("color: $suave; font-size: 11px; font-style: italic;"))
-            column.addWidget(note)
-        footer = QHBoxLayout()
-        author = QLabel(f"Por: {str(mark.get('marcado_por') or '').split('@')[0]}")
-        author.setStyleSheet(_qss("color: $tenue; font-size: 9px;"))
-        footer.addWidget(author)
-        footer.addStretch(1)
-        trash = QPushButton()
-        trash.setFixedSize(20, 20)
-        trash.setCursor(Qt.CursorShape.PointingHandCursor)
-        trash.setIcon(lucide_icon("trash-2", _qss("$error"), 12))
-        trash.setStyleSheet("border: none; background: transparent;")
-        trash.setToolTip("Eliminar marca")
-        trash.clicked.connect(lambda _=False, mid=mark["id"]: self._remove_mark_id(mid))
-        footer.addWidget(trash)
-        column.addLayout(footer)
-        corr = self._correction_for(mark["hora"], mark["campo"])
+            note.setStyleSheet(_qss(
+                "color: $suave; font-size: 12px; background: transparent;"
+                " border: none;"
+            ))
+            textos.addWidget(note)
         if corr is not None:
             corrected = QLabel(f"Corregido: {corr['valor_corregido']}")
             corrected.setStyleSheet(_qss(
-                f"color: {EMERALD}; font-size: 10px; font-weight: 600;"
+                "color: $ok_texto; font-size: 12px; font-weight: 600;"
+                " background: transparent; border: none;"
             ))
-            column.addWidget(corrected)
+            textos.addWidget(corrected)
+        row.addLayout(textos, 1)
+
+        trash = QPushButton()
+        trash.setFixedSize(24, 24)
+        trash.setCursor(Qt.CursorShape.PointingHandCursor)
+        trash.setIcon(lucide_icon("trash-2", _qss("$error"), 13))
+        trash.setStyleSheet(_qss(
+            "QPushButton { border: none; background: transparent; padding: 0;"
+            " min-width: 0; }"
+            "QPushButton:hover { background: $error_suave; }"
+        ))
+        trash.setToolTip("Eliminar marca")
+        trash.clicked.connect(lambda _=False, mid=mark["id"]: self._remove_mark_id(mid))
+        row.addWidget(
+            trash, 0,
+            Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight,
+        )
         self.mark_blocks.append(block)
         return block
 
@@ -1551,36 +1644,83 @@ class AuditObservationPage(QWidget):
         self.status_label.setText(f"Correcciones exportadas: {path}")
 
     def show_cli_reference(self, module: str) -> None:
-        """Open the project's REAL CLI sheet for this day (owner round 29).
+        """Abre la hoja CLI real del día en una ventana de la auditoría.
 
-        The oracle navigated to the CLI pages; embedding the actual views here
-        gives the auditor the same sheet, with its own formatting and data.
+        La ventana permite pasar entre los tres CLI y, desde las horas de
+        observación, volver a la hoja en esa hora. El botón de volver es un
+        solo símbolo '<' (el propio botón del CLI, sin texto adicional).
         """
-        from oms_ui.pages import cli3074, cli4074, cli5074
+        modulo = str(module).replace("cli", "")
+        if self.cli_dialog is None:
+            dialog = QDialog(self)
+            box = QVBoxLayout(dialog)
+            box.setContentsMargins(0, 0, 0, 0)
+            box.setSpacing(0)
+            self.cli_dialog = dialog
+            self._cli_dialog_layout = box
+            self._cli_views = {}
+            self._cli_vista = None
+            # Tamaño práctico: cabe en la pantalla del puesto. Sin esto el
+            # mínimo de los botones del QDialog (min-width 96px) lo estiraba
+            # a ~2039 px y dejaba los datos fuera de la pantalla.
+            pantalla = self.screen().availableGeometry() if self.screen() else None
+            ancho = 1500 if pantalla is None else min(1500, pantalla.width() - 80)
+            alto = 900 if pantalla is None else min(900, pantalla.height() - 80)
+            dialog.resize(max(ancho, 1100), max(alto, 640))
+            self.cli_dialog.setWindowTitle(
+                f"CLI {modulo} — {self.station} · {self.fecha}"
+            )
+        self._mostrar_cli_en_dialogo(modulo)
+        self.cli_dialog.show()
+        self.cli_dialog.raise_()
+        self.cli_dialog.activateWindow()
 
-        classes = {
-            "3074": cli3074.Cli3074View,
-            "4074": cli4074.Cli4074View,
-            "5074": cli5074.Cli5074View,
-        }
-        dialog = QDialog(self)
-        dialog.setWindowTitle(f"CLI {module} — {self.station} · {self.fecha}")
-        dialog.resize(1500, 760)
-        box = QVBoxLayout(dialog)
-        box.setContentsMargins(8, 8, 8, 8)
-        view = classes[module](
-            self.conn, station=self.station, fecha=self.fecha
+    def _mostrar_cli_en_dialogo(self, module: str) -> None:
+        modulo = str(module).replace("cli", "")
+        if modulo not in ("3074", "4074", "5074") or self.cli_dialog is None:
+            return
+        box = self._cli_dialog_layout
+        if self._cli_vista is not None:
+            box.removeWidget(self._cli_vista)
+            self._cli_vista.hide()
+        vista = self._cli_views.get(modulo)
+        if vista is None:
+            from oms_ui.pages import cli3074, cli4074, cli5074
+
+            clases = {
+                "3074": cli3074.Cli3074View,
+                "4074": cli4074.Cli4074View,
+                "5074": cli5074.Cli5074View,
+            }
+            vista = clases[modulo](self.conn, station=self.station, fecha=self.fecha)
+            vista.back_requested.connect(self._cerrar_dialogo_cli)
+            vista.switch_requested.connect(self._mostrar_cli_en_dialogo)
+            vista.synop_hour_requested.connect(self._ir_a_hora_de_auditoria)
+            vista.back_button.setToolTip("Volver a la auditoría")
+            self._cli_views[modulo] = vista
+        box.addWidget(vista, 1)
+        vista.show()
+        self._cli_vista = vista
+        self.cli_dialog.setWindowTitle(
+            f"CLI {modulo} — {self.station} · {self.fecha}"
         )
-        # opened FROM the audit: the sheet's own "back" closes this window and
-        # there is no extra close button underneath (owner round 31)
-        back = getattr(view, "back_button", None)
-        if back is not None:
-            back.show()
-            back.setText("← Cerrar CLI")
-        view.back_requested.connect(dialog.accept)
-        box.addWidget(view, 1)
-        self.cli_dialog = dialog
-        dialog.show()
+
+    def _cerrar_dialogo_cli(self) -> None:
+        if self.cli_dialog is not None:
+            self.cli_dialog.close()
+
+    def _ir_a_hora_de_auditoria(self, hora: str) -> None:
+        """El botón de hora del CLI vuelve a la hoja de auditoría en esa hora."""
+        if hora not in AUDIT_HOURS:
+            return
+        boton = self.hour_buttons.get(hora)
+        self._cerrar_dialogo_cli()
+        if boton is not None and not boton.isEnabled():
+            self.status_label.setText(
+                f"La hora {hora} no tiene observación guardada."
+            )
+            return
+        self.set_hour(hora)
 
     # -------------------------------------------------------------- closure
 

@@ -41,6 +41,7 @@ from typing import Any
 from PySide6.QtCore import QDate, QRegularExpression, QSize, Qt, QTimer
 from PySide6.QtGui import (
     QIcon,
+    QBrush,
     QColor,
     QKeySequence,
     QPainter,
@@ -160,8 +161,10 @@ _PLACEHOLDERS: dict[str, str] = {
     "meteo_8_1": "56", "meteo_8_3": "6", "meteo_8_4": "7",
     "meteo_8_5": "8", "meteo_8_6": "8",
     # El dueño pidió el dígito solo: «9Sp…» y «8…» se leen como ruido.
-    **{f"meteo_{r}_{i}": ("8" if i < 2 else "9")
-       for r in (10, 12, 14) for i in range(7)},
+    # Solo la fila 10 abre con los dos 8NsChs; las filas 12 y 14 son 9SpSpSpSp
+    # completas, así que su referencia es 9 en las siete casillas.
+    **{f"meteo_10_{i}": ("8" if i < 2 else "9") for i in range(7)},
+    **{f"meteo_{r}_{i}": "9" for r in (12, 14) for i in range(7)},
     **{f"meteo_16_{i}": "9" for i in range(5)},
     "ts": "°C", "let_barom": "Lectura...", "t_max": "°C",
     "t_max_24h": "°C", "th": "°C", "correc_temp": "0.0",
@@ -258,6 +261,23 @@ DAYNAV_FORWARD_QSS = (
     "QPushButton { background-color: $superficie; border: 1px solid $borde_input;"
     "border-radius: 0; padding: 6px 0; }"
     "QPushButton:hover { background-color: $ok_fondo; border-color: $suave; }"
+)
+CALENDAR_QSS = (
+    "QCalendarWidget { background-color: $superficie;"
+    " border: 1px solid $borde; font-size: 12px; }"
+    "QCalendarWidget QWidget#qt_calendar_navigationbar {"
+    " background-color: $superficie; border-bottom: 1px solid $borde; }"
+    "QCalendarWidget QToolButton { background-color: transparent;"
+    " color: $texto; border: none; border-radius: 0; font-weight: 600;"
+    " padding: 4px 6px; }"
+    "QCalendarWidget QToolButton:hover { background-color: $acento_fondo; }"
+    "QCalendarWidget QToolButton::menu-indicator { image: none; }"
+    "QCalendarWidget QSpinBox { background-color: $superficie;"
+    " color: $texto; border: 1px solid $borde_input; border-radius: 0; }"
+    "QCalendarWidget QAbstractItemView:enabled { background-color: $superficie;"
+    " color: $texto; selection-background-color: $acento;"
+    " selection-color: $sobre_acento; font-size: 12px; }"
+    "QCalendarWidget QAbstractItemView:disabled { color: $tenue; }"
 )
 CLI_BTN_QSS = (
     "QToolButton { background-color: $superficie; color: $texto;"
@@ -577,12 +597,43 @@ class SynopticPage(QWidget):
         self.error_label.setText("")
         self.status_label.setText("")
 
+    def _preparar_calendario_fecha(self) -> None:
+        """Deja el calendario emergente con la línea gráfica del programa.
+
+        Se configura al primer clic/tecla sobre la fecha: crear el
+        QCalendarWidget en el constructor agregaría sus botones internos al
+        árbol de la página todo el tiempo. La hoja de la página tiñe de
+        transparente a sus descendientes y el popup es hijo del campo, así que
+        el calendario lleva su propia hoja. La semana arranca en lunes y los
+        fines de semana no van en rojo, como el calendario del módulo.
+        """
+        if self._calendario_fecha_listo:
+            return
+        self._calendario_fecha_listo = True
+        calendario = self.fecha_edit.calendarWidget()
+        if calendario is None:
+            return
+        calendario.setStyleSheet(_qss(CALENDAR_QSS))
+        calendario.setFirstDayOfWeek(Qt.DayOfWeek.Monday)
+        color_texto = QBrush(QColor(theme_mod.palette_actual()["texto"]))
+        for dia in range(1, 8):
+            formato = calendario.weekdayTextFormat(Qt.DayOfWeek(dia))
+            formato.setForeground(color_texto)
+            calendario.setWeekdayTextFormat(Qt.DayOfWeek(dia), formato)
+
     def eventFilter(self, watched, event) -> bool:
         """A click anywhere in the app dismisses the toast (no consumption)."""
         if event.type() == event.Type.MouseButtonPress and (
             self.error_label.text() or self.status_label.text()
         ):
             self._dismiss_toast()
+        if (
+            watched is self.fecha_edit
+            and event.type() in (
+                event.Type.MouseButtonPress, event.Type.KeyPress
+            )
+        ):
+            self._preparar_calendario_fecha()
         return super().eventFilter(watched, event)
 
     def _refresh_toast(self) -> None:
@@ -831,14 +882,18 @@ class SynopticPage(QWidget):
         self.observer_label.setFixedWidth(112)
         self.observer_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.observer_edit = QLineEdit()
-        self.observer_edit.setFixedWidth(300)
+        # La casilla del observador llena la fila como la grilla de abajo: el
+        # bloque queda cuadrado en vez de dejar medio renglón vacío.
+        self.observer_edit.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        self.observer_edit.setMinimumWidth(300)
         self.observer_edit.setPlaceholderText("Nombre del Observador...")
         self.observer_edit.setStyleSheet(_qss(FIELD_QSS))
         self.observer_edit.setMinimumHeight(34)
         self.observer_label.setBuddy(self.observer_edit)
         meta_row.addWidget(self.observer_label, 0)
-        meta_row.addWidget(self.observer_edit, 0)
-        meta_row.addStretch(1)
+        meta_row.addWidget(self.observer_edit, 1)
         obs_l.addLayout(meta_row)
 
         # station/date/alt live in the grid (row 2) and the calc panel;
@@ -875,15 +930,22 @@ class SynopticPage(QWidget):
 
         self.fecha_edit = QDateEdit()
         self.fecha_edit.setDisplayFormat("dd/MM/yyyy")
-        self.fecha_edit.setCalendarPopup(False)
-        # Sin flechas de incremento: el sandbox muestra el campo de fecha solo.
+        # El observador elige el día desde un calendario de formulario.
+        self.fecha_edit.setCalendarPopup(True)
+        # Sin flechas de incremento: queda el campo de fecha y su desplegable.
         self.fecha_edit.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.fecha_edit.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.fecha_edit.setStyleSheet(_qss(
             "QDateEdit { background-color: $superficie; border: 1px solid $borde_input;"
             "border-radius: 0; padding: 4px 8px; color: $texto; }"
+            "QDateEdit::drop-down { subcontrol-origin: padding;"
+            "subcontrol-position: center right; width: 28px; border: none;"
+            "border-left: 1px solid $borde_input; background: $superficie; }"
         ))
         self.fecha_edit.setMinimumHeight(34)
+        # El calendario del formulario se prepara al abrirse (ver
+        # `_preparar_calendario_fecha`), no al construir la página.
+        self._calendario_fecha_listo = False
 
         # Elegir el día de entre las observaciones guardadas, como en la
         # Auditoría (estación -> año -> mes -> día), en vez de teclear una fecha

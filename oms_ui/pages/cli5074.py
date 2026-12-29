@@ -196,18 +196,16 @@ class Cli5074View(QWidget):
         outer.setSpacing(10)
 
         top = QHBoxLayout()
-        back_btn = QPushButton()
-        # exposed so an embedding window (audit) can repurpose it as "close"
+        back_btn = QPushButton("‹")
+        # exposed so an embedding window (audit) can repurpose it as "volver"
         self.back_button = back_btn
-        back_btn.setFixedSize(40, 40)
-        back_btn.setIcon(lucide_icon("arrow-left", _qss("$acento_texto"), 18))
-        back_btn.setIconSize(QSize(18, 18))
+        back_btn.setFixedSize(32, 32)
         back_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         back_btn.setToolTip("Volver a la última hora de observación")
         back_btn.setStyleSheet(_qss(
-            "QPushButton { background-color: $superficie; border: 1px solid $borde;"
-            "border-radius: 0; }"
-            "QPushButton:hover { background-color: $error_suave; }"
+            "QPushButton { background: transparent; color: $suave; border: none;"
+            " border-radius: 0; padding: 0; min-width: 0; font-size: 20px; }"
+            "QPushButton:hover { background: $pestana; color: $texto; }"
         ))
         back_btn.clicked.connect(self.back_requested.emit)
         top.addWidget(back_btn, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -222,8 +220,10 @@ class Cli5074View(QWidget):
         top.addWidget(title, 0, Qt.AlignmentFlag.AlignVCenter)
         top.addStretch(1)
         self._build_tabs(top)
-        self._build_ver_hora(top)
         outer.addLayout(top)
+        hora_fila = QHBoxLayout()
+        self._build_ver_hora(hora_fila)
+        outer.addLayout(hora_fila)
 
         self._build_station_card(outer)
 
@@ -487,20 +487,24 @@ class Cli5074View(QWidget):
 
     def _build_tabs(self, top: QHBoxLayout) -> None:
         tabs_box = QWidget()
-        tabs_box.setStyleSheet(_qss("background-color: $panel; border-radius: 0;"))
+        tabs_box.setStyleSheet(_qss("background: transparent; border: none;"))
         tabs_row = QHBoxLayout(tabs_box)
         tabs_row.setContentsMargins(4, 4, 4, 4)
         tabs_row.setSpacing(4)
         for module_key, label in (
-            ("cli3074", "3074"), ("cli4074", "4074"), ("cli5074", "5074"),
+            ("cli3074", "CLI 3074"),
+            ("cli4074", "CLI 4074"),
+            ("cli5074", "CLI 5074"),
         ):
             active = module_key == self.MODULE_KEY
             tab = QPushButton(label)
             tab.setProperty("mod", module_key)
+            tab.setToolTip(f"Ver {label}")
             tab.setStyleSheet(_qss(
-                "QPushButton { border: 1px solid transparent;"
-                " border-radius: 0; padding: 6px 14px; font-size: 12px;"
-                " font-weight: 600; min-height: 24px; }"
+                "QPushButton { background: $superficie; border: 1px solid $borde;"
+                " border-radius: 0; padding: 0 12px; font-size: 12px;"
+                " font-weight: 600; min-height: 28px; min-width: 0;"
+                " color: $texto; }"
                 "QPushButton[mod='cli5074'] { background-color: $cli5074;"
                 " border-color: $cli5074; color: $sobre_acento; }"
                 "QPushButton:hover { border-color: $error_fuerte; }"
@@ -515,13 +519,13 @@ class Cli5074View(QWidget):
 
     def _build_ver_hora(self, top: QHBoxLayout) -> None:
         hour_box = QWidget()
-        hour_box.setStyleSheet(_qss("background-color: $panel; border-radius: 0;"))
+        hour_box.setStyleSheet(_qss("background: transparent; border: none;"))
         hour_row = QHBoxLayout(hour_box)
-        hour_row.setContentsMargins(8, 4, 8, 4)
-        hour_row.setSpacing(4)
-        hint = QLabel("VER HORA SYNOP:")
+        hour_row.setContentsMargins(0, 0, 0, 0)
+        hour_row.setSpacing(6)
+        hint = QLabel("HORA DE OBSERVACIÓN:")
         hint.setStyleSheet(_qss(
-            "color: $suave_alt; font-size: 10px; font-weight: 600;"
+            "color: $suave_alt; font-size: 11px; font-weight: 600;"
             "background: transparent;"
         ))
         hour_row.addWidget(hint)
@@ -529,16 +533,19 @@ class Cli5074View(QWidget):
                       "00Z", "03Z"):  # the day starts at 06Z
             button = QPushButton(hour)
             button.setStyleSheet(_qss(
-                "QPushButton { background-color: $superficie; color: $suave;"
-                "border: none; border-radius: 0; padding: 6px 12px;"
-                "font-size: 12px; font-weight: 600; min-height: 24px; }"
-                "QPushButton:hover { color: $error_fuerte; background-color: $error_suave; }"
+                "QPushButton { background-color: $superficie; color: $texto;"
+                " border: 1px solid $borde; border-radius: 0; padding: 0 10px;"
+                " font-size: 12px; font-weight: 600; min-height: 26px;"
+                " min-width: 0; }"
+                "QPushButton:hover { color: $error_fuerte; background-color: $error_suave;"
+                " border-color: $borde_input; }"
             ))
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(
                 lambda _checked=False, h=hour: self.synop_hour_requested.emit(h)
             )
             hour_row.addWidget(button)
+        hour_row.addStretch(1)
         top.addWidget(hour_box, 0, Qt.AlignmentFlag.AlignVCenter)
 
     # ------------------------------------------------------------ behavior

@@ -271,6 +271,67 @@ def test_the_window_can_mark_every_auditable_field():
     assert set(audit_service.AUDITABLE_FIELDS) == en_grilla | en_instrumentales
 
 
+def test_calculos_de_estacion_tiene_la_disposicion_del_sinoptico(audit_page):
+    """El bloque de Cálculos de la hoja de auditoría es el del Sinóptico,
+    con el acento rust del módulo."""
+    from PySide6.QtWidgets import QLabel
+
+    from oms_ui import theme
+
+    textos = {label.text() for label in audit_page.findChildren(QLabel)}
+    for titulo in ("Cálculos de Estación", "Presión de la Estación",
+                   "P 3 Horas", "P 24 Horas", "Máx. / Mín.",
+                   "Máx. / Mín. 24 H"):
+        assert titulo in textos, titulo
+    for rotulo in ("Ts.", "Pr.", "Th.", "Tv.", "Dif.", "Hr.",
+                   "Pres. Est.", "Correc. Alt.", "Pres. NMM",
+                   "Tend. Car.", "Tend. Dif.", "P 3", "P 24",
+                   "T Máx.", "T Mín.", "LL",
+                   "T Máx. 24 H", "T Mín. 24 H", "LL 24 H"):
+        assert rotulo in textos, rotulo
+    for campo in ("ts", "punto_rocio", "th", "tension_vapor", "diferencia",
+                  "humedad_relativa", "pres_est", "correc_alt", "pres_nmm",
+                  "tend_car", "tend_dif", "p3", "p24", "t_max", "t_min",
+                  "ll", "t_max_24h", "t_min_24h", "ll_24h"):
+        assert campo in audit_page.cells, campo
+    etiqueta = next(
+        label for label in audit_page.findChildren(QLabel)
+        if label.text() == "Ts."
+    )
+    assert theme.palette_actual()["rust"] in etiqueta.styleSheet()
+
+
+def test_historial_del_campo_se_ve_como_lista_no_como_tarjeta_web(
+    fresh_db, qtbot, audit_page
+):
+    from PySide6.QtWidgets import QLabel
+
+    from oms_core.services import synoptic as synoptic_service
+
+    synoptic_service.save_hour(fresh_db, "78486", "2024-04-28", "12Z",
+                               {"ts": "27.0", "nombre_observador": "MARTA"})
+    audit_service.mark_error(
+        fresh_db, role="admin", station_id="78486", fecha="2024-04-28",
+        hora="12Z", campo="ts", tipo_error="Sintaxis", marcado_por="qc@oms",
+        nota="valor dudoso",
+    )
+    audit_page.reload()
+    manual = [
+        block for block in audit_page.mark_blocks
+        if "valor dudoso" in " ".join(
+            c.text() for c in block.findChildren(QLabel)
+        )
+    ]
+    assert len(manual) == 1
+    bloque = manual[0]
+    # Fila de lista Windows: separador inferior, sin caja de tarjeta ni
+    # cursiva de nota.
+    assert "border-bottom" in bloque.styleSheet()
+    assert all(
+        "italic" not in c.styleSheet() for c in bloque.findChildren(QLabel)
+    )
+
+
 # ------------------------------------------------------ T5/T6: the report sheet
 
 
@@ -476,6 +537,64 @@ def test_the_page_has_a_button_per_cli(audit_page):
     # the oracle labels them CLI 3074 / CLI 4074 / CLI 5074
     for module, button in audit_page.cli_buttons.items():
         assert module in button.text()
+
+
+def test_cli_desde_auditoria_cambia_de_cli_y_salta_a_la_hora(audit_page):
+    """El diálogo CLI de la auditoría permite cambiar de CLI y volver a la
+    hoja en la hora de observación elegida; atrás es un solo '<'."""
+    from PySide6.QtWidgets import QApplication
+
+    from oms_core.services import synoptic as synoptic_service
+    from oms_ui.pages.cli3074 import Cli3074View
+    from oms_ui.pages.cli5074 import Cli5074View
+
+    synoptic_service.save_hour(
+        audit_page.conn, "78486", "2024-04-28", "12Z",
+        {"ts": "27.0", "nombre_observador": "MARTA"},
+    )
+    audit_page.reload()
+    audit_page.show()
+    audit_page.show_cli_reference("3074")
+    for _ in range(4):
+        QApplication.processEvents()
+    dialogo = audit_page.cli_dialog
+    vista = dialogo.findChild(Cli3074View)
+    assert vista is not None
+    # Un solo símbolo de volver, sin icono ni texto agregado.
+    assert vista.back_button.text() == "‹"
+    assert vista.back_button.icon().isNull()
+    # El diálogo no se estira a 2039 px como antes: entra en la pantalla.
+    assert dialogo.width() <= 1400
+    # Se puede pasar al otro CLI en la misma ventana.
+    vista.switch_requested.emit("cli5074")
+    for _ in range(4):
+        QApplication.processEvents()
+    vista5074 = dialogo.findChild(Cli5074View)
+    assert vista5074 is not None
+    assert dialogo.isVisible()
+    # Pulsar una hora de observación regresa a la auditoría en esa hora.
+    vista5074.synop_hour_requested.emit("12Z")
+    for _ in range(4):
+        QApplication.processEvents()
+    assert audit_page.active_hour == "12Z"
+    assert not dialogo.isVisible()
+
+
+def test_los_botones_del_cli_en_auditoria_no_heredan_el_minimo_de_dialogo(audit_page):
+    """El QPushButton de QDialog traía min-width: 96px y deformaba el header
+    del CLI (botones gigantes y ventana de 2039 px)."""
+    from PySide6.QtWidgets import QApplication
+
+    from oms_ui.pages.cli3074 import Cli3074View
+
+    audit_page.show()
+    audit_page.show_cli_reference("3074")
+    for _ in range(4):
+        QApplication.processEvents()
+    vista = audit_page.cli_dialog.findChild(Cli3074View)
+    assert vista is not None
+    assert vista.back_button.width() <= 40
+    assert max(b.width() for b in vista._hour_buttons.values()) < 90
 
 
 def test_selecting_a_mark_in_the_list_selects_its_cell(fresh_db, qtbot, audit_page):

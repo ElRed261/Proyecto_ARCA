@@ -154,6 +154,7 @@ QLineEdit[row="main"][ro="true"] { background-color: $acento_fondo;
 /* base rules first, attribute overrides after: Qt matches the subcontrol
    rules only when the base `::indicator` block exists */
 QCheckBox { background-color: transparent; }
+QCheckBox:focus { border: none; background-color: transparent; }
 QCheckBox::indicator { width: 17px; height: 17px;
     border: 2px solid $suave_alt; border-radius: 0; background-color: $superficie; }
 QCheckBox::indicator:hover { border-color: $acento_texto; }
@@ -278,20 +279,18 @@ class Cli3074View(QWidget):
         outer.setContentsMargins(16, 12, 16, 12)
         outer.setSpacing(10)
 
-        # top band: back + title + module tabs + VER HORA SYNOP + Guardar --
+        # top band: back + title + module tabs; the hour row goes below
         top = QHBoxLayout()
-        back_btn = QPushButton()
-        # exposed so an embedding window (audit) can repurpose it as "close"
+        back_btn = QPushButton("‹")
+        # exposed so an embedding window (audit) can repurpose it as "volver"
         self.back_button = back_btn
-        back_btn.setFixedSize(40, 40)
-        back_btn.setIcon(lucide_icon("arrow-left", _qss("$acento_texto"), 18))
-        back_btn.setIconSize(QSize(18, 18))
+        back_btn.setFixedSize(32, 32)
         back_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         back_btn.setToolTip("Volver a la última hora de observación")
         back_btn.setStyleSheet(_qss(
-            "QPushButton { background-color: $superficie; border: 1px solid $borde;"
-            "border-radius: 0; }"
-            "QPushButton:hover { background-color: $acento_suave; }"
+            "QPushButton { background: transparent; color: $suave; border: none;"
+            " border-radius: 0; padding: 0; min-width: 0; font-size: 20px; }"
+            "QPushButton:hover { background: $pestana; color: $texto; }"
         ))
         back_btn.clicked.connect(self.back_requested.emit)
         top.addWidget(back_btn, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -307,22 +306,24 @@ class Cli3074View(QWidget):
 
         # module tabs (oracle intra-CLI navigation)
         tabs_box = QWidget()
-        tabs_box.setStyleSheet(_qss("background-color: $panel; border-radius: 0;"))
+        tabs_box.setStyleSheet(_qss("background: transparent; border: none;"))
         tabs_row = QHBoxLayout(tabs_box)
         tabs_row.setContentsMargins(4, 4, 4, 4)
         tabs_row.setSpacing(4)
         for module_key, label in (
-            ("cli3074", "3074"),
-            ("cli4074", "4074"),
-            ("cli5074", "5074"),
+            ("cli3074", "CLI 3074"),
+            ("cli4074", "CLI 4074"),
+            ("cli5074", "CLI 5074"),
         ):
             active = module_key == self.MODULE_KEY
             tab = QPushButton(label)
             tab.setProperty("mod", module_key)
+            tab.setToolTip(f"Ver {label}")
             tab.setStyleSheet(_qss(
-                "QPushButton { border: 1px solid transparent;"
-                " border-radius: 0; padding: 6px 14px; font-size: 12px;"
-                " font-weight: 600; min-height: 24px; }"
+                "QPushButton { background: $superficie; border: 1px solid $borde;"
+                " border-radius: 0; padding: 0 12px; font-size: 12px;"
+                " font-weight: 600; min-height: 28px; min-width: 0;"
+                " color: $texto; }"
                 "QPushButton[mod='cli3074'] { background-color: $acento;"
                 " border-color: $acento; color: $sobre_acento; }"
                 "QPushButton:hover { border-color: $acento; }"
@@ -336,13 +337,13 @@ class Cli3074View(QWidget):
         top.addWidget(tabs_box, 0, Qt.AlignmentFlag.AlignVCenter)
 
         hour_box = QWidget()
-        hour_box.setStyleSheet(_qss("background-color: $panel; border-radius: 0;"))
+        hour_box.setStyleSheet(_qss("background: transparent; border: none;"))
         hour_row = QHBoxLayout(hour_box)
-        hour_row.setContentsMargins(8, 4, 8, 4)
-        hour_row.setSpacing(4)
-        hour_hint = QLabel("VER HORA SYNOP:")
+        hour_row.setContentsMargins(0, 0, 0, 0)
+        hour_row.setSpacing(6)
+        hour_hint = QLabel("HORA DE OBSERVACIÓN:")
         hour_hint.setStyleSheet(_qss(
-            "color: $suave_alt; font-size: 10px; font-weight: 600;"
+            "color: $suave_alt; font-size: 11px; font-weight: 600;"
             "background: transparent;"
         ))
         hour_row.addWidget(hour_hint)
@@ -351,10 +352,12 @@ class Cli3074View(QWidget):
                       "00Z", "03Z"):  # the day starts at 06Z
             button = QPushButton(hour)
             button.setStyleSheet(_qss(
-                "QPushButton { background-color: $superficie; color: $suave;"
-                "border: none; border-radius: 0; padding: 6px 12px;"
-                "font-size: 12px; font-weight: 600; min-height: 24px; }"
-                "QPushButton:hover { color: $acento_texto; background-color: $acento_fondo; }"
+                "QPushButton { background-color: $superficie; color: $texto;"
+                " border: 1px solid $borde; border-radius: 0; padding: 0 10px;"
+                " font-size: 12px; font-weight: 600; min-height: 26px;"
+                " min-width: 0; }"
+                "QPushButton:hover { color: $acento_texto; background-color: $acento_fondo;"
+                " border-color: $borde_input; }"
             ))
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setToolTip(f"Ver la hora Sinóptica {hour}")
@@ -364,10 +367,11 @@ class Cli3074View(QWidget):
             )
             self._hour_buttons[hour] = button
             hour_row.addWidget(button)
-        top.addWidget(hour_box, 0, Qt.AlignmentFlag.AlignVCenter)
+        hour_row.addStretch(1)
 
         # NO save button (owner round 8): edits autosave debounced+silently
         outer.addLayout(top)
+        outer.addWidget(hour_box)
 
         # locked station card (oracle StationHeader isLocked) ---------------
         card = self._card_host()
@@ -572,6 +576,8 @@ class Cli3074View(QWidget):
             check = QCheckBox()
             check.setToolTip(tooltip)
             check.setCursor(Qt.CursorShape.PointingHandCursor)
+            # Marcar solo aplica/desaplica el check: sin contorno de foco.
+            check.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             check.setObjectName("checkMain" if main else "checkSub")
             self.row_checks[row][key] = check
             grid.addWidget(

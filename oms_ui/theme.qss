@@ -602,3 +602,39 @@ QLineEdit[error="true"] {
 /* El modulo activo del riel ya no tiñe fondo ni borde: fondo plano del
    shell y franja corta del acento oscuro de cada modulo pintada por
    main_window, centrada sobre el texto del nombre. */
+
+/* Calendario del selector de fecha (QDateEdit con calendarPopup): misma
+   superficie, tipografía y acento del kit. */
+QCalendarWidget {
+    background-color: $superficie;
+    border: 1px solid $borde;
+    font-size: 12px;
+}
+QCalendarWidget QWidget#qt_calendar_navigationbar {
+    background-color: $superficie;
+    border-bottom: 1px solid $borde;
+}
+QCalendarWidget QToolButton {
+    background-color: transparent;
+    color: $texto;
+    border: none;
+    border-radius: 0;
+    font-weight: 600;
+    padding: 4px 6px;
+}
+QCalendarWidget QToolButton:hover { background-color: $acento_fondo; }
+QCalendarWidget QToolButton::menu-indicator { image: none; }
+QCalendarWidget QSpinBox {
+    background-color: $superficie;
+    color: $texto;
+    border: 1px solid $borde_input;
+    border-radius: 0;
+}
+QCalendarWidget QAbstractItemView:enabled {
+    background-color: $superficie;
+    color: $texto;
+    selection-background-color: $acento;
+    selection-color: $sobre_acento;
+    font-size: 12px;
+}
+QCalendarWidget QAbstractItemView:disabled { color: $tenue; }

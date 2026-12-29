@@ -440,6 +440,19 @@ def test_manual_1sn_2sn_slots_even_only_and_roundtrip(page, fresh_db, monkeypatc
     assert doc["synop"]["06Z"]["grupos"]["2snTnTnTn"] == "20183"
 
 
+def test_observer_field_fills_the_row_and_date_has_calendar(page, qtbot):
+    from PySide6.QtWidgets import QApplication
+
+    page.resize(1366, 900)
+    page.show()
+    for _ in range(4):
+        QApplication.processEvents()
+    # La casilla del observador ya no queda corta (300 px): ocupa la fila.
+    assert page.observer_edit.width() > 500
+    # La fecha se elige con el calendario del formulario.
+    assert page.fecha_edit.calendarPopup() is True
+
+
 def test_new_grid_keys_present_with_placeholders_and_tooltips(page):
     for key in ("meteo_6_0", "meteo_6_5", "meteo_6_6", "meteo_8_0", "meteo_8_3",
                 "meteo_8_4", "meteo_8_5", "meteo_8_6", "meteo_10_0", "meteo_10_6",
@@ -449,7 +462,12 @@ def test_new_grid_keys_present_with_placeholders_and_tooltips(page):
     assert page.field("meteo_8_4").placeholderText() == "7"
     # El dueño pidió el dígito solo: «8…»/«9Sp…» se leían como ruido.
     assert page.field("meteo_10_0").placeholderText() == "8"
+    assert page.field("meteo_10_1").placeholderText() == "8"
     assert page.field("meteo_10_2").placeholderText() == "9"
+    # Las dos filas 9SpSpSpSp (campos 12 y 14) llevan 9, no 8.
+    for key in ("meteo_12_0", "meteo_12_1", "meteo_12_6",
+                "meteo_14_0", "meteo_14_1", "meteo_14_6"):
+        assert page.field(key).placeholderText() == "9", key
     assert page.field("meteo_8_0").toolTip() == "5nFnFnFn: insolación"
     assert page.field("meteo_8_4").toolTip() == "7R24R24R24R24: precipitación 24h"
 
@@ -877,6 +895,18 @@ def test_cli3074_opens_embedded_view_no_extra_window(cli3074_page, qtbot):
             "rocio", "polvo", "calima", "niebla", "tornado",
         }
     assert set(view._hour_buttons) == set(SYNOP_ROWS)
+
+
+def test_cli3074_checks_have_no_focus_outline(cli3074_page):
+    """Al marcar un fenómeno solo se aplica/desaplica: sin contorno azul."""
+    from PySide6.QtCore import Qt
+
+    cli3074_page._open_cli("cli3074")
+    view = cli3074_page._stack.currentWidget()
+    checks = [check for row in view.row_checks.values() for check in row.values()]
+    assert checks
+    assert all(check.focusPolicy() == Qt.FocusPolicy.NoFocus for check in checks)
+    assert "QCheckBox:focus" in view.styleSheet()
 
 
 def test_cli3074_save_load_roundtrip_with_fenomenos(cli3074_page, qtbot):
@@ -1368,8 +1398,8 @@ def test_cli5074_uses_its_red_identity(cli3074_page, qtbot):
     assert rojo not in station_card.styleSheet()
     # the tab bar marks 5074 red while 3074 keeps blue / 4074 green
     tabs = [b for b in view.findChildren(QPushButton)
-            if b.text() in ("3074", "4074", "5074")]
-    fifty = next(b for b in tabs if b.text() == "5074")
+            if b.text() in ("CLI 3074", "CLI 4074", "CLI 5074")]
+    fifty = next(b for b in tabs if b.text() == "CLI 5074")
     assert rojo in fifty.styleSheet()
 
 
