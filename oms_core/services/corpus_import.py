@@ -99,26 +99,30 @@ class ImportReport:
         return "\n".join(lineas)
 
 
-def importar_archivo(
+def registrar_documento(
     conn: sqlite3.Connection,
-    ruta: Path,
+    doc: Any,
     *,
-    dry_run: bool = True,
     actor: str = "importacion-corpus",
+    reemplazar: bool = False,
+    dry_run: bool = False,
 ) -> str:
-    """Importa un JSON. Devuelve ``importado``/``ya_en_base``/``conflicto``.
+    """Guarda un documento en ``summary_logs`` y devuelve el resultado.
 
-    Lanza la excepción de validación si el documento no sirve.
+    Resultados: ``importado`` (no había fila), ``reemplazado`` (había otra y
+    ``reemplazar`` lo permite), ``ya_en_base`` (contenido idéntico) o
+    ``conflicto`` (había otra y la base manda).
+
+    ``reemplazar=True`` lo usa la Transformación de Excel: el documento recién
+    generado desde la planilla pasa a ser el día guardado, con su versión.
     """
-    texto = Path(ruta).read_text(encoding="utf-8")
-    doc: Any = json.loads(texto)
     station, year, month, day = datos_del_documento(doc)
-
     existente = conn.execute(
         "SELECT data FROM summary_logs WHERE station_id = ? AND year = ?"
         " AND month = ? AND kind = 'diario' AND day = ?",
         (station, year, month, day),
     ).fetchone()
+    sha_antes: str | None = None
     if existente is not None:
         anterior = existente["data"] if hasattr(existente, "keys") else existente[0]
         # Se compara el CONTENIDO, no el texto: al importar se reescribe el JSON
@@ -130,8 +134,14 @@ def importar_archivo(
             iguales = False
         if iguales:
             return "ya_en_base"
-        # La base es la fuente de lo guardado desde la aplicación: no se pisa.
-        return "conflicto"
+        if not reemplazar:
+            # La base es la fuente de lo guardado desde la aplicación: no se pisa.
+            return "conflicto"
+        sha_antes = synoptic_service._sha256_text(
+            anterior if isinstance(anterior, str) else json.dumps(anterior)
+        )
+        if dry_run:
+            return "reemplazado"
 
     if dry_run:
         return "importado"
@@ -145,25 +155,45 @@ def importar_archivo(
     try:
         versions_service.record(
             conn, station, year, month, day, actor=actor,
-            sha256_before=None, sha256_after=sha,
-            summary="importacion del corpus en disco",
+            sha256_before=sha_antes, sha256_after=sha,
+            summary=("reemplazo del dia desde la planilla" if sha_antes is not None
+                     else "importacion del dia"),
         )
     except (sqlite3.Error, ValueError):
-        # La versión es trazabilidad: si falla, el día ya quedó importado y no
+        # La versión es trazabilidad: si falla, el día ya quedó guardado y no
         # se revierte por eso.
         pass
-    return "importado"
+    return "reemplazado" if sha_antes is not None else "importado"
+
+
+def importar_archivo(
+    conn: sqlite3.Connection,
+    ruta: Path,
+    *,
+    dry_run: bool = True,
+    actor: str = "importacion-corpus",
+    reemplazar: bool = False,
+) -> str:
+    """Importa un JSON. Devuelve ``importado``/``reemplazado``/``ya_en_base``/
+    ``conflicto``. Lanza la excepción de validación si el documento no sirve.
+    """
+    texto = Path(ruta).read_text(encoding="utf-8")
+    doc: Any = json.loads(texto)
+    return registrar_documento(conn, doc, actor=actor, reemplazar=reemplazar,
+                               dry_run=dry_run)
 
 
 def importar_corpus(
-    conn: sqlite3.Connection, root: str | Path, *, dry_run: bool = True
+    conn: sqlite3.Connection, root: str | Path, *, dry_run: bool = True,
+    reemplazar: bool = False,
 ) -> ImportReport:
     """Recorre ``root`` entero y trae a la base los días que falten."""
     report = ImportReport(dry_run=dry_run)
     for ruta in sorted(Path(root).rglob("*.json")):
         report.vistos += 1
         try:
-            resultado = importar_archivo(conn, ruta, dry_run=dry_run)
+            resultado = importar_archivo(conn, ruta, dry_run=dry_run,
+                                         reemplazar=reemplazar)
         except CorpusError as exc:
             report.rechazados.append((str(ruta), str(exc)))
             continue
@@ -175,7 +205,7 @@ def importar_corpus(
                 (str(ruta), f"estación no registrada en stations: {exc}")
             )
             continue
-        if resultado == "importado":
+        if resultado in ("importado", "reemplazado"):
             report.importados += 1
         elif resultado == "ya_en_base":
             report.ya_en_base += 1
@@ -185,4 +215,4 @@ def importar_corpus(
 
 
 __all__ = ["CorpusError", "ImportReport", "datos_del_documento",
-           "importar_archivo", "importar_corpus"]
+           "importar_archivo", "importar_corpus", "registrar_documento"]

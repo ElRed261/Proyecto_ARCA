@@ -96,7 +96,8 @@ class _Conversion(QThread):
     fallo = Signal(str)
 
     def __init__(self, carpeta: str, destino: Path, sobrescribir: bool,
-                 estaciones, codigos_validos=None, parent=None) -> None:
+                 estaciones, codigos_validos=None, parent=None,
+                 db_path: str | None = None) -> None:
         super().__init__(parent)
         self._carpeta = carpeta
         self._destino = destino
@@ -105,18 +106,30 @@ class _Conversion(QThread):
         # como estación y creaba carpetas que no existen.
         self._codigos_validos = codigos_validos
         self._estaciones = estaciones
+        # La base también guarda el día convertido: la Auditoría lee de SQLite,
+        # no del árbol de JSON. La conexión se abre en este hilo (una conexión
+        # de SQLite no cruza de hilo).
+        self._db_path = db_path
 
     def run(self) -> None:  # noqa: D102 - contrato de QThread
+        conn = None
         try:
+            if self._db_path:
+                from oms_core.db.connection import connect
+                conn = connect(self._db_path)
             reporte = excel_transform.convertir_carpeta(
                 self._carpeta, self._destino,
                 sobrescribir=self._sobrescribir,
                 estaciones=self._estaciones,
                 codigos_validos=self._codigos_validos,
+                conn=conn,
             )
         except Exception as exc:  # noqa: BLE001 - el fallo viaja a la UI
             self.fallo.emit(str(exc))
             return
+        finally:
+            if conn is not None:
+                conn.close()
         self.terminado.emit(reporte)
 
 
@@ -312,11 +325,24 @@ class TransformarPage(QWidget):
             excel_transform.buscador_estaciones(self._conn),
             codigos_validos=self._codigos_de_la_base(),
             parent=self,
+            db_path=self._ruta_de_base(),
         )
         self._hilo.terminado.connect(self._on_convertido)
         self._hilo.fallo.connect(self._on_fallo)
         self._hilo.finished.connect(lambda: self.run_button.setEnabled(True))
         self._hilo.start()
+
+    def _ruta_de_base(self) -> str:
+        """Archivo de la base abierta, para que el hilo abra la suya."""
+        try:
+            for _seq, _nombre, archivo in self._conn.execute(
+                "PRAGMA database_list"
+            ).fetchall():
+                if archivo:
+                    return str(archivo)
+        except Exception:  # noqa: BLE001 - sin base, el hilo convierte igual
+            pass
+        return ""
 
     def _codigos_de_la_base(self) -> set[str]:
         """Códigos de estación que existen en la base: la única lista válida."""

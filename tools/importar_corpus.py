@@ -6,6 +6,10 @@
     # importar de verdad (respalda la base antes)
     .venv-gil/bin/python tools/importar_corpus.py
 
+    # después de transformar con «Sobrescribir»: el día del árbol reemplaza al
+    # de la base (sin esto la Auditoría sigue mostrando el documento viejo)
+    .venv-gil/bin/python tools/importar_corpus.py --reemplazar
+
 El corpus se lee de la carpeta configurada (la misma que usa la Auditoría).
 """
 
@@ -13,7 +17,6 @@ from __future__ import annotations
 
 import argparse
 import shutil
-import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -35,6 +38,9 @@ def main() -> int:
                         help="no escribe nada; sólo informa")
     parser.add_argument("--sin-respaldo", action="store_true",
                         help="no copia la base antes de importar")
+    parser.add_argument("--reemplazar", action="store_true",
+                        help="reemplaza el día en la base con el del corpus "
+                             "(para después de transformar con Sobrescribir)")
     args = parser.parse_args()
 
     ruta_base = database_path()
@@ -53,7 +59,8 @@ def main() -> int:
         shutil.copy2(ruta_base, respaldo)
         print(f"respaldo  : {respaldo}")
 
-    reporte = importar_corpus(conn, root, dry_run=args.dry_run)
+    reporte = importar_corpus(conn, root, dry_run=args.dry_run,
+                              reemplazar=args.reemplazar)
     print()
     print(reporte.resumen())
     return 0

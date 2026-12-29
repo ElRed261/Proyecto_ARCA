@@ -18,6 +18,7 @@ import datetime as _dt
 import sqlite3
 import datetime
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -74,7 +75,13 @@ DATOS_LABELS = {
 
 
 def _norm(texto: Any) -> str:
-    return re.sub(r"[\s.°º:_()]+", "", str(texto or "")).lower()
+    # Sin acentos: la planilla escribe «T Máx.» y la tabla de rótulos usa
+    # «tmax»; con el acento pegado el rótulo nunca coincidía.
+    sin_acentos = "".join(
+        c for c in unicodedata.normalize("NFKD", str(texto or ""))
+        if not unicodedata.combining(c)
+    )
+    return re.sub(r"[\s.°º:_()]+", "", sin_acentos).lower()
 
 
 def _texto(valor: Any) -> str:
@@ -104,6 +111,20 @@ def _normalizar_presion(valor: Any) -> str:
 
 def _vacio(valor: Any) -> str:
     return "" if _texto(valor) in VACIOS else _texto(valor)
+
+
+def _numero_de_lluvia(valor: Any) -> str:
+    """Lluvia sin la unidad pegada; un código como «INAP» se conserva.
+
+    La planilla escribe «0.5 mm», «2.8mm», «0,0» o «0.0M.M.». Se toma el número
+    y se descarta la unidad; si la casilla trae un código (INAP = inapreciable)
+    no es un número y se deja tal cual para no perder el dato.
+    """
+    texto = _texto(valor)
+    m = _NUMERO_CON_UNIDAD.match(texto)
+    if not m:
+        return _vacio(texto)
+    return _vacio(m.group(1).replace(",", "."))
 
 
 # ==========================================================================
@@ -192,10 +213,77 @@ def fecha_del_nombre(nombre: str) -> str:
 
 
 def _debajo(hoja: list[list[Any]], fila: int, col: int) -> str:
-    """El valor vive en la celda inmediatamente debajo del rótulo."""
+    """El valor de los grupos AAXX vive en la celda justo debajo del rótulo."""
     if fila + 1 >= len(hoja) or col >= len(hoja[fila + 1]):
         return ""
     return _vacio(hoja[fila + 1][col])
+
+
+_NUMERO = re.compile(r"^[-+]?\d+(?:[.,]\d+)?$")
+#: La casilla de lluvia llega con la unidad pegada («0.5 mm», «2.8mm», «0.0M.M.»).
+_NUMERO_CON_UNIDAD = re.compile(r"^([-+]?\d+(?:[.,]\d+)?)")
+_BANDA_CALCULOS = "calculosdeestacion"
+#: Claves de datos que son presiones en hPa completos.
+_CLAVES_PRESION = ("pres_est", "p3", "p24")
+_CLAVES_24H = {"Tmax": "Tmax_24h", "Tmin": "Tmin_24h", "LL": "LL_24h"}
+
+
+def _es_dato(celda: Any) -> bool:
+    """¿La celda es un valor y no un rótulo ni una cabecera?"""
+    if celda is None or isinstance(celda, bool):
+        return False
+    if isinstance(celda, (int, float)):
+        return True
+    return bool(_NUMERO.match(str(celda).strip()))
+
+
+def _valor_debajo(hoja: list[list[Any]], fila: int, col: int,
+                  *, salto_max: int = 6) -> str:
+    """Valor del bloque «Cálculos de Estación».
+
+    La planilla deja el dato 3 filas debajo del rótulo (dos filas vacías o de
+    fórmulas de apoyo en medio); «Pres. Est.» es la excepción y va 1 fila
+    debajo. Se baja saltando filas vacías hasta el primer dato: cualquier texto
+    que no sea número es otro rótulo y cierra el bloque.
+    """
+    for salto in range(1, salto_max + 1):
+        i = fila + salto
+        if i >= len(hoja) or col >= len(hoja[i]):
+            return ""
+        celda = hoja[i][col]
+        if _es_dato(celda):
+            return _vacio(celda)
+        if str(celda if celda is not None else "").strip():
+            return ""
+    return ""
+
+
+def _fila_banda(hoja: list[list[Any]]) -> int | None:
+    """La banda de cabeceras que abre el bloque («Cálculos de Estación»)."""
+    for i, fila in enumerate(hoja):
+        if any(_norm(c) == _BANDA_CALCULOS for c in fila):
+            return i
+    return None
+
+
+def _cabecera_de_columna(fila: list[Any], col: int) -> str:
+    """Cabecera que cubre la columna: la última celda con texto a su izquierda."""
+    for c in range(min(col, len(fila) - 1), -1, -1):
+        texto = _norm(fila[c])
+        if texto:
+            return texto
+    return ""
+
+
+def _clave_con_24h(hoja: list[list[Any]], banda: int | None, col: int,
+                   clave: str) -> str:
+    """`T Máx.`, `T Min.` y `LL` están dos veces en la planilla: la columna
+    bajo la cabecera «Máx. / Min. (24 H)» trae la variante de 24 horas."""
+    if banda is None or clave not in _CLAVES_24H:
+        return clave
+    if "24" in _cabecera_de_columna(hoja[banda], col):
+        return _CLAVES_24H[clave]
+    return clave
 
 
 # ==========================================================================
@@ -290,29 +378,34 @@ def read_synop(bases: dict[str, list[list[Any]]],
             break
         spsp = nubes = 0
         vistos: set[str] = set()
-        limites = min(len(hoja), 30)
-        for i in range(3, limites):
+        banda = _fila_banda(hoja)
+        for i in range(3, len(hoja)):
             fila = hoja[i]
             ancho = min(len(fila), 12)
             for j in range(ancho):
                 etiqueta = _norm(fila[j])
                 if not etiqueta:
                     continue
-                if etiqueta.startswith("9sp") and spsp < 24:
+                # Los rótulos de grupo viven en la grilla AAXX, arriba de la
+                # banda «Cálculos de Estación». Debajo de esa banda hay
+                # etiquetas de apoyo repetidas (p. ej. 8NsChs de la hoja de
+                # cálculo) que no son grupos sinópticos.
+                en_grilla = banda is None or i < banda
+                if en_grilla and etiqueta.startswith("9sp") and spsp < 24:
                     spsp += 1
                     slot["grupos"][f"9spspsp_{spsp}"] = _debajo(hoja, i, j)
-                elif etiqueta.startswith("8nsch") and nubes < 6:
+                elif en_grilla and etiqueta.startswith("8nsch") and nubes < 6:
                     nubes += 1
                     slot["grupos"][f"8NsChshs_{nubes}"] = _debajo(hoja, i, j)
-                elif etiqueta in SYNOP_LABELS and etiqueta not in vistos:
+                elif en_grilla and etiqueta in SYNOP_LABELS and etiqueta not in vistos:
                     vistos.add(etiqueta)
                     slot["grupos"][SYNOP_LABELS[etiqueta]] = _debajo(hoja, i, j)
                 elif etiqueta in DATOS_LABELS and len(str(fila[j])) < 22:
-                    clave = DATOS_LABELS[etiqueta]
-                    valor = _debajo(hoja, i, j)
+                    clave = _clave_con_24h(hoja, banda, j, DATOS_LABELS[etiqueta])
+                    valor = _valor_debajo(hoja, i, j)
                     if valor and not slot["datos"][clave]:
                         slot["datos"][clave] = _normalizar_presion(valor) \
-                            if clave == "pres_est" else valor
+                            if clave in _CLAVES_PRESION else valor
         # observador: la fila con "Observador", nombre en la misma celda o abajo
         for i, fila in enumerate(hoja[:8]):
             primero = fila[0] if fila else ""
@@ -458,7 +551,7 @@ def read_lluvias(hoja: list[list[Any]], doc: dict[str, Any]) -> None:
                 fila_dato = i + 1 + desplazamiento
                 if fila_dato >= len(hoja) or j >= len(hoja[fila_dato]):
                     continue
-                valor = _vacio(hoja[fila_dato][j])
+                valor = _numero_de_lluvia(hoja[fila_dato][j])
                 if valor:
                     doc["synop"][hora]["datos"]["LL"] = valor
             return
@@ -805,7 +898,8 @@ def ruta_destino(doc: dict[str, Any], destino_root: Path) -> Path | None:
 def convertir_carpeta(carpeta: str | Path, destino_root: str | Path,
                       *, sobrescribir: bool = False,
                       estaciones: Any = None,
-                      codigos_validos: set[str] | None = None) -> dict[str, Any]:
+                      codigos_validos: set[str] | None = None,
+                      conn: sqlite3.Connection | None = None) -> dict[str, Any]:
     """Convierte los Excel de ``carpeta`` a documentos v3 en ``destino_root``.
 
     Recorre ``*.xlsm/.xlsx/.xls/.xltm`` recursivamente (las copias
@@ -815,10 +909,14 @@ def convertir_carpeta(carpeta: str | Path, destino_root: str | Path,
     Sin ``sobrescribir``, un día que ya existe se reporta como ``ya_existía``
     y no se toca (nunca se reemplaza a ciegas). Un archivo malo nunca lanza:
     su fila del reporte lleva el motivo.
+
+    ``conn`` es la base del OMS: cuando se pasa, cada día escrito se guarda
+    también en ``summary_logs``. La aplicación (Auditoría, Sinóptico, Resumen)
+    lee de SQLite, no del árbol: sin este paso el día convertido no se ve.
     """
     carpeta = Path(carpeta)
     resumen = {"procesados": 0, "sin_cli_yaml": 0, "descartados": 0,
-               "ya_existia": 0, "total": 0}
+               "ya_existia": 0, "total": 0, "en_base": 0, "base_fallida": 0}
     del resumen["sin_cli_yaml"]
     resumen["sin_cli"] = 0
     sin_cli = 0
@@ -862,6 +960,17 @@ def convertir_carpeta(carpeta: str | Path, destino_root: str | Path,
         escribir(rep, destino_root)
         fila["json"] = str(objetivo or "")
         resumen["procesados"] += 1
+        if conn is not None:
+            from oms_core.services.corpus_import import registrar_documento
+            try:
+                registrar_documento(conn, doc, actor="transformacion-excel",
+                                    reemplazar=True)
+            except (sqlite3.Error, ValueError) as exc:
+                # El JSON ya quedó escrito: la base se informa, no tumba el lote.
+                fila["base"] = f"no registrado: {exc}"
+                resumen["base_fallida"] += 1
+            else:
+                resumen["en_base"] += 1
         filas.append(fila)
     resumen["sin_cli"] = sin_cli
     return {"resumen": resumen, "filas": filas}
